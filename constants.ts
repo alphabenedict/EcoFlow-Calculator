@@ -1,0 +1,746 @@
+
+import { Product, Currency, DirectPurchasePricingParams, SubscriptionPricingParams, LeasingPricingParams, BankLeasingPricingParams, ShipToDestination, Incoterm, ShippingRate, ExistingFilterType, EnvironmentalImpactParams, SDGEquivalencyFactors, SubscriptionPricePoint, ProductCategory, CommonPricingParamsBase, AHUDetail } from './types';
+
+// Standard Ecoflow markup percentage used to derive base cost from a retail price
+const ECOFLOW_STANDARD_MARKUP_PERCENTAGE = 45;
+const IDR_TO_USD_EXCHANGE_RATE = 15500; // Define this for clarity
+
+const deriveBaseCostUSD = (retailPriceIDR: number): number => {
+  const retailPriceUSD = retailPriceIDR / IDR_TO_USD_EXCHANGE_RATE;
+  return retailPriceUSD / (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100);
+};
+
+const calculateCBMFromName = (name: string): number | null => {
+  const regex = /(\d+)\s*x\s*(\d+)\s*x\s*(\d+)\s*mm/i; // Matches WxDxHmm
+  const match = name.match(regex);
+
+  if (match && match.length === 4) {
+    const w = parseInt(match[1], 10); // width in mm
+    const d = parseInt(match[2], 10); // depth in mm
+    const h = parseInt(match[3], 10); // height in mm
+
+    if (w > 0 && d > 0 && h > 0) {
+        // Convert mm to meters and calculate CBM
+        const cbm = (w / 1000) * (d / 1000) * (h / 1000);
+        return parseFloat(cbm.toFixed(5)); // Round to 5 decimal places for precision
+    }
+  }
+  return null; // Return null if no dimensions found or dimensions are zero
+};
+
+
+export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
+  {
+    name: "Ecoflow AHU Type",
+    products: [
+      {
+        id: '416-621',
+        name: 'Ecoflow AFFP14G AHU 680x290x160mm',
+        unit: 'unit(s)',
+        tiers: [
+          { minQty: 0, maxQty: 4, price: 449.00 },
+          { minQty: 5, maxQty: 24, price: 381.65 },
+          { minQty: 25, maxQty: 70, price: 359.20 },
+          { minQty: 71, maxQty: 99999, price: 336.75 },
+        ],
+        packingCBM: 0.01, // Placeholder, will be recalculated
+        marketSpecificDirectPurchasePrice: { amount: 9990000, currency: Currency.IDR },
+        subscriptionOptions: [
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 21.0, monthlyPriceIDR: 336000 },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 23.0, monthlyPriceIDR: 368000 },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 27.6, monthlyPriceIDR: 441000 },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 34.4, monthlyPriceIDR: 552000 },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 45.9, monthlyPriceIDR: 735000 },
+        ]
+      },
+      {
+        id: '416-631',
+        name: 'Ecoflow AFFP17G AHU 680x360x160mm',
+        unit: 'unit(s)',
+        tiers: [
+          { minQty: 0, maxQty: 4, price: 491.00 },
+          { minQty: 5, maxQty: 24, price: 417.35 },
+          { minQty: 25, maxQty: 70, price: 392.80 },
+          { minQty: 71, maxQty: 99999, price: 368.25 },
+        ],
+        packingCBM: 0.01, // Placeholder
+        marketSpecificDirectPurchasePrice: { amount: 10990000, currency: Currency.IDR },
+        subscriptionOptions: [
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 23.0, monthlyPriceIDR: 368000 },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 25.2, monthlyPriceIDR: 403000 },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 31.5, monthlyPriceIDR: 504000 },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 39.0, monthlyPriceIDR: 624000 },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 51.7, monthlyPriceIDR: 827000 },
+        ]
+      },
+      {
+        id: '416-651',
+        name: 'Ecoflow AFFP26G AHU 680x540x160mm',
+        unit: 'unit(s)',
+        tiers: [
+          { minQty: 0, maxQty: 4, price: 658.00 },
+          { minQty: 5, maxQty: 24, price: 559.30 },
+          { minQty: 25, maxQty: 70, price: 526.40 },
+          { minQty: 71, maxQty: 99999, price: 493.50 },
+        ],
+        packingCBM: 0.01, // Placeholder
+        marketSpecificDirectPurchasePrice: { amount: 13990000, currency: Currency.IDR },
+        subscriptionOptions: [
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 30.7, monthlyPriceIDR: 492000 },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 32.5, monthlyPriceIDR: 520000 },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 38.9, monthlyPriceIDR: 624000 },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 48.7, monthlyPriceIDR: 780000 },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 65.0, monthlyPriceIDR: 1040000 },
+        ]
+      },
+      {
+        id: '416-660',
+        name: 'Ecoflow AFFP31G AHU 680x610x160mm',
+        unit: 'unit(s)',
+        tiers: [
+          { minQty: 0, maxQty: 4, price: 695.00 },
+          { minQty: 5, maxQty: 24, price: 590.75 },
+          { minQty: 25, maxQty: 70, price: 556.00 },
+          { minQty: 71, maxQty: 99999, price: 521.25 },
+        ],
+        packingCBM: 0.01, // Placeholder
+        marketSpecificDirectPurchasePrice: { amount: 15990000, currency: Currency.IDR },
+        subscriptionOptions: [
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 35.0, monthlyPriceIDR: 560000 },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 42.0, monthlyPriceIDR: 672000 },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 52.5, monthlyPriceIDR: 840000 },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 69.9, monthlyPriceIDR: 1120000 },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 78.7, monthlyPriceIDR: 1259000 },
+        ]
+      },
+    ]
+  },
+  {
+    name: "Ecoflow AHU Type with G4 Filter",
+    products: [
+      {
+        id: '416-689',
+        name: 'Ecoflow AFFP14G AHU 680x290x210mm + G4 Pre Filter',
+        unit: 'unit(s)',
+        tiers: [
+          { minQty: 0, maxQty: 4, price: 479.00 },
+          { minQty: 5, maxQty: 24, price: 407.15 },
+          { minQty: 25, maxQty: 70, price: 383.20 },
+          { minQty: 71, maxQty: 99999, price: 359.25 },
+        ],
+        packingCBM: 0.01, // Placeholder
+      },
+      {
+        id: '416-690',
+        name: 'Ecoflow AFFP17G AHU 680x360x210mm + G4 Pre Filter',
+        unit: 'unit(s)',
+        tiers: [
+          { minQty: 0, maxQty: 4, price: 521.00 },
+          { minQty: 5, maxQty: 24, price: 442.85 },
+          { minQty: 25, maxQty: 70, price: 416.80 },
+          { minQty: 71, maxQty: 99999, price: 390.75 },
+        ],
+        packingCBM: 0.01, // Placeholder
+      },
+      {
+        id: '416-691',
+        name: 'Ecoflow AFFP26G AHU 680x540x210mm + G4 Pre Filter',
+        unit: 'unit(s)',
+        tiers: [
+          { minQty: 0, maxQty: 4, price: 688.00 },
+          { minQty: 5, maxQty: 24, price: 584.80 },
+          { minQty: 25, maxQty: 70, price: 550.40 },
+          { minQty: 71, maxQty: 99999, price: 516.00 },
+        ],
+        packingCBM: 0.01, // Placeholder
+      },
+      {
+        id: '416-692',
+        name: 'Ecoflow AFFP31G AHU 680x610x210mm + G4 Pre Filter',
+        unit: 'unit(s)',
+        tiers: [
+          { minQty: 0, maxQty: 4, price: 725.00 },
+          { minQty: 5, maxQty: 24, price: 616.25 },
+          { minQty: 25, maxQty: 70, price: 580.00 },
+          { minQty: 71, maxQty: 99999, price: 543.75 },
+        ],
+        packingCBM: 0.01, // Placeholder
+      },
+      {
+        id: '416-693',
+        name: 'Ecoflow AFFP34G AHU 680x680x210mm + G4 Pre Filter', // Corrected name to include 'mm'
+        unit: 'unit(s)',
+        tiers: [
+          { minQty: 0, maxQty: 4, price: 779.00 },
+          { minQty: 5, maxQty: 24, price: 662.15 },
+          { minQty: 25, maxQty: 70, price: 623.20 },
+          { minQty: 71, maxQty: 99999, price: 584.25 },
+        ],
+        packingCBM: 0.01, // Placeholder
+        marketSpecificDirectPurchasePrice: { amount: 14990000, currency: Currency.IDR },
+        subscriptionOptions: [
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 32.5, monthlyPriceIDR: 520000 },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 36.9, monthlyPriceIDR: 591000 },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 46.1, monthlyPriceIDR: 738000 },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 61.5, monthlyPriceIDR: 984000 },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 69.2, monthlyPriceIDR: 1107000 },
+        ]
+      },
+    ]
+  },
+  {
+    name: "Replacement G4-Filter",
+    products: [
+      {
+        id: '411-310-643-252-45',
+        name: 'G4 Pre Filter 643x252x45mm (for Ecoflow AFFP14G)',
+        unit: 'unit(s)',
+        tiers: [
+          { minQty: 0, maxQty: 4, price: 55.00 },
+          { minQty: 5, maxQty: 24, price: 44.00 },
+          { minQty: 25, maxQty: 70, price: 41.25 },
+          { minQty: 71, maxQty: 99999, price: 38.50 },
+        ],
+        packingCBM: 0.01, // Placeholder
+      },
+      {
+        id: '411-310-643-322-45',
+        name: 'G4 Pre Filter 643x322x45mm (for Ecoflow AFFP17G)',
+        unit: 'unit(s)',
+        tiers: [
+          { minQty: 0, maxQty: 4, price: 60.00 },
+          { minQty: 5, maxQty: 24, price: 48.00 },
+          { minQty: 25, maxQty: 70, price: 45.00 },
+          { minQty: 71, maxQty: 99999, price: 42.00 },
+        ],
+        packingCBM: 0.01, // Placeholder
+      },
+      {
+        id: '411-310-643-501-45',
+        name: 'G4 Pre Filter 643x501x45mm (for Ecoflow AFFP26G)',
+        unit: 'unit(s)',
+        tiers: [
+          { minQty: 0, maxQty: 4, price: 65.00 },
+          { minQty: 5, maxQty: 24, price: 52.00 },
+          { minQty: 25, maxQty: 70, price: 48.75 },
+          { minQty: 71, maxQty: 99999, price: 45.50 },
+        ],
+        packingCBM: 0.01, // Placeholder
+      },
+      {
+        id: '411-310-643-571-45',
+        name: 'G4 Pre Filter 643x571x45mm (for Ecoflow AFFP31G)',
+        unit: 'unit(s)',
+        tiers: [
+          { minQty: 0, maxQty: 4, price: 75.00 },
+          { minQty: 5, maxQty: 24, price: 60.00 },
+          { minQty: 25, maxQty: 70, price: 56.25 },
+          { minQty: 71, maxQty: 99999, price: 52.50 },
+        ],
+        packingCBM: 0.01, // Placeholder
+      },
+      {
+        id: '411-310-643-641-45',
+        name: 'G4 Pre Filter 643x641x45mm (for Ecoflow AFFP34G)',
+        unit: 'unit(s)',
+        tiers: [
+          { minQty: 0, maxQty: 4, price: 85.00 },
+          { minQty: 5, maxQty: 24, price: 68.00 },
+          { minQty: 25, maxQty: 70, price: 63.75 },
+          { minQty: 71, maxQty: 99999, price: 59.50 },
+        ],
+        packingCBM: 0.01, // Placeholder
+      },
+    ]
+  },
+  {
+    name: "Ecoflow FCU Type",
+    products: [
+      {
+        id: '414-527',
+        name: 'Ecoflow AFFC02A FCU 573x242x72mm',
+        unit: 'unit(s)',
+        tiers: [
+          { minQty: 0, maxQty: 4, price: 304.00 },
+          { minQty: 5, maxQty: 24, price: 243.20 },
+          { minQty: 25, maxQty: 70, price: 228.00 },
+          { minQty: 71, maxQty: 99999, price: 212.80 },
+        ],
+        packingCBM: 0.01, // Placeholder
+        marketSpecificDirectPurchasePrice: { amount: 7290000, currency: Currency.IDR },
+        subscriptionOptions: [
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 14.2, monthlyPriceIDR: 227000 },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 17.0, monthlyPriceIDR: 273000 },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 21.3, monthlyPriceIDR: 341000 },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 28.4, monthlyPriceIDR: 454000 },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 31.9, monthlyPriceIDR: 511000 },
+        ]
+      },
+      {
+        id: '414-727',
+        name: 'Ecoflow AFFC03A FCU 773x242x72mm',
+        unit: 'unit(s)',
+        tiers: [
+          { minQty: 0, maxQty: 4, price: 366.00 },
+          { minQty: 5, maxQty: 24, price: 292.80 },
+          { minQty: 25, maxQty: 70, price: 274.50 },
+          { minQty: 71, maxQty: 99999, price: 256.20 },
+        ],
+        packingCBM: 0.01, // Placeholder
+        marketSpecificDirectPurchasePrice: { amount: 8990000, currency: Currency.IDR },
+        subscriptionOptions: [
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 17.1, monthlyPriceIDR: 274000 },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 20.5, monthlyPriceIDR: 329000 },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 25.7, monthlyPriceIDR: 411000 },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 34.2, monthlyPriceIDR: 548000 },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 38.5, monthlyPriceIDR: 616000 },
+        ]
+      },
+      {
+        id: '414-528',
+        name: 'Ecoflow AFFC02B FCU 548x242x72mm',
+        unit: 'unit(s)',
+        tiers: [
+          { minQty: 0, maxQty: 4, price: 266.00 },
+          { minQty: 5, maxQty: 24, price: 212.80 },
+          { minQty: 25, maxQty: 70, price: 199.50 },
+          { minQty: 71, maxQty: 99999, price: 186.20 },
+        ],
+        packingCBM: 0.01, // Placeholder
+        marketSpecificDirectPurchasePrice: { amount: 6790000, currency: Currency.IDR },
+        subscriptionOptions: [
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 12.4, monthlyPriceIDR: 200000 },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 14.9, monthlyPriceIDR: 239000 },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 18.7, monthlyPriceIDR: 299000 },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 24.9, monthlyPriceIDR: 399000 },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 28.0, monthlyPriceIDR: 448000 },
+        ]
+      },
+      {
+        id: '414-728',
+        name: 'Ecoflow AFFC03B FCU 748x242x72mm',
+        unit: 'unit(s)',
+        tiers: [
+          { minQty: 0, maxQty: 4, price: 309.00 },
+          { minQty: 5, maxQty: 24, price: 247.20 },
+          { minQty: 25, maxQty: 70, price: 231.75 },
+          { minQty: 71, maxQty: 99999, price: 216.30 },
+        ],
+        packingCBM: 0.01, // Placeholder
+        marketSpecificDirectPurchasePrice: { amount: 8290000, currency: Currency.IDR },
+        subscriptionOptions: [
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 14.4, monthlyPriceIDR: 231000 },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 17.3, monthlyPriceIDR: 278000 },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 21.7, monthlyPriceIDR: 347000 },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 28.9, monthlyPriceIDR: 462000 },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 32.5, monthlyPriceIDR: 520000 },
+        ]
+      },
+    ]
+  },
+  {
+    name: "AirTest Series",
+    products: [
+      {
+        id: 'b2-airtest-pm25-wireless-w', name: 'AirTest PM2.5 Wireless (W)', unit: 'unit(s)', packingCBM: 0.01,
+        tiers: [{ minQty: 0, maxQty: 99999, price: deriveBaseCostUSD(2490000) }],
+        marketSpecificDirectPurchasePrice: { amount: 2490000, currency: Currency.IDR },
+        subscriptionOptions: [
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 4.7, monthlyPriceIDR: 76000 },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 5.0, monthlyPriceIDR: 81000 },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 5.7, monthlyPriceIDR: 92000 },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 7.2, monthlyPriceIDR: 115000 },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 8.2, monthlyPriceIDR: 131000 },
+        ]
+      },
+      {
+        id: 'b2-airtest-pm25-directplug-w', name: 'AirTest PM2.5 Direct Plug (W)', unit: 'unit(s)', packingCBM: 0.01,
+        tiers: [{ minQty: 0, maxQty: 99999, price: deriveBaseCostUSD(2290000) }],
+        marketSpecificDirectPurchasePrice: { amount: 2290000, currency: Currency.IDR },
+        subscriptionOptions: [
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 4.0, monthlyPriceIDR: 65000 },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 4.3, monthlyPriceIDR: 69000 },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 4.9, monthlyPriceIDR: 79000 },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 6.2, monthlyPriceIDR: 99000 },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 7.0, monthlyPriceIDR: 113000 },
+        ]
+      },
+      {
+        id: 'b2-airtest-pm25-co2-directplug-w', name: 'AirTest PM2.5 + CO2 Direct Plug (W)', unit: 'unit(s)', packingCBM: 0.01,
+        tiers: [{ minQty: 0, maxQty: 99999, price: deriveBaseCostUSD(2890000) }],
+        marketSpecificDirectPurchasePrice: { amount: 2890000, currency: Currency.IDR },
+        subscriptionOptions: [
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 5.2, monthlyPriceIDR: 84000 },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 5.5, monthlyPriceIDR: 89000 },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 6.3, monthlyPriceIDR: 101000 },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 7.9, monthlyPriceIDR: 127000 },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 9.0, monthlyPriceIDR: 145000 },
+        ]
+      },
+      {
+        id: 'b2-airtest-pm25-co2-wallmount-w', name: 'AirTest PM2.5 + CO2 + Wall Mount Direct Plug (W)', unit: 'unit(s)', packingCBM: 0.01,
+        tiers: [{ minQty: 0, maxQty: 99999, price: deriveBaseCostUSD(2890000) }],
+        marketSpecificDirectPurchasePrice: { amount: 2890000, currency: Currency.IDR },
+        subscriptionOptions: [
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 5.3, monthlyPriceIDR: 85000 },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 5.6, monthlyPriceIDR: 90000 },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 6.4, monthlyPriceIDR: 103000 },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 8.0, monthlyPriceIDR: 129000 },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 9.2, monthlyPriceIDR: 147000 },
+        ]
+      },
+      {
+        id: 'b2-airtest-pm25-wireless-mb', name: 'AirTest PM2.5 Wireless (MB)', unit: 'unit(s)', packingCBM: 0.01,
+        tiers: [{ minQty: 0, maxQty: 99999, price: deriveBaseCostUSD(2490000) }],
+        marketSpecificDirectPurchasePrice: { amount: 2490000, currency: Currency.IDR },
+        subscriptionOptions: [
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 5.3, monthlyPriceIDR: 85000 },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 5.6, monthlyPriceIDR: 90000 },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 6.4, monthlyPriceIDR: 103000 },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 8.0, monthlyPriceIDR: 129000 },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 9.2, monthlyPriceIDR: 147000 },
+        ]
+      },
+      {
+        id: 'b2-airtest-pm25-directplug-mb', name: 'AirTest PM2.5 Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01,
+        tiers: [{ minQty: 0, maxQty: 99999, price: deriveBaseCostUSD(2290000) }],
+        marketSpecificDirectPurchasePrice: { amount: 2290000, currency: Currency.IDR },
+        subscriptionOptions: [
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 4.3, monthlyPriceIDR: 69000 },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 4.6, monthlyPriceIDR: 74000 },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 5.2, monthlyPriceIDR: 84000 },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 6.5, monthlyPriceIDR: 105000 },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 7.5, monthlyPriceIDR: 120000 },
+        ]
+      },
+      {
+        id: 'b2-airtest-pm25-co2-directplug-mb', name: 'AirTest PM2.5 + CO2 Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01,
+        tiers: [{ minQty: 0, maxQty: 99999, price: deriveBaseCostUSD(2890000) }],
+        marketSpecificDirectPurchasePrice: { amount: 2890000, currency: Currency.IDR },
+        subscriptionOptions: [
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 5.5, monthlyPriceIDR: 88000 },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 5.8, monthlyPriceIDR: 93000 },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 6.6, monthlyPriceIDR: 106000 },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 8.3, monthlyPriceIDR: 133000 },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 9.5, monthlyPriceIDR: 152000 },
+        ]
+      },
+      {
+        id: 'b2-airtest-pm25-co2-wallmount-mb', name: 'AirTest PM2.5 + CO2 + Wall Mount Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01,
+        tiers: [{ minQty: 0, maxQty: 99999, price: deriveBaseCostUSD(2890000) }],
+        marketSpecificDirectPurchasePrice: { amount: 2890000, currency: Currency.IDR },
+        subscriptionOptions: [
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 5.5, monthlyPriceIDR: 89000 },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 5.9, monthlyPriceIDR: 95000 },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 6.7, monthlyPriceIDR: 107000 },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 8.4, monthlyPriceIDR: 135000 },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 9.6, monthlyPriceIDR: 154000 },
+        ]
+      },
+      {
+        id: 'b2-airtest-pm25-co2-standtablet-mb', name: 'AirTest PM2.5 + CO2 + Stand Tablet Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01,
+        tiers: [{ minQty: 0, maxQty: 99999, price: deriveBaseCostUSD(3490000) }],
+        marketSpecificDirectPurchasePrice: { amount: 3490000, currency: Currency.IDR },
+        subscriptionOptions: [
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 6.8, monthlyPriceIDR: 110000 },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 7.3, monthlyPriceIDR: 117000 },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 8.2, monthlyPriceIDR: 132000 },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 10.4, monthlyPriceIDR: 167000 },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 11.8, monthlyPriceIDR: 190000 },
+        ]
+      },
+       {
+        id: 'b2-airtest-pm25-co2-standtablet-mb-large', name: 'AirTest PM2.5 + CO2 + Stand Tablet Direct Plug (MB) - Full System Example', unit: 'unit(s)', packingCBM: 0.01,
+        tiers: [{ minQty: 0, maxQty: 99999, price: deriveBaseCostUSD(7890000) }],
+        marketSpecificDirectPurchasePrice: { amount: 7890000, currency: Currency.IDR },
+        subscriptionOptions: [
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 15.2, monthlyPriceIDR: 244000 },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 16.2, monthlyPriceIDR: 260000 },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 18.4, monthlyPriceIDR: 295000 },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 23.2, monthlyPriceIDR: 372000 },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 26.4, monthlyPriceIDR: 423000 },
+        ]
+      },
+    ]
+  },
+  {
+    name: "Control Box for Ecoflow AHU and FCU type",
+    products: [
+      {
+        id: '416-002',
+        name: 'Ecoflow AHU Control Box 1',
+        unit: 'unit(s)',
+        tiers: [
+          { minQty: 0, maxQty: 30, price: 132.00 },
+          { minQty: 31, maxQty: 99999, price: 115.50 },
+        ],
+        packingCBM: 0.01, // No dimensions in name, kept as 0.01
+      },
+      {
+        id: '416-003',
+        name: 'Ecoflow AHU Control Box 2',
+        unit: 'unit(s)',
+        tiers: [
+          { minQty: 0, maxQty: 30, price: 148.00 },
+          { minQty: 31, maxQty: 99999, price: 129.50 },
+        ],
+        packingCBM: 0.01, // No dimensions in name, kept as 0.01
+      },
+    ]
+  },
+  {
+    name: "Outdoor Air Quality Monitor",
+    products: [
+      {
+        id: 'ag-wifi-pst-pm25',
+        name: 'AirGradient wifi PST Pm2.5',
+        unit: 'unit(s)',
+        tiers: [{ minQty: 0, maxQty: 99999, price: 190.00 }],
+        packingCBM: 0.008, // 20cm x 20cm x 20cm = 0.2m * 0.2m * 0.2m = 0.008 CBM
+      }
+    ]
+  }
+];
+
+// Process PRODUCT_CATEGORIES_DATA_RAW to calculate CBM and remove specific categories
+export const PRODUCT_CATEGORIES_DATA: ProductCategory[] = PRODUCT_CATEGORIES_DATA_RAW
+  .filter(category => category.name !== "Nafas Devices") // Remove "Nafas Devices" category
+  .map(category => ({
+    ...category,
+    products: category.products.map(product => {
+      const calculatedCbm = calculateCBMFromName(product.name);
+      return {
+        ...product,
+        packingCBM: calculatedCbm !== null ? calculatedCbm : product.packingCBM, // Use calculated or original
+      };
+    }),
+  }));
+
+
+export const ALL_PRODUCTS: Product[] = PRODUCT_CATEGORIES_DATA.reduce((acc, category) => acc.concat(category.products), [] as Product[]);
+export const PRODUCT_CATEGORIES: string[] = PRODUCT_CATEGORIES_DATA.map(cat => cat.name);
+
+
+export const PER_UNIT_INSTALLATION_COST_USD = 150;
+export const PER_UNIT_AIRGUARD_SERVICE_COST_ANNUAL_USD = 120; 
+export const PER_UNIT_UNINSTALLATION_COST_USD = 100;
+
+// Costs for existing MERV systems for TCO comparison
+export const EXISTING_FILTER_SET_REPLACEMENT_COST_PER_AHU_USD = 325; // Cost of one set of typical MERV-13/15 grade filters
+export const EXISTING_FILTER_CHANGES_PER_YEAR = 4;
+export const EXISTING_FILTER_LABOR_COST_PER_CHANGE_PER_AHU_USD = 60;
+export const EXISTING_SYSTEM_ANNUAL_FIXED_MAINTENANCE_PER_AHU_USD = 300;
+
+
+export const DEFAULT_DIRECT_PURCHASE_TARGET_GM = 0;
+export const DEFAULT_DIRECT_PURCHASE_MATERIAL_DISCOUNT_PERCENTAGE = 0;
+export const DEFAULT_SUBSCRIPTION_TARGET_GM = 0; // Set to 0 as Payback Period is now default driver
+export const DEFAULT_LEASING_TARGET_GM = 0;
+export const DEFAULT_BANK_LEASING_TARGET_GM = 20;
+
+
+export const DEFAULT_USE_CUSTOM_INSTALLATION_COST = false;
+export const DEFAULT_CUSTOM_INSTALLATION_COST = 0;
+export const DEFAULT_USE_CUSTOM_AIRGUARD_COST = false;
+export const DEFAULT_CUSTOM_AIRGUARD_COST_ANNUAL = 0;
+export const DEFAULT_USE_CUSTOM_UNINSTALLATION_COST = false;
+export const DEFAULT_CUSTOM_UNINSTALLATION_COST = 0;
+export const DEFAULT_USE_CUSTOM_SHIPPING_COST = false;
+export const DEFAULT_CUSTOM_SHIPPING_COST = 0;
+
+
+export const DEFAULT_COMMON_PARAMS_BASE: CommonPricingParamsBase = {
+  currency: Currency.USD,
+  cogsPercentage: 40,
+  taxPercentage: 10,
+  discountPercentage: 0,
+  referralFeePercentage: 5,
+  shippingCost: 0,
+  shipToDestination: ShipToDestination.Indonesia,
+  incoterm: Incoterm.CIF,
+  useCustomInstallationCost: DEFAULT_USE_CUSTOM_INSTALLATION_COST,
+  customInstallationCost: DEFAULT_CUSTOM_INSTALLATION_COST,
+  optOutInstallationCost: false,
+  useCustomUninstallationCost: DEFAULT_USE_CUSTOM_UNINSTALLATION_COST,
+  customUninstallationCost: DEFAULT_CUSTOM_UNINSTALLATION_COST,
+  optOutUninstallationCost: false,
+  useCustomAirGuardCost: DEFAULT_USE_CUSTOM_AIRGUARD_COST,
+  customAirGuardCostAnnual: DEFAULT_CUSTOM_AIRGUARD_COST_ANNUAL,
+  optOutAirGuardCost: false,
+};
+
+export const DEFAULT_DIRECT_PURCHASE_PARAMS: DirectPurchasePricingParams = {
+  ...DEFAULT_COMMON_PARAMS_BASE,
+  sellingPriceDiscountPercentage: 0,
+  targetGM: DEFAULT_DIRECT_PURCHASE_TARGET_GM,
+  materialDiscountPercentage: DEFAULT_DIRECT_PURCHASE_MATERIAL_DISCOUNT_PERCENTAGE,
+  includeShippingInCOGS: false, 
+  includeInstallationInCOGS: true,
+  includeFirstYearAirGuardInCOGS: false,
+  includeUninstallationInCOGS: true,
+};
+
+export const SUBSCRIPTION_PAYBACK_TARGETS: { [key: number]: number } = {
+  12: 8,
+  24: 9,
+  36: 12,
+  48: 15,
+  60: 18,
+};
+
+export const DEFAULT_SUBSCRIPTION_PARAMS: SubscriptionPricingParams = {
+  ...DEFAULT_COMMON_PARAMS_BASE,
+  discountPercentage: 10,
+  sellingPriceDiscountPercentage: 0,
+  subscriptionPeriodMonths: 12,
+  targetGM: DEFAULT_SUBSCRIPTION_TARGET_GM,
+  pricingDriver: 'payback',
+  targetPaybackPeriodMonths: SUBSCRIPTION_PAYBACK_TARGETS[12],
+};
+
+export const DEFAULT_LEASING_DOWN_PAYMENT_PERCENTAGE = 0;
+export const DEFAULT_BANK_LEASING_DOWN_PAYMENT_PERCENTAGE = 0;
+
+export const LEASING_RESIDUAL_VALUE_MAP: { [key: number]: number } = {
+  12: 80, // 1 Year
+  24: 60, // 2 Years
+  36: 40, // 3 Years
+  48: 20, // 4 Years
+  60: 0,  // 5 Years
+};
+
+export const DEFAULT_LEASING_PARAMS: LeasingPricingParams = {
+  ...DEFAULT_COMMON_PARAMS_BASE,
+  discountPercentage: 10,
+  sellingPriceDiscountPercentage: 0,
+  leasingPeriodMonths: 24, 
+  residualValuePercentage: LEASING_RESIDUAL_VALUE_MAP[24], 
+  interestRateAnnual: 5,
+  downPaymentPercentage: DEFAULT_LEASING_DOWN_PAYMENT_PERCENTAGE,
+  targetGM: DEFAULT_LEASING_TARGET_GM,
+  bundleAirGuardInLease: true, 
+};
+
+export const DEFAULT_BANK_LEASING_PARAMS: BankLeasingPricingParams = {
+  ...DEFAULT_COMMON_PARAMS_BASE,
+  discountPercentage: 0,
+  targetGM: DEFAULT_BANK_LEASING_TARGET_GM,
+  downPaymentPercentage: DEFAULT_BANK_LEASING_DOWN_PAYMENT_PERCENTAGE,
+};
+
+
+export const CURRENCY_OPTIONS = [
+  { value: Currency.USD, label: 'USD ($)' },
+  { value: Currency.IDR, label: 'IDR (Rp)' },
+  { value: Currency.QAR, label: 'QAR (ر.ق)' },
+  { value: Currency.SGD, label: 'SGD (S$)' },
+];
+
+export const EXCHANGE_RATES_FROM_USD: { [key in Currency]: number } = {
+  [Currency.USD]: 1,
+  [Currency.IDR]: IDR_TO_USD_EXCHANGE_RATE,
+  [Currency.QAR]: 3.64,
+  [Currency.SGD]: 1.35,
+};
+
+export const GEMINI_MODEL_TEXT = 'gemini-2.5-flash-preview-04-17';
+export const DIRECT_PURCHASE_SELLING_PRICE_MARKUP_PERCENTAGE = ECOFLOW_STANDARD_MARKUP_PERCENTAGE;
+
+export const SHIPPING_RATES: ShippingRate[] = [
+  { destination: ShipToDestination.Indonesia, incoterm: Incoterm.CIF, ratePerCBM_USD: 160, notes: 'Includes ocean freight, customs, docs, etc. Likely higher than FOB' },
+  { destination: ShipToDestination.Qatar, incoterm: Incoterm.CIF, ratePerCBM_USD: 170, notes: 'Similar to Indonesia but port + fees may differ' },
+  { destination: ShipToDestination.Indonesia, incoterm: Incoterm.DDP, ratePerCBM_USD: 200, notes: 'Delivered Duty Paid — includes all customs, delivery, duties' },
+  { destination: ShipToDestination.Qatar, incoterm: Incoterm.DDP, ratePerCBM_USD: 220, notes: 'Same but for Qatar' },
+];
+
+export const SHIP_TO_OPTIONS = [
+    { value: ShipToDestination.Indonesia, label: 'Indonesia' },
+    { value: ShipToDestination.Qatar, label: 'Qatar' },
+];
+
+export const INCOTERM_OPTIONS = [
+    { value: Incoterm.CIF, label: 'CIF (Cost, Insurance, Freight)' },
+    { value: Incoterm.DDP, label: 'DDP (Delivered Duty Paid)' },
+];
+
+export const SUBSCRIPTION_PERIOD_SELECT_OPTIONS = [
+  { value: 12, label: '12 Months (1 Year)' },
+  { value: 24, label: '24 Months (2 Years)' },
+  { value: 36, label: '36 Months (3 Years)' },
+  { value: 48, label: '48 Months (4 Years)' },
+  { value: 60, label: '60 Months (5 Years)' },
+];
+
+export const LEASING_PERIOD_SELECT_OPTIONS = [
+  { value: 12, label: '12 Months' },
+  { value: 24, label: '24 Months' },
+  { value: 36, label: '36 Months' },
+  { value: 48, label: '48 Months' },
+  { value: 60, label: '60 Months' },
+];
+
+export const DOWN_PAYMENT_OPTIONS = [
+  { value: 0, label: '0% (None)'},
+  { value: 10, label: '10%' },
+  { value: 20, label: '20%' },
+  { value: 30, label: '30%' },
+  { value: 40, label: '40%' },
+  { value: 50, label: '50%' },
+];
+
+
+export const EXISTING_FILTER_OPTIONS: { value: ExistingFilterType; label: string; pressureDrop_Pa: number }[] = [
+  { value: ExistingFilterType.MERV8, label: 'MERV 8', pressureDrop_Pa: 75 },
+  { value: ExistingFilterType.MERV11, label: 'MERV 11', pressureDrop_Pa: 125 },
+  { value: ExistingFilterType.MERV13, label: 'MERV 13', pressureDrop_Pa: 175 },
+  { value: ExistingFilterType.MERV15, label: 'MERV 15', pressureDrop_Pa: 200 },
+  { value: ExistingFilterType.HEPA, label: 'HEPA', pressureDrop_Pa: 300 },
+  { value: ExistingFilterType.CUSTOM, label: 'Custom Existing Filter', pressureDrop_Pa: 150 }, // Default for custom, user should edit
+];
+
+export const DEFAULT_ECOFLOW_PRESSURE_DROP_PA = 80;
+
+export const LOCATION_SPECIFIC_ENERGY_FACTORS: {
+  [key in ShipToDestination]: { energyCost_per_kWh: number; energyToCarbonFactor_kgCO2e_per_kWh: number };
+} = {
+  [ShipToDestination.Indonesia]: { energyCost_per_kWh: 0.11, energyToCarbonFactor_kgCO2e_per_kWh: 0.85 },
+  [ShipToDestination.Qatar]: { energyCost_per_kWh: 0.04, energyToCarbonFactor_kgCO2e_per_kWh: 0.65 },
+};
+
+export const DEFAULT_AHU_DETAIL: AHUDetail = {
+  id: `ahu_${Date.now()}`,
+  name: 'Default AHU Group 1',
+  quantity: 10,
+  airVolume_m3hr: 5000,
+  existingFilterType: ExistingFilterType.MERV13,
+  existingFilterPressureDrop_Pa: EXISTING_FILTER_OPTIONS.find(f => f.value === ExistingFilterType.MERV13)?.pressureDrop_Pa || 175,
+};
+
+export const DEFAULT_ENVIRONMENTAL_IMPACT_PARAMS: EnvironmentalImpactParams = {
+  ahuDetails: [DEFAULT_AHU_DETAIL],
+  fanEfficiencyPercentage: 70,
+  operationHoursPerDay: 24,
+  operationDaysPerYear: 365,
+  ecoflowFilterPressureDrop_Pa: DEFAULT_ECOFLOW_PRESSURE_DROP_PA,
+  energyCost_per_kWh: LOCATION_SPECIFIC_ENERGY_FACTORS[ShipToDestination.Indonesia].energyCost_per_kWh,
+  energyToCarbonFactor_kgCO2e_per_kWh: LOCATION_SPECIFIC_ENERGY_FACTORS[ShipToDestination.Indonesia].energyToCarbonFactor_kgCO2e_per_kWh,
+};
+
+export const EFFECTIVE_SDG_EQUIVALENCY_FACTORS: SDGEquivalencyFactors = {
+  kgCO2ePerTreeYear: 22,
+  kgCO2ePerKmDriven: (2.3 * 7) / 100, // Assuming 7L/100km, 2.3kgCO2/L petrol
+  kgCO2ePerShortHaulFlight: 1000, // Placeholder for a ~1000km event
+  kgCO2ePerKgBeef: 17, // Global average, can vary widely
+};
+
+export const FILTER_COST_COMPARISON_DATA: { name: string; filterType?: ExistingFilterType | 'EcoFlow_AirGuard'; upfrontCost: number; annualCost: number }[] = [
+  { name: 'MERV 8', filterType: ExistingFilterType.MERV8, upfrontCost: 2062, annualCost: 5584 },
+  { name: 'MERV 11', filterType: ExistingFilterType.MERV11, upfrontCost: 2314, annualCost: 5626 },
+  { name: 'MERV 13', filterType: ExistingFilterType.MERV13, upfrontCost: 2525, annualCost: 4926 },
+  { name: 'MERV 15', filterType: ExistingFilterType.MERV15, upfrontCost: 2609, annualCost: 4387 },
+  { name: 'HEPA', filterType: ExistingFilterType.HEPA, upfrontCost: 4208, annualCost: 3384 },
+  { name: 'EcoFlow + AirGuard', filterType: 'EcoFlow_AirGuard', upfrontCost: 7711, annualCost: 1200 }, // Note: This represents the fixed values for chart
+];
+
+
+export const PRODUCTS = ALL_PRODUCTS; // For backward compatibility if any component still uses this.

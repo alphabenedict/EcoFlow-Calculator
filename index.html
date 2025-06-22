@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#FFFFFF">
+  <title>Nafas Pricing & Strategy Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --theme-primary-blue: #005F9E; /* McKinsey Blue */
+      --theme-secondary-blue: #0073B6; /* Lighter Blue for accents */
+      --theme-bg-main: #F0F2F5; /* Main background */
+      --theme-bg-card: #FFFFFF; /* Card backgrounds */
+      --theme-bg-card-secondary: #F8F9FA; /* Slightly off-white for card elements */
+      --theme-text-primary: #212529; /* Near Black for strong titles/text */
+      --theme-text-secondary: #495057; /* Dark Gray for body text */
+      --theme-text-tertiary: #6C757D; /* Medium Gray for helper text/labels */
+      --theme-text-on-primary: #FFFFFF; /* Text on dark blue backgrounds */
+      --theme-border-primary: #CED4DA; /* Input borders, dividers */
+      --theme-border-secondary: #DEE2E6; /* Lighter borders */
+      --theme-accent-teal: #20C997;
+      --theme-accent-light-blue: #0DCAF0;
+      --theme-success: #198754;
+      --theme-danger: #DC3545;
+      --theme-warning: #FFC107; 
+      --theme-info: #0DCAF0;
+
+      /* Waterfall Chart Colors */
+      --theme-waterfall-base: #005F9E; /* Primary Blue for COGS */
+      --theme-waterfall-increase: #0073B6; /* Secondary Blue for Tax (increase) */
+      --theme-waterfall-decrease: #FD7E14; /* Orange for Referral Fee (decrease/cost) */
+      --theme-waterfall-total: #198754; /* Success Green for Net Profit (total) */
+      --theme-waterfall-connector: #CED4DA; /* Light gray for connector lines if needed */
+      --theme-waterfall-target: #6C757D; /* Medium Gray for Target GM bar */
+
+
+      --font-primary: 'Inter', sans-serif;
+    }
+
+    body {
+      font-family: var(--font-primary);
+      background-color: var(--theme-bg-main);
+      color: var(--theme-text-secondary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    #root {
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    h1, h2, h3, h4, h5, h6 {
+      font-family: var(--font-primary);
+      color: var(--theme-text-primary);
+      font-weight: 600; /* Bolder headings */
+    }
+    h1 { font-size: 2.25rem; line-height: 2.5rem; }
+    h2 { font-size: 1.875rem; line-height: 2.25rem; }
+    h3 { font-size: 1.5rem; line-height: 2rem; }
+
+
+    /* Subtle custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--theme-bg-main);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #adb5bd; /* Medium gray scrollbar thumb */
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #868e96; /* Darker gray on hover */
+    }
+
+    /* Input placeholder styling */
+    ::placeholder {
+      color: var(--theme-text-tertiary) !important;
+      opacity: 0.8 !important;
+      font-family: var(--font-primary);
+    }
+    :-ms-input-placeholder {
+      color: var(--theme-text-tertiary) !important;
+      font-family: var(--font-primary);
+    }
+    ::-ms-input-placeholder {
+      color: var(--theme-text-tertiary) !important;
+      font-family: var(--font-primary);
+    }
+
+    /* Styles for CollapsibleSection animation - keep functional */
+    .collapsible-content-wrapper {
+      overflow: hidden;
+      transition: max-height 0.3s ease-in-out, opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
+      max-height: 0;
+      opacity: 0;
+      visibility: hidden;
+    }
+    .collapsible-content-wrapper.expanded {
+      max-height: 3000px; /* Adjust as needed */
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .font-display { /* Legacy, ensure it uses primary font */
+        font-family: var(--font-primary);
+        font-weight: 600;
+    }
+    .font-body { /* Legacy, ensure it uses primary font */
+        font-family: var(--font-primary);
+    }
+  </style>
+<script type="importmap">
+{
+  "imports": {
+    "react-dom/": "https://esm.sh/react-dom@^19.1.0/",
+    "react/": "https://esm.sh/react@^19.1.0/",
+    "react": "https://esm.sh/react@^19.1.0",
+    "recharts": "https://esm.sh/recharts@^2.15.3",
+    "@google/genai": "https://esm.sh/@google/genai@^1.5.1",
+    "jspdf": "https://esm.sh/jspdf@^2.5.1",
+    "jspdf-autotable": "https://esm.sh/jspdf-autotable@^3.8.2"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>
