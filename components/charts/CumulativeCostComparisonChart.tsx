@@ -4,6 +4,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsi
 import { Card } from '../common/Card';
 import { Currency } from '../../types';
 import { CURRENCY_OPTIONS } from '../../constants';
+import { ValueType, NameType } from 'recharts/types/component/DefaultTooltipContent';
 
 interface CumulativeCostComparisonChartProps {
   currency: Currency;
@@ -16,8 +17,24 @@ interface CumulativeCostComparisonChartProps {
   newSystemInitialCost: number;
   newSystemAnnualMaintenanceCost: number; 
   newSystemAnnualOperatingCost: number; 
-  // paybackPeriodYears, savingsAtChartEnd, roiAtChartEnd are no longer used for annotations
 }
+
+const CustomTooltip = (props: any) => {
+  const { active, payload, label, currencySymbol } = props;
+  if (active && payload && payload.length) {
+    return (
+      <div className="p-3 rounded-md shadow-lg" style={{ backgroundColor: 'var(--theme-bg-card)', border: `1px solid var(--theme-border-primary)`, color: 'var(--theme-text-primary)', fontFamily: 'var(--font-primary)'}}>
+        <p className="font-semibold mb-1">{`Year: ${label}`}</p>
+        {payload.map((pld: any, index: number) => (
+          <p key={index} style={{ color: pld.color }} className="text-sm">
+            {`${pld.name}: ${currencySymbol}${(pld.value as number).toLocaleString(undefined, { maximumFractionDigits: 0})}`}
+          </p>
+        ))}
+      </div>
+    );
+  }
+  return null;
+};
 
 export const CumulativeCostComparisonChart: React.FC<CumulativeCostComparisonChartProps> = ({ 
     currency, 
@@ -25,15 +42,15 @@ export const CumulativeCostComparisonChart: React.FC<CumulativeCostComparisonCha
     existingSystemLabel,
     existingSystemInitialCost,
     existingSystemAnnualMaintenanceCost,
-    // existingSystemAnnualOperatingCost, // Not used for line accumulation beyond year 1
+    existingSystemAnnualOperatingCost, 
     newSystemLabel, 
     newSystemInitialCost,
     newSystemAnnualMaintenanceCost,
-    // newSystemAnnualOperatingCost, // Not used for line accumulation beyond year 1
+    newSystemAnnualOperatingCost, 
 }) => {
 
   const currentCurrencyInfo = CURRENCY_OPTIONS.find(c => c.value === currency) || CURRENCY_OPTIONS[0];
-  const currencySymbol = currentCurrencyInfo.label.split(' ')[1] || (currentCurrencyInfo.value === 'QAR' ? 'ر.ق' : '$');
+  const currencySymbol = currentCurrencyInfo.label.split(' ')[1] || (currentCurrencyInfo.value === 'QAR' ? 'р.ق' : '$');
 
   const chartData = Array.from({ length: chartYears + 1 }, (_, i) => {
     const year = i;
@@ -44,10 +61,9 @@ export const CumulativeCostComparisonChart: React.FC<CumulativeCostComparisonCha
         cumulativeExistingCost = existingSystemInitialCost;
         cumulativeNewSystemCost = newSystemInitialCost;
     } else {
-        // Year 1 cost = Initial + 1st Annual Maintenance
-        // Year N cost = Year N-1 cost + Nth Annual Maintenance
-        cumulativeExistingCost = existingSystemInitialCost + (year * existingSystemAnnualMaintenanceCost);
-        cumulativeNewSystemCost = newSystemInitialCost + (year * newSystemAnnualMaintenanceCost);
+        // Corrected TCO: Initial Cost + Sum of (Annual Maintenance + Annual Operating Energy Cost) for each year
+        cumulativeExistingCost = existingSystemInitialCost + (year * (existingSystemAnnualMaintenanceCost + existingSystemAnnualOperatingCost));
+        cumulativeNewSystemCost = newSystemInitialCost + (year * (newSystemAnnualMaintenanceCost + newSystemAnnualOperatingCost));
     }
     
     return {
@@ -138,22 +154,6 @@ export const CumulativeCostComparisonChart: React.FC<CumulativeCostComparisonCha
      return `${currencySymbol}${value.toFixed(0)}`;
   };
 
-  const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="p-3 rounded-md shadow-lg" style={{ backgroundColor: 'var(--theme-bg-card)', border: `1px solid var(--theme-border-primary)`, color: 'var(--theme-text-primary)', fontFamily: 'var(--font-primary)'}}>
-          <p className="font-semibold mb-1">{`Year: ${label}`}</p>
-          {payload.map((pld, index) => (
-            <p key={index} style={{ color: pld.stroke }} className="text-sm">
-              {`${pld.name}: ${currencySymbol}${(pld.value as number).toLocaleString(undefined, { maximumFractionDigits: 0})}`}
-            </p>
-          ))}
-        </div>
-      );
-    }
-    return null;
-  };
-
   return (
     <Card title={`Cumulative Cost Comparison: ${existingSystemLabel} vs. ${newSystemLabel} - ${chartYears} Years`} className="mt-6">
       {!dataIsMeaningful && (
@@ -178,7 +178,7 @@ export const CumulativeCostComparisonChart: React.FC<CumulativeCostComparisonCha
           >
             <Label value={`Cumulative Cost (${currencySymbol})`} angle={-90} position="insideLeft" style={{ textAnchor: 'middle', fill: labelColor, fontSize: 12, fontFamily: 'var(--font-primary)' }} offset={-15} />
           </YAxis>
-          <Tooltip content={<CustomTooltip />} cursor={{ stroke: 'var(--theme-secondary-blue)', strokeWidth: 1, strokeDasharray: '3 3' }} />
+          <Tooltip content={<CustomTooltip currencySymbol={currencySymbol} />} cursor={{ stroke: 'var(--theme-secondary-blue)', strokeWidth: 1, strokeDasharray: '3 3' }} />
           <Legend verticalAlign="top" align="left" wrapperStyle={{ color: legendColor, top: -10, left: 20, fontSize: 11, fontFamily: 'var(--font-primary)' }} 
             formatter={(value, entry) => <span style={{ color: entry.color }}>{value}</span>}
           />
@@ -200,7 +200,7 @@ export const CumulativeCostComparisonChart: React.FC<CumulativeCostComparisonCha
                     dx={5}
                 />
               </ReferenceLine>
-              <ReferenceDot x={paybackMarkerX} y={paybackCostValue} r={4} fill="var(--theme-accent-light-blue)" stroke="var(--theme-bg-card)" strokeWidth={1.5} isFront={true} />
+              <ReferenceDot x={paybackMarkerX} y={paybackCostValue} r={4} fill="var(--theme-accent-light-blue)" stroke="var(--theme-bg-card)" strokeWidth={1.5} />
             </>
           )}
         </LineChart>

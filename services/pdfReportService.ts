@@ -1,12 +1,13 @@
 
+
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { ReportData, Currency, CalculatedCosts, EnvironmentalImpactParams, EnvironmentalImpactResults, AHUDetail, GroundingChunk } from '../types';
-import { CURRENCY_OPTIONS, EXISTING_FILTER_OPTIONS, EFFECTIVE_SDG_EQUIVALENCY_FACTORS } from '../constants';
+import { ReportData, Currency, CalculatedCosts, EnvironmentalImpactParams, EnvironmentalImpactResults, AHUDetail, GroundingChunk, LeasingPricingParams, BuildingType } from '../types';
+import { CURRENCY_OPTIONS, EXISTING_FILTER_OPTIONS, EFFECTIVE_SDG_EQUIVALENCY_FACTORS, BUILDING_TYPE_OPTIONS } from '../constants';
 
 
 const PAGE_MARGIN_TOP = 20;
-const PAGE_MARGIN_BOTTOM = 20;
+const PAGE_MARGIN_BOTTOM = 25; 
 const PAGE_MARGIN_LEFT = 14;
 const PAGE_MARGIN_RIGHT = 14;
 const CONTENT_WIDTH = 210 - PAGE_MARGIN_LEFT - PAGE_MARGIN_RIGHT; // A4 width is 210mm
@@ -22,7 +23,7 @@ const BORDER_COLOR_LIGHT = '#DEE2E6';
 const BACKGROUND_LIGHT_GREY = '#F8F9FA';
 
 let currentPage = 1;
-let totalPages = 1; // Will be updated at the end
+let totalPages = 1; 
 
 // Line height and spacing constants
 const LINE_HEIGHT_NORMAL_TEXT = 4.5; // For 9pt font
@@ -50,8 +51,7 @@ const addPageFooter = (doc: jsPDF) => {
     doc.setFontSize(8);
     doc.setTextColor(TEXT_COLOR_LIGHT);
     const footerTextLeft = "Nafas Confidential";
-    // Placeholder for totalPages, will be replaced later
-    const footerTextRight = `Page ${currentPage} of ${totalPages > 99 ? '...' : totalPages}`; 
+    const footerTextRight = `Page ${currentPage} of ${totalPages}`; 
     
     const footerY = doc.internal.pageSize.getHeight() - (PAGE_MARGIN_BOTTOM / 2);
     doc.text(footerTextLeft, PAGE_MARGIN_LEFT, footerY);
@@ -60,9 +60,10 @@ const addPageFooter = (doc: jsPDF) => {
 
 const checkAndAddPage = (doc: jsPDF, yPos: number, requiredSpace: number, reportTitle: string): number => {
     if (yPos + requiredSpace > MAX_Y_CONTENT) {
-        addPageFooter(doc); // Add footer to current page before adding new one
+        addPageFooter(doc); 
         doc.addPage();
         currentPage++;
+        totalPages = Math.max(totalPages, currentPage); // Ensure totalPages is updated if a page is added dynamically
         addPageHeader(doc, reportTitle);
         return PAGE_MARGIN_TOP;
     }
@@ -111,7 +112,7 @@ const addSectionTitle = (doc: jsPDF, title: string, yPos: number, sectionCounter
 };
 
 // Helper for Key-Value pairs
-const addKeyValuePairs = (doc: jsPDF, pairs: { key: string, value: string | number | undefined }[], startY: number, currency?: Currency, reportTitleForHeader?: string): number => {
+const addKeyValuePairs = (doc: jsPDF, pairs: { key: string, value: string | number | boolean | undefined }[], startY: number, currency?: Currency, reportTitleForHeader?: string): number => {
     let y = startY;
     doc.setFontSize(9);
     doc.setTextColor(TEXT_COLOR_MEDIUM);
@@ -124,16 +125,16 @@ const addKeyValuePairs = (doc: jsPDF, pairs: { key: string, value: string | numb
         const lKey = pair.key.toLowerCase().trim();
 
         if (typeof pair.value === 'number') {
-            if (currency && !lKey.includes('percentage') && !lKey.includes('period') && !lKey.includes('cbm') && !lKey.includes('rate') && !lKey.includes('markup') && !lKey.includes('factor') && !lKey.includes('ahu') && !lKey.includes('pressure') && !lKey.includes('efficiency') && !lKey.includes('target gm') && !(lKey.includes('discount') && !lKey.includes('amount')) && !(lKey.includes('tax') && !lKey.includes('amount')) && !lKey.includes('interest rate') && !lKey.includes('residual value') && !lKey.includes('down payment amount') && !lKey.includes('quantity')) {
+            if (currency && !lKey.includes('percentage') && !lKey.includes('period') && !lKey.includes('cbm') && !lKey.includes('rate') && !lKey.includes('markup') && !lKey.includes('factor') && !lKey.includes('ahu') && !lKey.includes('pressure') && !lKey.includes('efficiency') && !lKey.includes('target gm') && !(lKey.includes('discount') && !lKey.includes('amount')) && !(lKey.includes('tax') && !lKey.includes('amount')) && !lKey.includes('interest rate') && !lKey.includes('residual value') && !lKey.includes('down pmt') && !lKey.includes('quantity') && !lKey.includes("nafas's bank loan interest rate")) {
                  displayValue = formatCurrencyForPdf(pair.value, currency);
-            } else if (currency && lKey.includes('down payment amount')) {
+            } else if (currency && lKey.includes('down pmt')) {
                  displayValue = formatCurrencyForPdf(pair.value, currency);
             } else if (
                 lKey.includes('percentage') || lKey.includes('markup') || lKey.includes('target gm') ||
                 (lKey.includes('discount') && !lKey.includes('amount') && !lKey.includes('applied')) ||
                 (lKey.includes('tax') && !lKey.includes('amount')) ||
-                (lKey.includes('referral fee') && !lKey.includes('amount') && !lKey.includes('paid')) ||
-                lKey.includes('interest rate') || lKey.includes('residual value')
+                (lKey.includes('referral') && !lKey.includes('amount') && !lKey.includes('paid')) ||
+                lKey.includes('interest rate') || lKey.includes('residual val') || lKey.includes("nafas's bank loan interest rate")
             ) {
                 displayValue = formatPercentageForPdf(pair.value);
             } else if (lKey.includes('period') || lKey.includes('cbm') || lKey.includes('rate') || lKey.includes('factor') || lKey.includes('ahu') && lKey.includes('volume') || lKey.includes('pressure') || lKey.includes('efficiency') || lKey.includes('hours/day') || lKey.includes('days/year') || lKey.includes('quantity')) {
@@ -152,14 +153,17 @@ const addKeyValuePairs = (doc: jsPDF, pairs: { key: string, value: string | numb
             } else {
                  displayValue = String(pair.value);
             }
-        } else {
+        } else if (typeof pair.value === 'boolean') {
+            displayValue = pair.value ? "Yes" : "No";
+        }
+        else {
             displayValue = pair.value !== undefined ? String(pair.value) : 'N/A';
         }
         
         const valueXPos = PAGE_MARGIN_LEFT + Math.max(70, keyWidth + 2);
         const valueMaxWidth = CONTENT_WIDTH - (valueXPos - PAGE_MARGIN_LEFT);
         const valueLines = doc.splitTextToSize(displayValue, valueMaxWidth);
-        const requiredPairSpace = (valueLines.length * LINE_HEIGHT_NORMAL_TEXT) + 1; // +1 for small buffer
+        const requiredPairSpace = (valueLines.length * LINE_HEIGHT_NORMAL_TEXT) + 1; 
 
         y = checkAndAddPage(doc, y, requiredPairSpace, reportTitleForHeader || "Nafas Strategic Report");
 
@@ -169,9 +173,9 @@ const addKeyValuePairs = (doc: jsPDF, pairs: { key: string, value: string | numb
         doc.setFont('helvetica', 'normal');
         doc.setTextColor(TEXT_COLOR_MEDIUM);
         doc.text(valueLines, valueXPos, y);
-        y += requiredPairSpace; // Use calculated height
+        y += (valueLines.length * LINE_HEIGHT_NORMAL_TEXT) + (valueLines.length > 1 ? 1.5 : 1) ; // Adjusted spacing based on lines
     });
-    return y + PARAGRAPH_SPACING; // Space after a block of K-V pairs
+    return y + PARAGRAPH_SPACING; 
 };
 
 // Helper to add chart SVG
@@ -181,7 +185,7 @@ const addChartSvg = (doc: jsPDF, svgString: string | undefined, yPos: number, ch
     const chartHeight = 70; 
     const chartWidth = CONTENT_WIDTH * 0.85; 
     const chartX = PAGE_MARGIN_LEFT + (CONTENT_WIDTH - chartWidth) / 2;
-    const requiredChartSpace = chartHeight + 12;
+    const requiredChartSpace = 7 + chartHeight + 8; 
 
     yPos = checkAndAddPage(doc, yPos, requiredChartSpace, reportTitleForHeader);
 
@@ -241,70 +245,73 @@ const renderAIRecommendation = (doc: jsPDF, markdownText: string, startY: number
     const lines = markdownText.split('\n');
     
     lines.forEach(line => {
-        line = line.trim();
+        line = line.trim(); 
         if (line.length === 0) {
-            y = checkAndAddPage(doc, y, PARAGRAPH_SPACING, reportTitleForHeader); 
-            y += PARAGRAPH_SPACING;
+            y = checkAndAddPage(doc, y, PARAGRAPH_SPACING / 2, reportTitleForHeader); 
+            y += PARAGRAPH_SPACING / 2; 
             return;
         }
 
-        if (line.startsWith('**') && line.endsWith(':**')) { // Section Headers like **Executive Summary:**
+        const isSectionHeader = line.startsWith('**') && line.endsWith(':**');
+        const isBulletPoint = line.startsWith('* ') || line.startsWith('- ');
+        
+        let textToDraw = line;
+        let xOffset = 0;
+
+        if (isSectionHeader) {
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(11);
             doc.setTextColor(MCKINSEY_BLUE);
-            const text = line.substring(2, line.length - 3);
-            const splitText = doc.splitTextToSize(text, CONTENT_WIDTH);
-            const requiredSpace = (splitText.length * LINE_HEIGHT_HEADING_TEXT) + HEADING_SPACING;
-            y = checkAndAddPage(doc, y, requiredSpace, reportTitleForHeader);
-            doc.text(splitText, PAGE_MARGIN_LEFT, y);
-            y += (splitText.length * LINE_HEIGHT_HEADING_TEXT) + HEADING_SPACING;
+            textToDraw = line.substring(2, line.length - 3); 
+        } else if (isBulletPoint) {
+            doc.setFontSize(9);
+            doc.setTextColor(TEXT_COLOR_MEDIUM);
+            const bullet = '\u2022';
+            y = checkAndAddPage(doc, y, LINE_HEIGHT_NORMAL_TEXT, reportTitleForHeader); 
+            doc.text(bullet, PAGE_MARGIN_LEFT + 3, y);
+            textToDraw = line.substring(2);
+            xOffset = 6; 
+        } else { 
+            doc.setFontSize(9);
+            doc.setTextColor(TEXT_COLOR_MEDIUM);
+        }
+            
+        const splitText = doc.splitTextToSize(textToDraw, CONTENT_WIDTH - xOffset);
+        const textHeight = splitText.length * (isSectionHeader ? LINE_HEIGHT_HEADING_TEXT : LINE_HEIGHT_NORMAL_TEXT);
+        const requiredSpace = textHeight + (isSectionHeader ? HEADING_SPACING : PARAGRAPH_SPACING);
+
+        y = checkAndAddPage(doc, y, requiredSpace, reportTitleForHeader);
+        doc.text(splitText, PAGE_MARGIN_LEFT + xOffset, y);
+        y += textHeight;
+        y += (isSectionHeader ? HEADING_SPACING : PARAGRAPH_SPACING);
+
+        if (isSectionHeader) { 
             doc.setFont('helvetica', 'normal');
             doc.setTextColor(TEXT_COLOR_DARK);
-        } else if (line.startsWith('* ') || line.startsWith('- ')) { // Bullet points
-            doc.setFontSize(9);
-            doc.setTextColor(TEXT_COLOR_MEDIUM);
-            const bullet = '\u2022'; 
-            const bulletX = PAGE_MARGIN_LEFT + 3;
-            const textX = bulletX + 3;
-            const textContent = line.substring(2);
-            const splitText = doc.splitTextToSize(textContent, CONTENT_WIDTH - (textX - PAGE_MARGIN_LEFT));
-            const requiredSpace = (splitText.length * LINE_HEIGHT_NORMAL_TEXT) + PARAGRAPH_SPACING; // Use PARAGRAPH_SPACING for bullet list items too
-            y = checkAndAddPage(doc, y, requiredSpace, reportTitleForHeader);
-            
-            doc.text(bullet, bulletX, y);
-            doc.text(splitText, textX, y);
-            y += (splitText.length * LINE_HEIGHT_NORMAL_TEXT) + PARAGRAPH_SPACING;
-        } else { // Normal paragraph text
-            doc.setFontSize(9);
-            doc.setTextColor(TEXT_COLOR_MEDIUM);
-            const splitText = doc.splitTextToSize(line, CONTENT_WIDTH);
-            const requiredSpace = (splitText.length * LINE_HEIGHT_NORMAL_TEXT) + PARAGRAPH_SPACING;
-            y = checkAndAddPage(doc, y, requiredSpace, reportTitleForHeader);
-            doc.text(splitText, PAGE_MARGIN_LEFT, y);
-            y += (splitText.length * LINE_HEIGHT_NORMAL_TEXT) + PARAGRAPH_SPACING;
         }
     });
-    return y + SECTION_SPACING; // Extra space after the entire AI section
+    return y + SECTION_SPACING / 2; 
 };
 
 
 export const generatePdfReport = (data: ReportData): void => {
     const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+    
+    const tempDoc = new jsPDF({ unit: 'mm', format: 'a4' });
     currentPage = 1;
-    totalPages = 1; 
-
-    addTitlePage(doc, data);
-
-    // Dry run to calculate total pages
-    const tempDoc = new jsPDF({ unit: 'mm', format: 'a4' }); // Use a temporary doc for dry run
-    currentPage = 1; // Reset for dry run
+    addTitlePage(tempDoc, data); 
+    tempDoc.addPage();          
+    currentPage++;
     renderReportContent(tempDoc, data, PAGE_MARGIN_TOP, true);
     totalPages = currentPage;
-    tempDoc.deletePage(1); // Clean up temp doc if necessary, or just let it be GC'd
 
-    // Actual rendering
-    currentPage = 1; // Reset for actual rendering
-    renderReportContent(doc, data, PAGE_MARGIN_TOP);
+    currentPage = 1;
+    addTitlePage(doc, data); 
+    
+    doc.addPage();          
+    currentPage++;          
+
+    renderReportContent(doc, data, PAGE_MARGIN_TOP, false);
     
     doc.save(`${data.projectName.replace(/[^\w\s]/gi, '').replace(/\s+/g, '_') || 'Nafas_Report'}_Strategic.pdf`);
 };
@@ -314,7 +321,9 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
     let sectionCounter = 1;
     const reportTitleForHeader = data.projectName || "Nafas Strategic Report";
 
-    if (!isDryRun) addPageHeader(doc, reportTitleForHeader);
+    if (!isDryRun) {
+        addPageHeader(doc, reportTitleForHeader); 
+    }
 
 
     if (data.aiRecommendationContent) {
@@ -349,14 +358,14 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
 
     yPos = addSectionTitle(doc, `Project Input Parameters`, yPos, sectionCounter++, reportTitleForHeader);
 
-    const commonParamsForReport: { key: string, value: string | number | undefined }[] = [
+    const commonParamsForReport: { key: string, value: string | number | boolean | undefined }[] = [
       { key: "Currency", value: data.commonFinancialParams.currency },
       { key: "Ship To Destination", value: data.commonFinancialParams.shipToDestination },
       { key: "Incoterm", value: data.commonFinancialParams.incoterm },
-      { key: "Opt-out Installation Cost", value: data.commonFinancialParams.optOutInstallationCost ? "Yes" : "No" },
-      { key: "Opt-out Uninstallation Cost", value: data.commonFinancialParams.optOutUninstallationCost ? "Yes" : "No" },
-      { key: "Opt-out AirGuard Cost (Annual)", value: data.commonFinancialParams.optOutAirGuardCost ? "Yes" : "No" },
-      { key: "Custom Shipping Cost Used", value: data.calculatedShippingDetails.wasCustomShippingCost ? "Yes" : "No" },
+      { key: "Opt-out Installation Cost", value: data.commonFinancialParams.optOutInstallationCost },
+      { key: "Opt-out Uninstallation Cost", value: data.commonFinancialParams.optOutUninstallationCost },
+      { key: "Opt-out AirGuard Cost (Annual)", value: data.commonFinancialParams.optOutAirGuardCost },
+      { key: "Custom Shipping Cost Used", value: data.calculatedShippingDetails.wasCustomShippingCost },
     ];
     if (data.calculatedShippingDetails.wasCustomShippingCost) {
         commonParamsForReport.push(
@@ -400,12 +409,10 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
         alternateRowStyles: { fillColor: BACKGROUND_LIGHT_GREY },
         didDrawPage: (hookData) => { 
             if (!isDryRun) addPageFooter(doc); 
-            yPos = hookData.cursor?.y || PAGE_MARGIN_TOP; 
-            if (hookData.pageNumber > currentPage && !isDryRun) { // A new page was added by autoTable
-                currentPage = hookData.pageNumber; // Sync currentPage
-                addPageHeader(doc, reportTitleForHeader);
-            } else if (hookData.pageNumber === currentPage && yPos < PAGE_MARGIN_TOP + 10 && !isDryRun) { // Content continued on same page near top
-                // No need to re-add header if autoTable didn't break page but cursor is high
+            if (hookData.pageNumber > currentPage ) { 
+                currentPage = hookData.pageNumber;
+                 totalPages = Math.max(totalPages, currentPage);
+                if(!isDryRun) addPageHeader(doc, reportTitleForHeader);
             }
         }
     });
@@ -427,13 +434,13 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
         { key: "DP - Selling Price Discount (%)", value: data.directPurchaseInputs.sellingPriceDiscountPercentage },
         { key: "DP - Tax (%)", value: data.directPurchaseInputs.taxPercentage },
         { key: "DP - Referral Fee (%)", value: data.directPurchaseInputs.referralFeePercentage },
-        { key: "DP - Ship. in COGS", value: data.directPurchaseInputs.includeShippingInCOGS ? "Yes" : "No" },
-        { key: "DP - Install. in COGS", value: data.directPurchaseInputs.includeInstallationInCOGS ? "Yes" : "No" },
-        { key: "DP - 1st Yr AirGuard in COGS", value: data.directPurchaseInputs.includeFirstYearAirGuardInCOGS ? "Yes" : "No" },
-        { key: "DP - Uninstall. in COGS", value: data.directPurchaseInputs.includeUninstallationInCOGS ? "Yes" : "No" },
+        { key: "DP - Ship. in COGS", value: data.directPurchaseInputs.includeShippingInCOGS },
+        { key: "DP - Install. in COGS", value: data.directPurchaseInputs.includeInstallationInCOGS },
+        { key: "DP - 1st Yr AirGuard in COGS", value: data.directPurchaseInputs.includeFirstYearAirGuardInCOGS },
+        { key: "DP - Uninstall. in COGS", value: data.directPurchaseInputs.includeUninstallationInCOGS },
     ], yPos, data.currency, reportTitleForHeader);
 
-    const subscriptionInputItems: {key: string; value: string | number | undefined}[] = [
+    const subscriptionInputItems: {key: string; value: string | number | boolean | undefined}[] = [
         { key: "Sub - Price Driver", value: data.subscriptionInputs.pricingDriver === 'gm' ? 'Target GM' : 'Target Payback' },
     ];
     if (data.subscriptionInputs.pricingDriver === 'gm') {
@@ -448,33 +455,37 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
         { key: "Sub - Referral (%)", value: data.subscriptionInputs.referralFeePercentage },
     );
     yPos = addKeyValuePairs(doc, subscriptionInputItems, yPos, data.currency, reportTitleForHeader);
-
-    yPos = addKeyValuePairs(doc, [
+    
+    const buildingTypeOption = BUILDING_TYPE_OPTIONS.find(o => o.value === data.leasingInputs.buildingType);
+    const leasingInputItems: {key: string; value: string | number | boolean | undefined}[] = [
+        { key: "Lease - Building Type", value: buildingTypeOption ? buildingTypeOption.label : 'N/A' },
         { key: "Lease - Target GM (%)", value: data.leasingInputs.targetGM },
         { key: "Lease - Discount (%)", value: data.leasingInputs.sellingPriceDiscountPercentage },
         { key: "Lease - Period (Months)", value: data.leasingInputs.periodMonths },
-        { key: "Lease - Down Pmt (%)", value: data.leasingInputs.downPaymentPercentage },
+        { key: "Lease - Client Down Pmt (%)", value: data.leasingInputs.downPaymentPercentage },
         { key: "Lease - Residual Val (%)", value: data.leasingInputs.residualValuePercentage },
-        { key: "Lease - Interest Rate (% Ann.)", value: data.leasingInputs.interestRateAnnual },
+        { key: "Lease - Nafas Interest to Client (% Ann.)", value: data.leasingInputs.interestRateAnnual },
         { key: "Lease - Tax (%)", value: data.leasingInputs.taxPercentage },
         { key: "Lease - Referral (%)", value: data.leasingInputs.referralFeePercentage },
-    ], yPos, data.currency, reportTitleForHeader);
-
-    if (data.bankLeasingInputs) {
-        yPos = addKeyValuePairs(doc, [
-            { key: "Bank Lease - Target GM (%)", value: data.bankLeasingInputs.targetGM },
-            { key: "Bank Lease - Cust. DP (%)", value: data.bankLeasingInputs.downPaymentPercentage },
-            { key: "Bank Lease - Tax (%)", value: data.bankLeasingInputs.taxPercentage },
-            { key: "Bank Lease - Referral (%)", value: data.bankLeasingInputs.referralFeePercentage },
-        ], yPos, data.currency, reportTitleForHeader);
+        { key: "Lease - Bundle AirGuard", value: data.leasingInputs.bundleAirGuardInLease },
+        { key: "Lease - Use Nafas Bank Financing", value: data.leasingInputs.useNafasBankFinancing },
+    ];
+    if (data.leasingInputs.useNafasBankFinancing) {
+        leasingInputItems.push(
+            { key: "  Nafas's Bank Loan Interest Rate (% Ann.)", value: data.leasingInputs.nafasBankInterestRateAnnual },
+            { key: "  Include Nafas Shipping in Bank Loan", value: data.leasingInputs.includeShippingInNafasBankLoan },
+        );
     }
+    yPos = addKeyValuePairs(doc, leasingInputItems, yPos, data.currency, reportTitleForHeader);
+
+    // Bank Leasing Inputs section removed
     yPos += SECTION_SPACING;
 
     const financialModels = [
         { title: 'Direct Purchase Analysis', results: data.directPurchaseResults, inputs: data.directPurchaseInputs, charts: { pie: data.directPurchasePieChartSvg, bar: data.directPurchaseBarChartSvg } },
         { title: 'Subscription Analysis', results: data.subscriptionResults, inputs: data.subscriptionInputs, charts: { pie: data.subscriptionPieChartSvg, bar: data.subscriptionBarChartSvg } },
         { title: 'In-House Leasing Analysis', results: data.leasingResults, inputs: data.leasingInputs, charts: { pie: data.leasingPieChartSvg, bar: data.leasingBarChartSvg } },
-        { title: 'Bank/3rd Party Leasing Analysis', results: data.bankLeasingResults, inputs: data.bankLeasingInputs, charts: { pie: data.bankLeasingPieChartSvg, bar: data.bankLeasingBarChartSvg } }
+        // Bank/3rd Party Leasing model removed
     ];
         
     const getModelDetails = (modelName: string, modelResults: CalculatedCosts | null | undefined, modelInputs: any) => {
@@ -536,39 +547,31 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
         }
          if (modelName === 'In-House Leasing Analysis') {
             const lease = modelResults as CalculatedCosts;
-            const leaseInputs = modelInputs as typeof data.leasingInputs;
-            return [
-                { key: "Down Payment", value: lease.downPaymentAmount},
-                { key: "Net Amount Financed", value: lease.totalLeasedValue },
-                { key: "Monthly Lease Pmt (Client, incl. HW tax)", value: lease.monthlyLeasePayment },
+            const leaseInputs = modelInputs as ReportData['leasingInputs']; // Corrected type
+            const items = [
+                { key: "Client Down Payment", value: lease.downPaymentAmount},
+                { key: "Net Amount Financed by Client", value: lease.totalLeasedValue },
+                { key: "Monthly HW Lease Pmt (Client, incl. HW tax)", value: lease.monthlyLeasePayment },
                 { key: "Total Revenue (excl. client tax)", value: lease.totalLeaseRevenue },
                 { key: "Residual Value Realized", value: lease.realizedResidualValue },
-                { key: "Total HW COGS (Nafas)", value: lease.costOfGoodsSold },
-                { key: "Total AirGuard Cost (Nafas OpEx)", value: lease.calculatedAirGuardCostAnnual ? lease.calculatedAirGuardCostAnnual * ((leaseInputs.periodMonths || 1) / 12) : 0},
+                { key: "Nafas Total HW COGS", value: lease.costOfGoodsSold },
+                { key: "Total AirGuard Cost (Nafas OpEx)", value: lease.calculatedAirGuardCostAnnual ? lease.calculatedAirGuardCostAnnual * ((leaseInputs.periodMonths || 1) / 12) : 0}, // Corrected property access
+            ];
+            if (leaseInputs.useNafasBankFinancing) {
+                items.push(
+                    { key: "Nafas Bank Loan Principal", value: lease.nafasBankLoanPrincipal},
+                    { key: "Total Interest Paid to Bank by Nafas", value: lease.totalInterestPaidToBankByNafas}
+                );
+            }
+            items.push(
                 { key: "Total Referral Fee", value: lease.referralFeeAmount},
                 { key: "Total Costs (Nafas)", value: lease.totalLeaseCost },
                 { key: "Total Profit (Nafas)", value: lease.leaseProfit },
                 { key: "Lease GM (Nafas, %)", value: lease.calculatedLeaseGM },
-            ];
+            );
+            return items;
         }
-         if (modelName === 'Bank/3rd Party Leasing Analysis') {
-            const bl = modelResults as CalculatedCosts;
-            const blInputs = modelInputs as typeof data.bankLeasingInputs;
-            return [
-                { key: "Nafas Material COGS (Net)", value: bl.priceAfterDiscount - (bl.breakdown.shipping || 0) - (bl.calculatedInstallationCost || 0) - (bl.firstYearAirGuardCostForDP || 0) },
-                { key: "Shipping Cost (Nafas COGS)", value: bl.breakdown.shipping },
-                { key: "Installation Cost (Nafas COGS)", value: bl.installationCostOptedOut ? "Opted Out" : bl.calculatedInstallationCost },
-                { key: "1st Year AirGuard (Nafas COGS)", value: bl.airGuardCostOptedOut ? "Opted Out" : bl.firstYearAirGuardCostForDP },
-                { key: "Total Nafas COGS for Sale", value: bl.costOfGoodsSold },
-                { key: "Sale Price to Bank/Lessor", value: bl.finalSellingPrice }, 
-                { key: "Tax on Sale", value: bl.taxAmount },
-                { key: "Total Invoice to Bank", value: bl.finalPrice }, 
-                { key: "Nafas Referral Fee Paid", value: bl.referralFeeAmount },
-                { key: "Nafas Profit from Sale", value: bl.grossProfitAmount }, 
-                { key: "Nafas GM on Sale (%)", value: bl.grossMarginPercentage },
-                { key: "Customer Down Payment to Bank (%)", value: blInputs?.downPaymentPercentage },
-            ];
-        }
+        // Removed Bank/3rd Party Leasing details
         return [];
     };
 
@@ -584,9 +587,8 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
         }
     }
     
-    // Add Subscription Yearly Breakdown Table
      if (data.subscriptionResults?.yearlySubscriptionBreakdown && data.subscriptionResults.yearlySubscriptionBreakdown.length > 0) {
-        const requiredTableSpace = 40; // Estimate
+        const requiredTableSpace = 40; 
         yPos = checkAndAddPage(doc, yPos, requiredTableSpace, reportTitleForHeader);
         doc.setFontSize(10);
         doc.setFont('helvetica', 'bold');
@@ -619,19 +621,18 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
             columnStyles: { 0: { halign: 'center', cellWidth: 10 }, 1: {halign: 'right'}, 2: {halign: 'right'}, 3: {halign: 'right'}, 4: {halign: 'right'}, 5: {halign: 'right'}, 6: {halign: 'right'}, 7: {halign: 'right'}, 8: {halign: 'right'}, 9: {halign: 'right'} },
             didDrawPage: (hookData) => { 
                 if (!isDryRun) addPageFooter(doc); 
-                yPos = hookData.cursor?.y || PAGE_MARGIN_TOP; 
-                if (hookData.pageNumber > currentPage && !isDryRun) {
+                if (hookData.pageNumber > currentPage) {
                     currentPage = hookData.pageNumber;
-                    addPageHeader(doc, reportTitleForHeader);
+                    totalPages = Math.max(totalPages, currentPage);
+                    if(!isDryRun) addPageHeader(doc, reportTitleForHeader);
                 }
             }
         });
         yPos = (doc as any).lastAutoTable.finalY + 7;
     }
 
-    // Add Leasing Yearly Client Breakdown Table
     if (data.leasingResults?.yearlyLeasingClientBreakdown && data.leasingResults.yearlyLeasingClientBreakdown.length > 0) {
-        const requiredTableSpace = 40; // Estimate
+        const requiredTableSpace = 40; 
         yPos = checkAndAddPage(doc, yPos, requiredTableSpace, reportTitleForHeader);
         doc.setFontSize(10);
         doc.setFont('helvetica', 'bold');
@@ -652,7 +653,7 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
         
         const leasingTableHeaders = ['Year', 'Annual HW Pmt (Client, Incl. Tax)', 'Annual AG Fee (Client, Ex. Tax)', 'Cum. Client Pmt', 'Fin. Cost (Int+Ref)', 'Principal Repaid', 'Nafas Net Rev.'];
         if(data.leasingInputs.bundleAirGuardInLease) {
-            leasingTableHeaders.splice(2,1); // remove AG Fee col if bundled
+            leasingTableHeaders.splice(2,1); 
         }
 
         autoTable(doc, {
@@ -669,10 +670,54 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
              columnStyles: { 0: { halign: 'center', cellWidth: 10 } },
             didDrawPage: (hookData) => { 
                 if (!isDryRun) addPageFooter(doc); 
-                yPos = hookData.cursor?.y || PAGE_MARGIN_TOP; 
-                if (hookData.pageNumber > currentPage && !isDryRun) {
+                if (hookData.pageNumber > currentPage) {
                     currentPage = hookData.pageNumber;
-                    addPageHeader(doc, reportTitleForHeader);
+                    totalPages = Math.max(totalPages, currentPage);
+                    if(!isDryRun) addPageHeader(doc, reportTitleForHeader);
+                }
+            }
+        });
+        yPos = (doc as any).lastAutoTable.finalY + 7;
+    }
+
+    // Add Nafas Bank Loan Amortization table if applicable
+    if (data.leasingResults?.nafasBankLoanAmortizationSchedule && data.leasingResults.nafasBankLoanAmortizationSchedule.length > 0 && data.leasingInputs.useNafasBankFinancing) {
+        const requiredTableSpace = 40; 
+        yPos = checkAndAddPage(doc, yPos, requiredTableSpace, reportTitleForHeader);
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(TEXT_COLOR_DARK);
+        doc.text('Nafas Bank Loan Amortization Schedule (Internal)', PAGE_MARGIN_LEFT, yPos);
+        yPos += 7;
+        doc.setFont('helvetica', 'normal');
+
+        const bankLoanTableData = data.leasingResults.nafasBankLoanAmortizationSchedule.map(item => [
+            item.year.toString(),
+            formatCurrencyForPdf(item.startLoanPrincipal, data.currency),
+            formatCurrencyForPdf(item.interestPaidToBank, data.currency),
+            formatCurrencyForPdf(item.loanPrincipalPaydownByNafas, data.currency),
+            formatCurrencyForPdf(item.totalPaymentToBankByNafas, data.currency),
+            formatCurrencyForPdf(item.endLoanPrincipal, data.currency),
+            formatPercentageForPdf(item.remainingLoanPrincipalPercentage),
+        ]);
+        
+        const bankLoanTableHeaders = ['Year', 'Start Loan Principal', 'Interest Paid to Bank', 'Loan Principal Paydown', 'Total Payment to Bank', 'End Loan Principal', 'Remaining Loan Principal (%)'];
+
+        autoTable(doc, {
+            startY: yPos,
+            head: [bankLoanTableHeaders],
+            body: bankLoanTableData,
+            theme: 'grid',
+            headStyles: { fillColor: MCKINSEY_LIGHT_BLUE, textColor: '#FFFFFF', fontStyle: 'bold', fontSize: 7, cellPadding: 1.5 },
+            styles: { font: 'helvetica', fontSize: 6.5, cellPadding: 1, lineColor: BORDER_COLOR_LIGHT, lineWidth: 0.1 },
+            alternateRowStyles: { fillColor: BACKGROUND_LIGHT_GREY },
+            columnStyles: { 0: { halign: 'center', cellWidth: 10 }, 6: {cellWidth: 25, halign: 'right'} },
+            didDrawPage: (hookData) => { 
+                if (!isDryRun) addPageFooter(doc); 
+                if (hookData.pageNumber > currentPage) {
+                    currentPage = hookData.pageNumber;
+                    totalPages = Math.max(totalPages, currentPage);
+                    if(!isDryRun) addPageHeader(doc, reportTitleForHeader);
                 }
             }
         });
@@ -723,13 +768,13 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
             { key: "Fan Efficiency (%)", value: envParams.fanEfficiencyPercentage },
             { key: "Operation (hrs/day)", value: envParams.operationHoursPerDay },
             { key: "Operation (days/yr)", value: envParams.operationDaysPerYear },
-            { key: "Nafas AirGuard Filter ΔP (Pa)", value: envParams.ecoflowFilterPressureDrop_Pa },
+            { key: "Nafas Solutions Filter ΔP (Pa)", value: envParams.ecoflowFilterPressureDrop_Pa },
             { key: "Energy Cost ($/kWh)", value: envParams.energyCost_per_kWh }, 
             { key: "Carbon Factor (kgCO2e/kWh)", value: envParams.energyToCarbonFactor_kgCO2e_per_kWh },
-        ], yPos, data.currency, reportTitleForHeader);
+        ], yPos, data.currency, reportTitleForHeader); 
         yPos += PARAGRAPH_SPACING;
 
-        yPos = addChartSvg(doc, data.cumulativeCostChartSvg, yPos, "Cumulative TCO: Existing vs. Nafas AirGuard", reportTitleForHeader);
+        yPos = addChartSvg(doc, data.cumulativeCostChartSvg, yPos, "Cumulative TCO: Existing vs. Nafas Solutions", reportTitleForHeader);
         yPos += PARAGRAPH_SPACING;
 
 
@@ -737,7 +782,7 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
         doc.setFontSize(10);
         doc.setFont('helvetica', 'bold');
         doc.setTextColor(TEXT_COLOR_DARK);
-        doc.text('Annual Savings with Nafas AirGuard:', PAGE_MARGIN_LEFT, yPos);
+        doc.text('Annual Savings with Nafas Solutions:', PAGE_MARGIN_LEFT, yPos);
         yPos += 6;
         doc.setFont('helvetica', 'normal');
         yPos = addKeyValuePairs(doc, [
@@ -762,7 +807,7 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
         ];
         autoTable(doc, {
             startY: yPos,
-            head: [['Metric', 'Existing Filter', 'Nafas AirGuard', 'Savings']],
+            head: [['Metric', 'Existing Filter', 'Nafas Solutions', 'Savings']],
             body: envComparisonTableData,
             theme: 'grid',
             headStyles: { fillColor: MCKINSEY_BLUE, textColor: '#FFFFFF', fontStyle: 'bold', fontSize: 9, cellPadding: 2 },
@@ -770,10 +815,10 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
             alternateRowStyles: { fillColor: BACKGROUND_LIGHT_GREY },
             didDrawPage: (hookData) => { 
                 if (!isDryRun) addPageFooter(doc); 
-                yPos = hookData.cursor?.y || PAGE_MARGIN_TOP; 
-                if (hookData.pageNumber > currentPage && !isDryRun) {
+                if (hookData.pageNumber > currentPage) {
                     currentPage = hookData.pageNumber;
-                    addPageHeader(doc, reportTitleForHeader);
+                    totalPages = Math.max(totalPages, currentPage);
+                    if(!isDryRun) addPageHeader(doc, reportTitleForHeader);
                 }
             }
         });
@@ -807,15 +852,17 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
          
          const equivalencyNote = `Equivalency factors (approx): Tree: ${EFFECTIVE_SDG_EQUIVALENCY_FACTORS.kgCO2ePerTreeYear}kgCO2e/yr, Car: ${EFFECTIVE_SDG_EQUIVALENCY_FACTORS.kgCO2ePerKmDriven.toFixed(3)}kgCO2e/km, Flight: ${EFFECTIVE_SDG_EQUIVALENCY_FACTORS.kgCO2ePerShortHaulFlight}kgCO2e/event, Beef: ${EFFECTIVE_SDG_EQUIVALENCY_FACTORS.kgCO2ePerKgBeef}kgCO2e/kg.`;
          const noteSplitText = doc.splitTextToSize(equivalencyNote, CONTENT_WIDTH);
-         yPos = checkAndAddPage(doc, yPos, noteSplitText.length * 3.5, reportTitleForHeader); // Smaller line height for this note
+         yPos = checkAndAddPage(doc, yPos, noteSplitText.length * 3.5, reportTitleForHeader); 
          doc.setFontSize(7);
          doc.setTextColor(TEXT_COLOR_LIGHT);
          doc.text(noteSplitText, PAGE_MARGIN_LEFT, yPos);
          yPos += (noteSplitText.length * 3.5) + SECTION_SPACING;
-         doc.setTextColor(TEXT_COLOR_DARK); // Reset text color
+         doc.setTextColor(TEXT_COLOR_DARK); 
     }
 
-    if (!isDryRun) addPageFooter(doc); 
+    if (!isDryRun) {
+      addPageFooter(doc); // Add footer to the last page
+    }
 
     return yPos;
 };

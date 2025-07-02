@@ -2,7 +2,6 @@
 import React from 'react';
 import { CalculatedCosts, Currency, Product, ProductQuantity, DirectPurchasePricingParams } from '../../types';
 import { CostBreakdown } from '../pricing/CostBreakdown';
-import { Card } from '../common/Card';
 import { DetailedMaterialCostsTable } from '../pricing/DetailedMaterialCostsTable';
 import { HorizontalWaterfallChart } from '../charts/HorizontalWaterfallChart';
 import { GMComparisonChart } from '../charts/GMComparisonChart';
@@ -27,9 +26,10 @@ export const DirectPurchaseResultsView: React.FC<DirectPurchaseResultsViewProps>
 }) => {
   if (!costs) {
     return (
-      <Card title="Direct Purchase Results">
-        <p style={{color: 'var(--theme-text-tertiary)'}}>Calculating results... Ensure all inputs are provided.</p>
-      </Card>
+      <div>
+        <h3 className="text-xl font-semibold">Direct Purchase Results</h3>
+        <p className="text-[color:var(--theme-text-secondary)] mt-2">Calculating results... Ensure all inputs are provided.</p>
+      </div>
     );
   }
 
@@ -46,22 +46,27 @@ export const DirectPurchaseResultsView: React.FC<DirectPurchaseResultsViewProps>
                   : DEFAULT_DIRECT_PURCHASE_TARGET_GM;
 
   return (
-    <div className="space-y-6">
-      <Card title={`Final Selling Price: ${finalSellingPriceFormatted}`} className="mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
-          <div className="flex flex-col justify-center items-center p-4 rounded-md" style={{backgroundColor: 'var(--theme-bg-card-secondary)'}}>
-            <span className="text-sm font-medium" style={{color: 'var(--theme-text-tertiary)'}}>Actual Gross Margin</span>
-            <span className="text-4xl font-bold mt-1" style={{color: 'var(--theme-primary-blue)'}}>
-              {actualGM !== undefined ? `${actualGM.toFixed(1)}%` : 'N/A'}
-            </span>
-          </div>
-          <GMComparisonChart actualGM={actualGM} targetGM={targetGM} />
+    <div className="space-y-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+        <div className="p-4 rounded-lg bg-[color:var(--theme-bg-card-secondary)]">
+          <span className="text-sm font-medium text-[color:var(--theme-text-secondary)]">Final Selling Price</span>
+          <p className="text-5xl font-bold mt-1 text-[color:var(--theme-primary-blue)]">
+            {finalSellingPriceFormatted}
+          </p>
         </div>
-      </Card>
+        <div className="p-4 rounded-lg bg-[color:var(--theme-bg-card-secondary)]">
+           <span className="text-sm font-medium text-[color:var(--theme-text-secondary)]">Actual Gross Margin</span>
+            <p className="text-5xl font-bold mt-1 text-[color:var(--theme-success)]">
+              {actualGM !== undefined ? `${actualGM.toFixed(1)}%` : 'N/A'}
+            </p>
+        </div>
+      </div>
+      
+      <GMComparisonChart actualGM={actualGM} targetGM={targetGM} />
 
       <HorizontalWaterfallChart costs={costs} currency={currency} />
        {costs.uninstallationCostOptedOut && (
-         <p className="text-xs text-center -mt-4 mb-4" style={{ color: 'var(--theme-text-tertiary)' }}>
+         <p className="text-xs text-center -mt-4 mb-4 text-[color:var(--theme-text-tertiary)]">
            Note: Uninstallation cost was opted out and is excluded from COGS.
          </p>
        )}

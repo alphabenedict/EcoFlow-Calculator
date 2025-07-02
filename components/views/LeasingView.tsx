@@ -2,14 +2,11 @@
 import React from 'react';
 import { CalculatedCosts, Currency, Product, ProductQuantity, LeasingPricingParams } from '../../types'; 
 import { CostBreakdown } from '../pricing/CostBreakdown';
-// BreakdownPieChart and OverviewBarChart might be replaced or supplemented
-// import { BreakdownPieChart } from '../charts/BreakdownPieChart';
-// import { OverviewBarChart } from '../charts/OverviewBarChart';
-import { Card } from '../common/Card';
 import { DetailedMaterialCostsTable } from '../pricing/DetailedMaterialCostsTable'; 
 import { YearlyLeasingClientBreakdownTable } from '../pricing/YearlyLeasingClientBreakdownTable';
 import { LeaseFinancialFlowChart } from '../charts/LeaseFinancialFlowChart';
 import { LeaseWarrantyResidualCurveChart } from '../charts/LeaseWarrantyResidualCurveChart';
+import { NafasLeaseCashFlowChart } from '../charts/NafasLeaseCashFlowChart';
 import { LoadingSpinner } from '../common/LoadingSpinner';
 
 
@@ -32,24 +29,27 @@ export const LeasingResultsView: React.FC<LeasingResultsViewProps> = ({
 }) => {
   if (!costs) {
      return (
-      <Card title="In-House Leasing Model Results">
-        <div className="flex justify-center items-center h-40">
+      <div>
+        <h3 className="text-xl font-semibold">In-House Leasing Model Results</h3>
+        <div className="flex justify-center items-center h-40 bg-[color:var(--theme-bg-card-secondary)] rounded-lg mt-4">
             <LoadingSpinner text="Calculating results... Ensure all inputs are provided." />
         </div>
-      </Card>
+      </div>
     );
   }
   
-  const { leasingPeriodMonths, optOutAirGuardCost, bundleAirGuardInLease } = leasingParams;
+  const { leasingPeriodMonths, optOutAirGuardCost } = leasingParams;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <LeaseFinancialFlowChart costs={costs} currency={currency} leasingParams={leasingParams} />
       
+      <NafasLeaseCashFlowChart costs={costs} currency={currency} leasingParams={leasingParams} />
+
       <LeaseWarrantyResidualCurveChart 
         leasingPeriodMonths={leasingPeriodMonths}
         realizedResidualValue={costs.realizedResidualValue || 0}
-        optOutAirGuardCost={optOutAirGuardCost || false} // Warranty chart might not depend on bundling, but on actual opt-out
+        optOutAirGuardCost={optOutAirGuardCost || false}
         currency={currency}
       />
 
@@ -64,12 +64,14 @@ export const LeasingResultsView: React.FC<LeasingResultsViewProps> = ({
         modelType={modelType}
       /> 
       
-      {costs.yearlyLeasingClientBreakdown && costs.yearlyLeasingClientBreakdown.length > 0 && (
+      {((costs.yearlyLeasingClientBreakdown && costs.yearlyLeasingClientBreakdown.length > 0) || 
+       (costs.nafasBankLoanAmortizationSchedule && costs.nafasBankLoanAmortizationSchedule.length > 0)) && (
         <YearlyLeasingClientBreakdownTable 
-            yearlyData={costs.yearlyLeasingClientBreakdown} 
+            clientYearlyData={costs.yearlyLeasingClientBreakdown} 
+            nafasInternalAmortizationData={costs.nafasBankLoanAmortizationSchedule}
             currency={currency} 
             calculatedCosts={costs}
-            leasingParams={leasingParams} // Pass full params including bundleAirGuardInLease
+            leasingParams={leasingParams} 
         />
       )}
     </div>

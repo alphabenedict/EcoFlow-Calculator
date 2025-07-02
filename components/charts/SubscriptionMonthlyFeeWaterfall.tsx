@@ -1,6 +1,5 @@
 
-
-import React from 'react';
+import React, { useCallback } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList, Cell, LabelProps } from 'recharts';
 import { CalculatedCosts, Currency } from '../../types';
 import { Card } from '../common/Card';
@@ -90,7 +89,6 @@ const WaterfallCustomBarLabel = (props: CustomLabelProps) => {
     </text>
   );
 };
-
 
 export const SubscriptionMonthlyFeeWaterfall: React.FC<SubscriptionMonthlyFeeWaterfallProps> = ({ costs, currency, subscriptionPeriodMonths }) => {
   if (!costs || !costs.finalSellingPrice || subscriptionPeriodMonths <= 0) {
@@ -192,11 +190,10 @@ export const SubscriptionMonthlyFeeWaterfall: React.FC<SubscriptionMonthlyFeeWat
     return null;
   };
   
-  const WaterfallLabelWithProps = (labelProps: LabelProps) => {
-    // Casting payload to any to access custom properties like `payload` if not directly on LabelProps
+  const WaterfallLabelWithProps = useCallback((labelProps: LabelProps) => {
     const extendedLabelProps = labelProps as CustomLabelProps;
     return <WaterfallCustomBarLabel {...extendedLabelProps} currencySymbol={currencySymbol} finalMonthlyPrice={finalMonthlyPrice} />;
-  };
+  }, [currencySymbol, finalMonthlyPrice]);
 
   return (
     <Card title="Monthly Fee Composition (Excl. Tax)">

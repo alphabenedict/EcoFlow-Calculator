@@ -1,4 +1,5 @@
 
+
 import {
     EnvironmentalImpactParams,
     EnvironmentalImpactResults,
@@ -112,6 +113,14 @@ export const calculateEnvironmentalImpact = (
     const fiveYearCO2Savings_kgCO2e = annualCO2Savings_kgCO2e * 5;
     const equivalencies = calculateSDGEquivalencies(fiveYearCO2Savings_kgCO2e);
 
+    // New Disposal Impact Calculation
+    const totalAHUs = params.ahuDetails.reduce((sum, detail) => sum + detail.quantity, 0);
+    const disposalAnnualCo2e_kg = totalAHUs * params.hepaModulesPerAHU * params.hepaModuleWeight_kg * params.replacementsPerYear * params.co2ePerKgMaterial;
+
+    const disposalImpact = {
+        annualCo2e_kg: disposalAnnualCo2e_kg,
+    };
+
     return {
         existingFilter: finalExistingFilterResults,
         ecoflowFilter: finalEcoflowFilterResults,
@@ -126,5 +135,6 @@ export const calculateEnvironmentalImpact = (
             co2_kgCO2e: fiveYearCO2Savings_kgCO2e,
         },
         equivalencies,
+        disposalImpact,
     };
 };

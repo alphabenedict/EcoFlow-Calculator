@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useCallback } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell, LabelList, LabelProps } from 'recharts';
 import { CalculatedCosts } from '../../types';
 import { Card } from '../common/Card';
@@ -55,7 +55,6 @@ const SimpleBarLabel = (props: LabelProps & {formatter: (val?: number | string) 
   );
 };
 
-
 export const SubscriptionGmPaybackComparisonChart: React.FC<SubscriptionGmPaybackComparisonChartProps> = ({
   costs,
   pricingDriver,
@@ -97,8 +96,8 @@ export const SubscriptionGmPaybackComparisonChart: React.FC<SubscriptionGmPaybac
   
   const FONT_SETTINGS_AXIS = { fontFamily: 'var(--font-primary)', fontSize: 10, fill: 'var(--theme-text-tertiary)'};
 
-  const GmLabelRenderer = (props: LabelProps) => <SimpleBarLabel {...props} formatter={formatPercent} />;
-  const PaybackLabelRenderer = (props: LabelProps) => <SimpleBarLabel {...props} formatter={formatMonths} />;
+  const GmLabelRenderer = useCallback((props: LabelProps) => <SimpleBarLabel {...props} formatter={formatPercent} />, []);
+  const PaybackLabelRenderer = useCallback((props: LabelProps) => <SimpleBarLabel {...props} formatter={formatMonths} />, []);
 
 
   return (
@@ -113,7 +112,9 @@ export const SubscriptionGmPaybackComparisonChart: React.FC<SubscriptionGmPaybac
               <YAxis type="category" dataKey="name" width={90} style={{...FONT_SETTINGS_AXIS, fontSize: 9}} />
               <Tooltip formatter={(value: number) => formatPercent(value)} cursor={{fill: 'rgba(0,0,0,0.03)'}} contentStyle={{...FONT_SETTINGS_AXIS, backgroundColor: 'var(--theme-bg-card)', border: '1px solid var(--theme-border-secondary)', borderRadius:'4px', padding:'5px 10px'}}/>
               <Bar dataKey="value" radius={[0,3,3,0]} label={GmLabelRenderer}>
-                 {/* Cells are automatically created and colored by Recharts using 'fill' from data objects */}
+                {gmData.map((entry, index) => (
+                  <Cell key={`cell-gm-${index}`} fill={entry.fill} />
+                ))}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
@@ -127,7 +128,9 @@ export const SubscriptionGmPaybackComparisonChart: React.FC<SubscriptionGmPaybac
               <YAxis type="category" dataKey="name" width={90} style={{...FONT_SETTINGS_AXIS, fontSize: 9}}/>
               <Tooltip formatter={(value: number) => formatMonths(value)} cursor={{fill: 'rgba(0,0,0,0.03)'}} contentStyle={{...FONT_SETTINGS_AXIS, backgroundColor: 'var(--theme-bg-card)', border: '1px solid var(--theme-border-secondary)', borderRadius:'4px', padding:'5px 10px'}}/>
               <Bar dataKey="value" radius={[0,3,3,0]} label={PaybackLabelRenderer}>
-                {/* Cells are automatically created and colored by Recharts using 'fill' from data objects */}
+                {paybackData.map((entry, index) => (
+                  <Cell key={`cell-payback-${index}`} fill={entry.fill} />
+                ))}
               </Bar>
             </BarChart>
           </ResponsiveContainer>

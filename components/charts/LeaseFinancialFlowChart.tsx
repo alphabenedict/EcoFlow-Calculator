@@ -1,9 +1,7 @@
 
-
-import React from 'react';
+import React, { useCallback } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList, Cell, LabelProps } from 'recharts';
 import { CalculatedCosts, Currency, LeasingPricingParams } from '../../types';
-import { Card } from '../common/Card';
 import { CURRENCY_OPTIONS } from '../../constants';
 
 interface LeaseFinancialFlowChartProps {
@@ -14,14 +12,15 @@ interface LeaseFinancialFlowChartProps {
 
 interface WaterfallDataItem {
   name: string;
-  value: number; // Actual value for bar length (always positive)
-  offset: number; // For stacked/floating effect
-  labelValue: number; // Actual financial value (can be negative for decreases)
+  value: number; 
+  offset: number;
+  labelValue: number;
   fill: string;
   percentOfTotalRevenue?: number;
   isTotal?: boolean;
-  isCost?: boolean;
+  isCostComponent?: boolean;
 }
+
 
 const formatCurrencyVal = (value: number | undefined, currencySymbol: string, digits = 0): string => {
   if (value === undefined || isNaN(value)) return 'N/A';
@@ -45,18 +44,18 @@ interface CustomLabelProps extends LabelProps {
     y?: string | number | undefined; 
     width?: string | number | undefined; 
     height?: string | number | undefined;
-    value?: string | number | undefined; 
-    payload?: WaterfallDataItem; 
+    value?: string | number | undefined;
+    payload?: WaterfallDataItem;
 }
 
 const WaterfallCustomBarLabel = (props: CustomLabelProps) => {
   const { x, y, width, height, currencySymbol, totalRevenueForPercentage, payload } = props;
-  // value from props (LabelProps) is the dataKey value, not necessarily dataEntry.labelValue
   const dataEntry = payload;
 
   if (dataEntry === undefined || dataEntry.labelValue === undefined || totalRevenueForPercentage === undefined) {
     return null;
   }
+  
   const percentageText = dataEntry.percentOfTotalRevenue !== undefined ? ` (${formatPercentageVal(dataEntry.percentOfTotalRevenue)})` : '';
   const labelText = `${formatCurrencyVal(dataEntry.labelValue, currencySymbol, 0)}${percentageText}`;
   
@@ -70,16 +69,17 @@ const WaterfallCustomBarLabel = (props: CustomLabelProps) => {
     y: numY + numHeight / 2,
     textAnchor: "middle",
     dominantBaseline: "middle",
-    fill: (dataEntry.isCost || dataEntry.labelValue < 0) && numWidth > 50 ? 'var(--theme-text-on-primary)' : 'var(--theme-text-primary)',
+    fill: 'var(--theme-text-on-primary)',
   };
   
-  if (numWidth < 100) { 
+  if (dataEntry.isCostComponent && dataEntry.labelValue < 0 && numWidth > 50) {
+     positionProps.fill = 'var(--theme-text-on-primary)';
+  } else if (dataEntry.isTotal && dataEntry.labelValue < 0 && numWidth > 50) {
+     positionProps.fill = 'var(--theme-text-on-primary)';
+  } else if (numWidth < 100 ) { 
     positionProps.x = numX + numWidth + 5;
     positionProps.textAnchor = "start";
     positionProps.fill = 'var(--theme-text-secondary)';
-  }
-  if (dataEntry.isTotal && dataEntry.labelValue < 0 && numWidth > 50) {
-    positionProps.fill = 'var(--theme-text-on-primary)'; // Ensure profit label is visible if negative
   }
 
 
@@ -91,11 +91,14 @@ const WaterfallCustomBarLabel = (props: CustomLabelProps) => {
 };
 
 export const LeaseFinancialFlowChart: React.FC<LeaseFinancialFlowChartProps> = ({ costs, currency, leasingParams }) => {
-  if (!costs || !leasingParams) {
+  if (!costs || !leasingParams || costs.totalLeaseRevenue === undefined) {
     return (
-      <Card title="Lease Financial Flow">
-        <p style={{ color: 'var(--theme-text-tertiary)' }}>Data unavailable for chart.</p>
-      </Card>
+      <div>
+        <h4 className="text-lg font-semibold mb-2">Lease Financial Flow (Nafas Perspective)</h4>
+        <div className="flex items-center justify-center h-[400px] bg-[color:var(--theme-bg-card-secondary)] rounded-lg">
+            <p className="text-[color:var(--theme-text-tertiary)]">Data unavailable for chart.</p>
+        </div>
+      </div>
     );
   }
 
@@ -104,71 +107,58 @@ export const LeaseFinancialFlowChart: React.FC<LeaseFinancialFlowChartProps> = (
 
   const N = leasingParams.leasingPeriodMonths;
   const bundleAirGuard = costs.bundleAirGuardInLease;
-  const separateMonthlyAGFeeExTax = costs.separateMonthlyAirGuardFeeClientExTax || 0;
-  const totalSeparateAGRevenue = separateMonthlyAGFeeExTax * N;
-
-  const monthlyInterestRate = leasingParams.interestRateAnnual / 100 / 12;
-  // Use amountToFinance (totalLeasedValue) for hardware principal/interest calculation
-  let remainingPrincipalForCalc = costs.totalLeasedValue || 0; 
-  // finalSellingPrice is the monthly HW lease payment ex-tax
-  const monthlyHardwareLeasePaymentExTax = costs.finalSellingPrice || 0; 
-
-  let totalPrincipalRepaid = 0;
-  let totalInterestPaid = 0;
-
-  for (let i = 0; i < N; i++) {
-    const interestForMonth = remainingPrincipalForCalc * monthlyInterestRate;
-    const principalForMonth = monthlyHardwareLeasePaymentExTax - interestForMonth;
-    totalInterestPaid += interestForMonth;
-    totalPrincipalRepaid += principalForMonth;
-    remainingPrincipalForCalc -= principalForMonth;
-  }
-  totalPrincipalRepaid = costs.totalLeasedValue || 0; // Ensure consistency
-
+  
   const dp = costs.downPaymentAmount || 0;
-  const principal = totalPrincipalRepaid; 
-  const interest = totalInterestPaid;     
+  const totalHardwareLeaseRevenueExTax = (costs.finalSellingPrice || 0) * N;
+  const totalSeparateAGRevenue = (costs.separateMonthlyAirGuardFeeClientExTax || 0) * N;
   const rvr = costs.realizedResidualValue || 0;
   
-  // Nafas Total Gross Revenue (Excluding client-paid tax)
-  const nafasTotalGrossRevenue = dp + (monthlyHardwareLeasePaymentExTax * N) + totalSeparateAGRevenue + rvr;
+  const nafasTotalGrossRevenue = costs.totalLeaseRevenue || 0;
 
-  const cogsHw = costs.costOfGoodsSold || 0; // Hardware COGS
+  const cogsHw = costs.costOfGoodsSold || 0;
   const totalAirGuardOpExForNafas = (costs.calculatedAirGuardCostAnnual || 0) * (N / 12);
   const totalReferralNafas = costs.referralFeeAmount || 0;
   const totalUninstallNafas = costs.calculatedUninstallationCost || 0;
-  const totalNafasOperationalCosts = cogsHw + totalAirGuardOpExForNafas + totalReferralNafas + totalUninstallNafas;
+  const totalInterestPaidToBankByNafas = (leasingParams.useNafasBankFinancing ? costs.totalInterestPaidToBankByNafas : 0) || 0;
+
   const netLeaseProfit = costs.leaseProfit || 0;
 
-
   const chartData: WaterfallDataItem[] = [];
-  let currentOffset = 0;
+  let currentRevenueOffset = 0;
 
-  // Revenue Build-up
-  chartData.push({ name: 'Down Pmt', value: dp, offset: currentOffset, labelValue: dp, fill: 'var(--theme-waterfall-base)', percentOfTotalRevenue: nafasTotalGrossRevenue ? (dp / nafasTotalGrossRevenue) * 100 : 0 });
-  currentOffset += dp;
+  chartData.push({ name: 'Down Pmt', value: dp, offset: currentRevenueOffset, labelValue: dp, fill: 'var(--theme-waterfall-base)', percentOfTotalRevenue: nafasTotalGrossRevenue ? (dp / nafasTotalGrossRevenue) * 100 : 0 });
+  currentRevenueOffset += dp;
 
-  chartData.push({ name: '+ Principal Repaid (HW)', value: principal, offset: currentOffset, labelValue: principal, fill: 'var(--theme-secondary-blue)', percentOfTotalRevenue: nafasTotalGrossRevenue ? (principal / nafasTotalGrossRevenue) * 100 : 0 });
-  currentOffset += principal;
+  chartData.push({ name: '+ HW Lease Pmts (Ex-Tax)', value: totalHardwareLeaseRevenueExTax, offset: currentRevenueOffset, labelValue: totalHardwareLeaseRevenueExTax, fill: 'var(--theme-waterfall-increase)', percentOfTotalRevenue: nafasTotalGrossRevenue ? (totalHardwareLeaseRevenueExTax / nafasTotalGrossRevenue) * 100 : 0 });
+  currentRevenueOffset += totalHardwareLeaseRevenueExTax;
   
-  chartData.push({ name: '+ Interest Paid (HW)', value: interest, offset: currentOffset, labelValue: interest, fill: 'var(--theme-accent-light-blue)', percentOfTotalRevenue: nafasTotalGrossRevenue ? (interest / nafasTotalGrossRevenue) * 100 : 0 });
-  currentOffset += interest;
-
   if (!bundleAirGuard && totalSeparateAGRevenue > 0) {
-    chartData.push({ name: '+ AirGuard Fees (Client)', value: totalSeparateAGRevenue, offset: currentOffset, labelValue: totalSeparateAGRevenue, fill: '#FF8C00', percentOfTotalRevenue: nafasTotalGrossRevenue ? (totalSeparateAGRevenue / nafasTotalGrossRevenue) * 100 : 0 }); // DarkOrange
-    currentOffset += totalSeparateAGRevenue;
+    chartData.push({ name: '+ AirGuard Fees (Ex-Tax)', value: totalSeparateAGRevenue, offset: currentRevenueOffset, labelValue: totalSeparateAGRevenue, fill: 'var(--theme-info)', percentOfTotalRevenue: nafasTotalGrossRevenue ? (totalSeparateAGRevenue / nafasTotalGrossRevenue) * 100 : 0 });
+    currentRevenueOffset += totalSeparateAGRevenue;
   }
 
-  chartData.push({ name: '+ Residual Value', value: rvr, offset: currentOffset, labelValue: rvr, fill: 'var(--theme-warning)', percentOfTotalRevenue: nafasTotalGrossRevenue ? (rvr / nafasTotalGrossRevenue) * 100 : 0 });
-  currentOffset += rvr; // This currentOffset is now Total Gross Revenue
+  chartData.push({ name: '+ Residual Value', value: rvr, offset: currentRevenueOffset, labelValue: rvr, fill: 'var(--theme-warning)', percentOfTotalRevenue: nafasTotalGrossRevenue ? (rvr / nafasTotalGrossRevenue) * 100 : 0 });
 
-  // Total Gross Revenue Bar
-  chartData.push({ name: '= Gross Revenue (Nafas)', value: currentOffset, offset: 0, labelValue: currentOffset, fill: 'var(--theme-info)', percentOfTotalRevenue: 100, isTotal: true });
+  chartData.push({ name: '= Gross Revenue (Nafas)', value: nafasTotalGrossRevenue, offset: 0, labelValue: nafasTotalGrossRevenue, fill: 'var(--theme-secondary-blue)', percentOfTotalRevenue: 100, isTotal: true });
 
-  // Costs Deduction (as negative, but value is positive for bar length)
-  chartData.push({ name: '- Total Nafas Costs', value: totalNafasOperationalCosts, offset: currentOffset - totalNafasOperationalCosts, labelValue: -totalNafasOperationalCosts, fill: 'var(--theme-danger)', percentOfTotalRevenue: nafasTotalGrossRevenue ? (totalNafasOperationalCosts / nafasTotalGrossRevenue) * 100 : 0, isCost: true });
+  let runningTotalAfterCosts = nafasTotalGrossRevenue;
+
+  chartData.push({ name: '- HW COGS', value: cogsHw, offset: runningTotalAfterCosts - cogsHw, labelValue: -cogsHw, fill: 'var(--theme-waterfall-cost-cogs)', percentOfTotalRevenue: nafasTotalGrossRevenue ? (cogsHw / nafasTotalGrossRevenue) * 100 : 0, isCostComponent: true });
+  runningTotalAfterCosts -= cogsHw;
+
+  chartData.push({ name: '- AirGuard OpEx', value: totalAirGuardOpExForNafas, offset: runningTotalAfterCosts - totalAirGuardOpExForNafas, labelValue: -totalAirGuardOpExForNafas, fill: 'var(--theme-waterfall-cost-ag)', percentOfTotalRevenue: nafasTotalGrossRevenue ? (totalAirGuardOpExForNafas / nafasTotalGrossRevenue) * 100 : 0, isCostComponent: true });
+  runningTotalAfterCosts -= totalAirGuardOpExForNafas;
   
-  // Net Lease Profit
+  chartData.push({ name: '- Referral Fee', value: totalReferralNafas, offset: runningTotalAfterCosts - totalReferralNafas, labelValue: -totalReferralNafas, fill: 'var(--theme-waterfall-cost-referral)', percentOfTotalRevenue: nafasTotalGrossRevenue ? (totalReferralNafas / nafasTotalGrossRevenue) * 100 : 0, isCostComponent: true });
+  runningTotalAfterCosts -= totalReferralNafas;
+
+  chartData.push({ name: '- Uninstallation', value: totalUninstallNafas, offset: runningTotalAfterCosts - totalUninstallNafas, labelValue: -totalUninstallNafas, fill: 'var(--theme-waterfall-cost-uninstall)', percentOfTotalRevenue: nafasTotalGrossRevenue ? (totalUninstallNafas / nafasTotalGrossRevenue) * 100 : 0, isCostComponent: true });
+  runningTotalAfterCosts -= totalUninstallNafas;
+
+  if (leasingParams.useNafasBankFinancing && totalInterestPaidToBankByNafas > 0) {
+    chartData.push({ name: '- Bank Interest', value: totalInterestPaidToBankByNafas, offset: runningTotalAfterCosts - totalInterestPaidToBankByNafas, labelValue: -totalInterestPaidToBankByNafas, fill: 'var(--theme-waterfall-cost-bankint)', percentOfTotalRevenue: nafasTotalGrossRevenue ? (totalInterestPaidToBankByNafas / nafasTotalGrossRevenue) * 100 : 0, isCostComponent: true });
+  }
+  
   chartData.push({ name: '= Net Lease Profit', value: Math.abs(netLeaseProfit), offset: netLeaseProfit >= 0 ? 0 : netLeaseProfit, labelValue: netLeaseProfit, fill: netLeaseProfit >=0 ? 'var(--theme-success)' : 'var(--theme-danger)', percentOfTotalRevenue: nafasTotalGrossRevenue ? (netLeaseProfit / nafasTotalGrossRevenue) * 100 : 0, isTotal: true });
 
   const FONT_SETTINGS_AXIS = { fontFamily: 'var(--font-primary)', fontSize: 10, fill: 'var(--theme-text-tertiary)'};
@@ -177,61 +167,62 @@ export const LeaseFinancialFlowChart: React.FC<LeaseFinancialFlowChartProps> = (
   chartData.forEach(item => {
     const barStart = item.offset;
     let barEnd;
-    if (item.isCost) { 
-        barEnd = item.offset - item.value;
-        minX = Math.min(minX, barEnd); 
-        maxX = Math.max(maxX, barStart); 
-    } else if (item.isTotal && item.labelValue < 0) { 
+    if (item.isCostComponent) {
+        barEnd = item.offset + item.value; 
+        minX = Math.min(minX, barStart); 
+        maxX = Math.max(maxX, barEnd);   
+    } else if (item.isTotal && item.labelValue < 0) {
         barEnd = item.offset + item.value; 
         minX = Math.min(minX, item.offset); 
         maxX = Math.max(maxX, barEnd);
-    } else { 
+    } else {
         barEnd = item.offset + item.value;
         minX = Math.min(minX, barStart); 
         maxX = Math.max(maxX, barEnd);   
     }
   });
 
-
-  const padding = (maxX - minX) * 0.1 || 100; 
-  minX = Math.floor(minX - padding / 2 ); 
+  const padding = (maxX - minX) * 0.1 || Math.max(100, Math.abs(minX)*0.2, Math.abs(maxX)*0.2); 
+  minX = Math.floor(minX - padding / (minX < 0 ? 1 : 2) ); 
   maxX = Math.ceil(maxX + padding / 2);
   
   const CustomTooltipContent = ({ active, payload }: any) => {
     if (active && payload && payload.length) {
       const data = payload[0].payload as WaterfallDataItem;
       return (
-        <div className="p-2 rounded-md shadow-lg" style={{ backgroundColor: 'var(--theme-bg-card)', border: '1px solid var(--theme-border-primary)', color: 'var(--theme-text-primary)'}}>
+        <div className="p-2 rounded-md shadow-lg bg-white border border-gray-200 text-gray-800">
           <p className="font-semibold text-sm">{data.name.replace(/^(\+|–|=)\s*/, '')}</p>
           <p className="text-xs" style={{color: data.fill}}>Value: {formatCurrencyVal(data.labelValue, currencySymbol, 2)}</p>
-          {data.percentOfTotalRevenue !== undefined && <p className="text-xs" style={{color: 'var(--theme-text-secondary)'}}>% of Gross Revenue: {formatPercentageVal(data.percentOfTotalRevenue)}</p>}
+          {data.percentOfTotalRevenue !== undefined && <p className="text-xs text-gray-500">% of Gross Revenue: {formatPercentageVal(data.percentOfTotalRevenue)}</p>}
         </div>
       );
     }
     return null;
   };
 
-  const WaterfallLabelWithProps = (labelProps: LabelProps) => {
-    // Casting payload to any to access custom properties like `payload` if not directly on LabelProps
+  const WaterfallLabelWithProps = useCallback((labelProps: LabelProps) => {
     const extendedLabelProps = labelProps as CustomLabelProps;
     return <WaterfallCustomBarLabel {...extendedLabelProps} currencySymbol={currencySymbol} totalRevenueForPercentage={nafasTotalGrossRevenue} />;
-  };
+  }, [currencySymbol, nafasTotalGrossRevenue]);
 
   return (
-    <Card title="Lease Financial Flow (Nafas Perspective)">
-      <ResponsiveContainer width="100%" height={chartData.length * 40 + 30}> 
-        <BarChart layout="vertical" data={chartData} margin={{ top: 10, right: 30, left: 30, bottom: 5 }} barCategoryGap="15%">
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--theme-border-secondary)" horizontal={true} vertical={false}/>
-          <XAxis type="number" tickFormatter={(value) => formatCurrencyVal(value, currencySymbol)} style={FONT_SETTINGS_AXIS} domain={[minX, maxX]} allowDataOverflow={true}/>
-          <YAxis type="category" dataKey="name" style={FONT_SETTINGS_AXIS} width={110} interval={0} />
-          <Tooltip content={<CustomTooltipContent />} cursor={{fill: 'rgba(0,0,0,0.03)'}}/>
-          <Bar dataKey="offset" stackId="a" fill="transparent" stroke="none" />
-          <Bar dataKey="value" stackId="a" radius={[2, 2, 2, 2]}>
-            {chartData.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.fill} />))}
-            <LabelList dataKey="value" content={WaterfallLabelWithProps} />
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
-    </Card>
+    <div>
+        <h4 className="text-lg font-semibold mb-2">Lease Financial Flow (Nafas Perspective)</h4>
+        <div className="h-[450px]">
+            <ResponsiveContainer width="100%" height="100%">
+                <BarChart layout="vertical" data={chartData} margin={{ top: 10, right: 30, left: 30, bottom: 5 }} barCategoryGap="12%">
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--theme-border-secondary)" horizontal={true} vertical={false}/>
+                <XAxis type="number" tickFormatter={(value) => formatCurrencyVal(value, currencySymbol)} style={FONT_SETTINGS_AXIS} domain={[minX, maxX]} allowDataOverflow={true}/>
+                <YAxis type="category" dataKey="name" style={FONT_SETTINGS_AXIS} width={125} interval={0} />
+                <Tooltip content={<CustomTooltipContent />} cursor={{fill: 'rgba(0,0,0,0.03)'}}/>
+                <Bar dataKey="offset" stackId="a" fill="transparent" stroke="none" />
+                <Bar dataKey="value" stackId="a" radius={[2, 2, 2, 2]}>
+                    {chartData.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.fill} />))}
+                    <LabelList dataKey="value" content={WaterfallLabelWithProps} />
+                </Bar>
+                </BarChart>
+            </ResponsiveContainer>
+        </div>
+    </div>
   );
 };

@@ -11,16 +11,15 @@ export const Card: React.FC<CardProps> = ({ title, children, className, titleCla
   return (
     <div 
       style={{ 
-        backgroundColor: 'var(--theme-bg-card)', 
-        borderColor: 'var(--theme-border-secondary)',
-        boxShadow: '0 2px 4px rgba(0,0,0,0.05)' 
+        backgroundColor: 'var(--theme-bg-card-secondary)', 
+        borderColor: 'var(--theme-border-primary)',
       }} 
-      className={`border rounded-lg p-5 sm:p-6 ${className || ''}`}
+      className={`border rounded-lg p-4 sm:p-5 ${className || ''}`}
     >
       {title && (
         <h3 
-          style={{ color: 'var(--theme-primary-blue)', borderColor: 'var(--theme-border-primary)' }}
-          className={`text-lg font-semibold mb-4 pb-3 border-b ${titleClassName || ''}`}
+          style={{ color: 'var(--theme-text-primary)' }}
+          className={`text-md font-semibold mb-3 ${titleClassName || ''}`}
         >
           {title}
         </h3>

@@ -1,3 +1,4 @@
+
 import React from 'react';
 
 interface SelectOption {
@@ -8,29 +9,30 @@ interface SelectOption {
 interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   label?: string;
   options: SelectOption[];
+  helperText?: string;
 }
 
-export const Select: React.FC<SelectProps> = ({ label, id, options, ...props }) => {
+export const Select: React.FC<SelectProps> = ({ label, id, options, helperText, ...props }) => {
   return (
     <div className="w-full">
       {label && (
-        <label htmlFor={id} className="block text-sm font-medium mb-1" style={{ color: 'var(--theme-text-tertiary)', fontFamily: 'var(--font-primary)' }}>
+        <label htmlFor={id} className="block text-xs font-medium mb-1.5 text-[color:var(--theme-text-secondary)]">
           {label}
         </label>
       )}
       <select
         id={id}
         {...props}
+        aria-describedby={helperText ? `${id}-helper-text` : undefined}
         style={{
-          backgroundColor: 'var(--theme-bg-card)',
-          borderColor: 'var(--theme-border-primary)',
+          backgroundColor: 'var(--theme-bg-input)',
           color: 'var(--theme-text-primary)',
-          fontFamily: 'var(--font-primary)',
         }}
-        className={`block w-full pl-3 pr-10 py-2 text-base 
-                   border 
-                   focus:outline-none focus:ring-1 focus:ring-[color:var(--theme-primary-blue)] focus:border-[color:var(--theme-primary-blue)] 
-                   sm:text-sm rounded-md 
+        className={`block w-full pl-2 pr-10 py-2 text-base 
+                   border-2 border-transparent rounded-md
+                   focus:outline-none focus:bg-white focus:border-b-[color:var(--theme-primary-blue)]
+                   transition-colors duration-200
+                   sm:text-sm
                    ${props.disabled ? 'opacity-70 cursor-not-allowed bg-[color:var(--theme-bg-card-secondary)]' : ''}`}
       >
         {options.map((option) => (
@@ -39,6 +41,11 @@ export const Select: React.FC<SelectProps> = ({ label, id, options, ...props }) 
           </option>
         ))}
       </select>
+      {helperText && (
+        <p className="mt-1 text-xs text-[color:var(--theme-text-tertiary)]" id={`${id}-helper-text`}>
+          {helperText}
+        </p>
+      )}
     </div>
   );
 };

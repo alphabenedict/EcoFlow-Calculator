@@ -4,6 +4,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsive
 import { CalculatedCosts, Currency, YearlySubscriptionBreakdownItem } from '../../types';
 import { Card } from '../common/Card';
 import { CURRENCY_OPTIONS } from '../../constants';
+import { ValueType, NameType } from 'recharts/types/component/DefaultTooltipContent';
 
 interface SubscriptionYearlyPnlChartProps {
   costs: CalculatedCosts | null;
@@ -14,6 +15,33 @@ const COST_COLOR_HW = 'var(--theme-waterfall-base)';       // Amortized Hardware
 const COST_COLOR_AIRGUARD = 'var(--theme-secondary-blue)'; // AirGuard
 const COST_COLOR_UNINSTALL = 'var(--theme-accent-light-blue)'; // Uninstall
 const PROFIT_COLOR = 'var(--theme-accent-teal)';        // Profit
+
+const formatTooltipValue = (value: number, currencySymbol: string) => `${currencySymbol}${value.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+
+const CustomTooltip = (props: any) => {
+  const { active, payload, label, currencySymbol } = props;
+  if (active && payload && payload.length) {
+      const yearData = payload[0].payload as YearlySubscriptionBreakdownItem & {year: string, totalRevenue: number, negativeProfit: number}; // Cast for type safety
+    return (
+      <div className="p-2 rounded-md shadow-lg" style={{ backgroundColor: 'var(--theme-bg-card)', border: '1px solid var(--theme-border-primary)', color: 'var(--theme-text-primary)'}}>
+        <p className="font-semibold text-sm mb-1">{label}</p>
+        <p className="text-xs" style={{color: 'var(--theme-text-secondary)'}}>Total Annual Revenue: {formatTooltipValue(yearData.totalRevenue, currencySymbol)}</p>
+        <hr className="my-1 border-[color:var(--theme-border-secondary)]"/>
+        {payload.map((pld: any) => {
+          if (pld.dataKey === 'negativeProfit' && (pld.value as number) === 0) return null; // Don't show negativeProfit if it's zero
+          const name = pld.dataKey === 'negativeProfit' ? 'Loss' : pld.name;
+          const value = pld.value as number;
+          return (
+              <p key={pld.dataKey} style={{ color: pld.fill }} className="text-xs">
+              {`${name}: ${formatTooltipValue(value, currencySymbol)}`}
+              </p>
+          );
+        })}
+      </div>
+    );
+  }
+  return null;
+};
 
 export const SubscriptionYearlyPnlChart: React.FC<SubscriptionYearlyPnlChartProps> = ({ costs, currency }) => {
   if (!costs || !costs.yearlySubscriptionBreakdown || costs.yearlySubscriptionBreakdown.length === 0) {
@@ -41,32 +69,6 @@ export const SubscriptionYearlyPnlChart: React.FC<SubscriptionYearlyPnlChartProp
      if (Math.abs(value) >= 1000000) return `${currencySymbol}${(value/1000000).toFixed(1)}M`;
      if (Math.abs(value) >= 1000) return `${currencySymbol}${(value/1000).toFixed(0)}K`;
      return `${currencySymbol}${value.toFixed(0)}`;
-  };
-
-  const formatTooltipValue = (value: number) => `${currencySymbol}${value.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
-
-  const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
-    if (active && payload && payload.length) {
-        const yearData = payload[0].payload as YearlySubscriptionBreakdownItem & {year: string, totalRevenue: number, negativeProfit: number}; // Cast for type safety
-      return (
-        <div className="p-2 rounded-md shadow-lg" style={{ backgroundColor: 'var(--theme-bg-card)', border: '1px solid var(--theme-border-primary)', color: 'var(--theme-text-primary)'}}>
-          <p className="font-semibold text-sm mb-1">{label}</p>
-          <p className="text-xs" style={{color: 'var(--theme-text-secondary)'}}>Total Annual Revenue: {formatTooltipValue(yearData.totalRevenue)}</p>
-          <hr className="my-1 border-[color:var(--theme-border-secondary)]"/>
-          {payload.map((pld) => {
-            if (pld.dataKey === 'negativeProfit' && (pld.value as number) === 0) return null; // Don't show negativeProfit if it's zero
-            const name = pld.dataKey === 'negativeProfit' ? 'Loss' : pld.name;
-            const value = pld.value as number;
-            return (
-                <p key={pld.dataKey} style={{ color: pld.fill }} className="text-xs">
-                {`${name}: ${formatTooltipValue(value)}`}
-                </p>
-            );
-          })}
-        </div>
-      );
-    }
-    return null;
   };
   
   const FONT_SETTINGS_AXIS = { fontFamily: 'var(--font-primary)', fontSize: 10, fill: 'var(--theme-text-tertiary)'};
@@ -97,7 +99,7 @@ export const SubscriptionYearlyPnlChart: React.FC<SubscriptionYearlyPnlChartProp
           <YAxis style={FONT_SETTINGS_AXIS} tickFormatter={formatCurrencyForAxis} domain={[minY, maxY]}>
              <Label value={`Value (${currencySymbol})`} angle={-90} position="insideLeft" style={{ textAnchor: 'middle', fill: FONT_SETTINGS_AXIS.fill, fontSize: 11 }} offset={-5}/>
           </YAxis>
-          <Tooltip content={<CustomTooltip />} cursor={{fill: 'rgba(0,0,0,0.03)'}} />
+          <Tooltip content={<CustomTooltip currencySymbol={currencySymbol} />} cursor={{fill: 'rgba(0,0,0,0.03)'}} />
           <Legend wrapperStyle={{ ...FONT_SETTINGS_AXIS, bottom: -5, fontSize:10 }} formatter={(value, entry) => <span style={{color:entry.color}}>{value}</span>} />
           <Bar dataKey="hwAmortization" stackId="positive" name="HW Amortization" fill={COST_COLOR_HW} />
           <Bar dataKey="airGuardCost" stackId="positive" name="AirGuard Cost" fill={COST_COLOR_AIRGUARD} />

@@ -4,12 +4,32 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsi
 import { CalculatedCosts, Currency } from '../../types';
 import { Card } from '../common/Card';
 import { CURRENCY_OPTIONS } from '../../constants';
+import { ValueType, NameType } from 'recharts/types/component/DefaultTooltipContent';
 
 interface SubscriptionPaybackCurveProps {
   costs: CalculatedCosts | null;
   currency: Currency;
   subscriptionPeriodMonths: number;
 }
+
+const formatTooltipValue = (value: number, currencySymbol: string) => `${currencySymbol}${value.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+
+const CustomTooltip = (props: any) => {
+  const { active, payload, label, currencySymbol } = props;
+  if (active && payload && payload.length) {
+    return (
+      <div className="p-2 rounded-md shadow-lg" style={{ backgroundColor: 'var(--theme-bg-card)', border: '1px solid var(--theme-border-primary)', color: 'var(--theme-text-primary)'}}>
+        <p className="font-semibold text-sm mb-1">{`Month: ${label}`}</p>
+        {payload.map((pld: any, index: number) => (
+          <p key={index} style={{ color: pld.color }} className="text-xs">
+            {`${pld.name}: ${formatTooltipValue(pld.value as number, currencySymbol)}`}
+          </p>
+        ))}
+      </div>
+    );
+  }
+  return null;
+};
 
 export const SubscriptionPaybackCurve: React.FC<SubscriptionPaybackCurveProps> = ({ costs, currency, subscriptionPeriodMonths }) => {
   if (!costs || subscriptionPeriodMonths <= 0) {
@@ -90,24 +110,6 @@ export const SubscriptionPaybackCurve: React.FC<SubscriptionPaybackCurveProps> =
      if (Math.abs(value) >= 1000) return `${currencySymbol}${(value/1000).toFixed(0)}K`;
      return `${currencySymbol}${value.toFixed(0)}`;
   };
-  
-  const formatTooltipValue = (value: number) => `${currencySymbol}${value.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
-
-  const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="p-2 rounded-md shadow-lg" style={{ backgroundColor: 'var(--theme-bg-card)', border: '1px solid var(--theme-border-primary)', color: 'var(--theme-text-primary)'}}>
-          <p className="font-semibold text-sm mb-1">{`Month: ${label}`}</p>
-          {payload.map((pld, index) => (
-            <p key={index} style={{ color: pld.stroke }} className="text-xs">
-              {`${pld.name}: ${formatTooltipValue(pld.value as number)}`}
-            </p>
-          ))}
-        </div>
-      );
-    }
-    return null;
-  };
 
   return (
     <Card title="Subscription Payback Curve">
@@ -120,7 +122,7 @@ export const SubscriptionPaybackCurve: React.FC<SubscriptionPaybackCurveProps> =
           <YAxis style={FONT_SETTINGS_AXIS} tickFormatter={formatCurrencyForAxis} domain={yAxisDomain} allowDataOverflow={true}>
             <Label value={`Cumulative Value (${currencySymbol})`} angle={-90} position="insideLeft" style={{ textAnchor: 'middle', fill: FONT_SETTINGS_AXIS.fill, fontSize: 11 }} offset={-15}/>
           </YAxis>
-          <Tooltip content={<CustomTooltip />} cursor={{ stroke: 'var(--theme-secondary-blue)', strokeWidth: 1, strokeDasharray: '3 3' }} />
+          <Tooltip content={<CustomTooltip currencySymbol={currencySymbol} />} cursor={{ stroke: 'var(--theme-secondary-blue)', strokeWidth: 1, strokeDasharray: '3 3' }} />
           <Legend wrapperStyle={{ ...FONT_SETTINGS_AXIS, bottom: 0, fontSize:11 }} formatter={(value, entry) => <span style={{color:entry.color}}>{value}</span>}/>
           <Line type="monotone" dataKey="cumulativeRevenue" name="Cumulative Revenue" stroke="var(--theme-accent-teal)" strokeWidth={2} dot={false} activeDot={{ r: 4, fill: 'var(--theme-accent-teal)', stroke: 'var(--theme-bg-card)' }} />
           <Line type="monotone" dataKey="cumulativeCashFlow" name="Cumulative Cash Flow" stroke="var(--theme-primary-blue)" strokeWidth={2} dot={false} activeDot={{ r: 4, fill: 'var(--theme-primary-blue)', stroke: 'var(--theme-bg-card)' }} />
@@ -139,7 +141,7 @@ export const SubscriptionPaybackCurve: React.FC<SubscriptionPaybackCurveProps> =
             </ReferenceLine>
           )}
            {paybackMonthExact !== undefined && paybackCostVal !== undefined && paybackMonthExact >= 0 && paybackMonthExact <= subscriptionPeriodMonths && (
-             <ReferenceDot x={paybackMonthExact} y={paybackCostVal} r={4} fill={paybackLineColor} stroke="var(--theme-bg-card)" strokeWidth={1.5} isFront={true} />
+             <ReferenceDot x={paybackMonthExact} y={paybackCostVal} r={4} fill={paybackLineColor} stroke="var(--theme-bg-card)" strokeWidth={1.5} />
            )}
         </LineChart>
       </ResponsiveContainer>

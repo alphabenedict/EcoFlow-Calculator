@@ -10,11 +10,11 @@ export const Input: React.FC<InputProps> = ({ label, id, icon, helperText, ...pr
   return (
     <div className="w-full">
       {label && (
-        <label htmlFor={id} className="block text-sm font-medium mb-1" style={{ color: 'var(--theme-text-tertiary)', fontFamily: 'var(--font-primary)' }}>
+        <label htmlFor={id} className="block text-xs font-medium mb-1.5 text-[color:var(--theme-text-secondary)]">
           {label}
         </label>
       )}
-      <div className="relative rounded-md shadow-sm">
+      <div className="relative rounded-md">
         {icon && (
             <div className="pointer-events-none absolute inset-y-0 left-0 pl-3 flex items-center">
                 {icon}
@@ -25,20 +25,19 @@ export const Input: React.FC<InputProps> = ({ label, id, icon, helperText, ...pr
           {...props}
           aria-describedby={helperText ? `${id}-helper-text` : undefined}
           style={{
-            backgroundColor: 'var(--theme-bg-card)',
-            borderColor: 'var(--theme-border-primary)',
+            backgroundColor: 'var(--theme-bg-input)',
             color: 'var(--theme-text-primary)',
-            fontFamily: 'var(--font-primary)',
           }}
-          className={`form-input block w-full sm:text-sm rounded-md 
-                     focus:ring-1 focus:ring-[color:var(--theme-primary-blue)] focus:border-[color:var(--theme-primary-blue)]
+          className={`form-input block w-full sm:text-sm rounded-md border-2 border-transparent
+                     focus:outline-none focus:bg-white focus:border-b-[color:var(--theme-primary-blue)]
+                     transition-colors duration-200
                      ${icon ? 'pl-10' : ''} 
                      ${props.disabled ? 'opacity-70 cursor-not-allowed bg-[color:var(--theme-bg-card-secondary)]' : ''} 
-                     py-2 px-3 border`}
+                     py-2 px-2`}
         />
       </div>
       {helperText && (
-        <p className="mt-1 text-xs" style={{ color: 'var(--theme-text-tertiary)', fontFamily: 'var(--font-primary)' }} id={`${id}-helper-text`}>
+        <p className="mt-1 text-xs text-[color:var(--theme-text-tertiary)]" id={`${id}-helper-text`}>
           {helperText}
         </p>
       )}

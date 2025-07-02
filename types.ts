@@ -1,4 +1,5 @@
 
+
 export interface PricingTier {
   minQty: number;
   maxQty: number;
@@ -47,6 +48,13 @@ export enum ShipToDestination {
 export enum Incoterm {
   CIF = 'CIF',
   DDP = 'DDP',
+}
+
+// New: Enum for building types to determine residual value schedules
+export enum BuildingType {
+  HeavyUse = 'HeavyUse',
+  BalancedUse = 'BalancedUse',
+  LongLifespan = 'LongLifespan',
 }
 
 export interface ShippingRate {
@@ -103,18 +111,18 @@ export interface LeasingPricingParams extends CommonPricingParamsBase {
   sellingPriceDiscountPercentage: number;
   leasingPeriodMonths: number;
   residualValuePercentage: number;
-  interestRateAnnual: number;
+  interestRateAnnual: number; // Interest rate Nafas charges client
   downPaymentPercentage?: number;
   targetGM?: number;
-  bundleAirGuardInLease?: boolean; // New: To control AirGuard bundling
+  bundleAirGuardInLease?: boolean;
   // AirGuard cost (annual) will be applied from CommonPricingParamsBase
+  useNafasBankFinancing?: boolean; // NEW: If Nafas uses a bank loan
+  nafasBankInterestRateAnnual?: number; // NEW: Interest rate Nafas pays to its bank
+  includeShippingInNafasBankLoan?: boolean; // NEW: If bank loan covers Nafas's shipping cost
+  buildingType: BuildingType; // NEW: To select residual value schedule
 }
 
-export interface BankLeasingPricingParams extends CommonPricingParamsBase {
-  targetGM?: number;
-  downPaymentPercentage?: number;
-  // 1st Year AirGuard cost for sale to bank will be applied from CommonPricingParamsBase
-}
+// BankLeasingPricingParams removed as it's merged conceptually into enhanced In-House Leasing
 
 export interface YearlySubscriptionBreakdownItem {
   year: number;
@@ -134,15 +142,29 @@ export interface YearlyLeasingClientPaymentItem {
   annualLeasePaymentByClient: number; // This is the hardware lease payment + tax
   cumulativeLeasePaymentByClient: number; // Cumulative of above
   annualSeparateAirGuardFeeClientExTax?: number; // Added for unbundled scenario
-  financingCostComponent?: number;
-  principalRepaymentComponent?: number;
+  financingCostComponent?: number; // Total financing (interest + referral) on CLIENT'S lease
+  principalRepaymentComponent?: number; // Principal repayment from CLIENT on THEIR lease
   nafasAnnualNetRevenue?: number;
-
+  annualInterestComponent?: number; // Interest component from CLIENT'S lease
+  annualReferralFeeComponent?: number; // Referral fee component on CLIENT'S lease
+  isHwCogsRecovered?: boolean; // New: To indicate if HW COGS (or bank loan principal if financed) is recovered by this year
 }
+
+
+export interface NafasBankLoanAmortizationItem { // NEW: For internal Nafas bank loan amortization
+    year: number;
+    startLoanPrincipal: number;
+    interestPaidToBank: number;
+    loanPrincipalPaydownByNafas: number;
+    totalPaymentToBankByNafas: number;
+    endLoanPrincipal: number;
+    remainingLoanPrincipalPercentage?: number;
+}
+
 
 export interface CalculatedCosts {
   totalMaterialCost: number;
-  costOfGoodsSold: number;
+  costOfGoodsSold: number; // For DP & Leasing (Nafas's HW COGS), Sub (Nafas's Upfront COGS)
   discountAmount: number;
 
   originalSellingPrice?: number;
@@ -172,7 +194,6 @@ export interface CalculatedCosts {
   installationCostOptedOut?: boolean;
   installationCostIncludedInCOGS?: boolean;
 
-  // Maintenance Cost removed
   firstYearAirGuardCostForDP?: number; // Specific for DP if bundled
   airGuardCostIncludedInCOGS_DP?: boolean; // Renamed from maintenanceCostIncludedInCOGS
 
@@ -189,27 +210,30 @@ export interface CalculatedCosts {
 
   yearlySubscriptionBreakdown?: YearlySubscriptionBreakdownItem[];
 
-  totalLeasedValue?: number; // Amount financed for hardware
-  monthlyLeasePayment?: number; // For Leasing: Monthly HARDWARE lease component (inc-tax, after discount)
-  totalLeaseRevenue?: number; // Total revenue to Nafas (ex-client-tax) from DP, HW Lease Pmts, AG Fees (if separate), RVR
-  totalLeaseCost?: number; // Total Nafas cost for lease period
+  totalLeasedValue?: number; // Amount financed for hardware by client
+  monthlyLeasePayment?: number; // For Leasing: Monthly HARDWARE lease component (inc-tax, after discount) from client
+  totalLeaseRevenue?: number; // Total revenue to Nafas (ex-client-tax) from DP, HW Lease Pmts, AG Fees (if separate), RVR. This is what Nafas books as revenue.
+  totalLeaseCost?: number; // Total Nafas cost for lease period (incl. its bank interest if financed)
   leaseProfit?: number;
   calculatedLeaseGM?: number;
   realizedResidualValue?: number;
-  downPaymentAmount?: number;
+  downPaymentAmount?: number; // Client's down payment to Nafas
   yearlyLeasingClientBreakdown?: YearlyLeasingClientPaymentItem[];
   
-  // Leasing specific for unbundled AirGuard
+  nafasBankLoanAmortizationSchedule?: NafasBankLoanAmortizationItem[]; // NEW
+  nafasBankLoanPrincipal?: number; // NEW: Amount Nafas borrowed
+  totalInterestPaidToBankByNafas?: number; // NEW: Total interest Nafas pays its bank
+
   bundleAirGuardInLease?: boolean; // To pass the flag through
   separateMonthlyAirGuardFeeClientExTax?: number; // Monthly AirGuard fee charged to client (EXCLUDING tax)
-  totalMonthlyClientOutlayForLease?: number; // (monthlyLeasePayment (HW_inc_tax) + separateMonthlyAirGuardFeeClientExTax + tax_on_AG_if_any)
+  totalMonthlyClientOutlayForLease?: number; // (monthlyLeasePayment (HW_inc_tax) + separateMonthlyAirGuardFee_inc_tax). This is the client's total monthly cash out.
+  totalClientPaymentInclTax?: number; // NEW: The grand total amount the client pays over the entire lease term, including DP, all payments (with tax), and RVR.
 
 
   breakdown: {
     material: number;
     shipping: number;
     installation: number;
-    // maintenance removed
     firstYearAirGuard?: number; // For DP
     uninstallation?: number;
     tax: number; // Monthly tax component (based on context, e.g., on monthly sub price or monthly lease price)
@@ -270,7 +294,6 @@ export interface ReportData {
     shipToDestination: string;
     incoterm: string;
     optOutInstallationCost?: boolean;
-    // optOutMaintenanceCost removed
     optOutUninstallationCost?: boolean;
     optOutAirGuardCost?: boolean;
   };
@@ -289,44 +312,43 @@ export interface ReportData {
     materialDiscountPercentage?: number;
     includeShippingInCOGS?: boolean;
     includeInstallationInCOGS?: boolean;
-    includeFirstYearAirGuardInCOGS?: boolean; // Renamed
+    includeFirstYearAirGuardInCOGS?: boolean;
     includeUninstallationInCOGS?: boolean;
   };
   subscriptionInputs: {
     sellingPriceDiscountPercentage: number;
     periodMonths: number;
-    targetPaybackPeriod?: number | string; // Made optional as it depends on driver
+    targetPaybackPeriod?: number | string; 
     taxPercentage: number;
     referralFeePercentage: number;
     targetGM?: number;
     pricingDriver?: 'gm' | 'payback';
   };
-  leasingInputs: {
+  leasingInputs: { // This now includes Nafas bank financing details if used
     sellingPriceDiscountPercentage: number;
     periodMonths: number;
     residualValuePercentage: number;
-    interestRateAnnual: number;
+    interestRateAnnual: number; // Nafas's rate to client
     taxPercentage: number;
     referralFeePercentage: number;
     downPaymentPercentage?: number;
     targetGM?: number;
     bundleAirGuardInLease?: boolean;
+    useNafasBankFinancing?: boolean;
+    nafasBankInterestRateAnnual?: number;
+    includeShippingInNafasBankLoan?: boolean;
+    buildingType?: BuildingType; // NEW: For report
   };
-  bankLeasingInputs?: {
-    targetGM?: number;
-    taxPercentage: number;
-    referralFeePercentage: number;
-    downPaymentPercentage?: number;
-  };
+  // bankLeasingInputs removed
 
   directPurchaseResults: CalculatedCosts | null;
   subscriptionResults: CalculatedCosts | null;
-  leasingResults: CalculatedCosts | null;
-  bankLeasingResults?: CalculatedCosts | null;
+  leasingResults: CalculatedCosts | null; 
+  // bankLeasingResults removed
 
-  aiProjectDescription?: string; // Retained if used for prompt context elsewhere
-  aiRecommendationContent: string | null; // Updated from aiRiskProfile
-  aiRecommendationGroundingSources?: GroundingChunk[]; // Updated from aiGroundingSources
+  aiProjectDescription?: string; 
+  aiRecommendationContent: string | null; 
+  aiRecommendationGroundingSources?: GroundingChunk[]; 
 
   directPurchasePieChartSvg?: string;
   directPurchaseBarChartSvg?: string;
@@ -334,8 +356,8 @@ export interface ReportData {
   subscriptionBarChartSvg?: string;
   leasingPieChartSvg?: string;
   leasingBarChartSvg?: string;
-  bankLeasingPieChartSvg?: string;
-  bankLeasingBarChartSvg?: string;
+  // bankLeasingPieChartSvg removed
+  // bankLeasingBarChartSvg removed
   envImpactEnergyChartSvg?: string;
   envImpactCO2ChartSvg?: string;
   cumulativeCostChartSvg?: string;
@@ -370,6 +392,11 @@ export interface EnvironmentalImpactParams {
   ecoflowFilterPressureDrop_Pa: number;
   energyCost_per_kWh: number;
   energyToCarbonFactor_kgCO2e_per_kWh: number;
+  // New params for disposal calculation
+  hepaModulesPerAHU: number;
+  hepaModuleWeight_kg: number;
+  co2ePerKgMaterial: number;
+  replacementsPerYear: number;
 }
 
 export interface EnvironmentalImpactResultItem {
@@ -392,6 +419,9 @@ export interface EnvironmentalImpactResults {
     co2_kgCO2e: number;
   };
   equivalencies: SDGEquivalencies;
+  disposalImpact?: {
+    annualCo2e_kg: number;
+  };
 }
 
 export interface SDGEquivalencyFactors {

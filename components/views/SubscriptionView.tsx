@@ -4,7 +4,6 @@ import { CalculatedCosts, Currency, Product, ProductQuantity } from '../../types
 import { CostBreakdown } from '../pricing/CostBreakdown';
 import { BreakdownPieChart } from '../charts/BreakdownPieChart';
 import { OverviewBarChart } from '../charts/OverviewBarChart';
-import { Card } from '../common/Card';
 import { DetailedMaterialCostsTable } from '../pricing/DetailedMaterialCostsTable'; 
 import { YearlySubscriptionBreakdownTable } from '../pricing/YearlySubscriptionBreakdownTable';
 import { SubscriptionMonthlyFeeWaterfall } from '../charts/SubscriptionMonthlyFeeWaterfall';
@@ -38,20 +37,21 @@ export const SubscriptionResultsView: React.FC<SubscriptionResultsViewProps> = (
 }) => {
   if (!costs) {
     return (
-      <Card title="Subscription Model Results">
-        <p className="text-slate-400">Calculating results... Ensure all inputs are provided in the section above.</p>
-      </Card>
+      <div>
+        <h3 className="text-xl font-semibold">Subscription Model Results</h3>
+        <p className="text-[color:var(--theme-text-secondary)] mt-2">Calculating results... Ensure all inputs are provided.</p>
+      </div>
     );
   }
   
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <div className="space-y-8">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <BreakdownPieChart costs={costs} currency={currency} modelType={modelType}/> 
         <OverviewBarChart costs={costs} modelType={modelType} />
       </div>
       
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <SubscriptionMonthlyFeeWaterfall costs={costs} currency={currency} subscriptionPeriodMonths={subscriptionPeriodMonths} />
         <SubscriptionGmPaybackComparisonChart
             costs={costs}

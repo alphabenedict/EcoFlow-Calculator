@@ -1,9 +1,9 @@
 
 
-import React from 'react';
+
+import React, { useCallback } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList, Cell, LabelProps } from 'recharts';
 import { CalculatedCosts, Currency } from '../../types';
-import { Card } from '../common/Card';
 import { CURRENCY_OPTIONS } from '../../constants';
 
 interface HorizontalWaterfallChartProps {
@@ -13,9 +13,9 @@ interface HorizontalWaterfallChartProps {
 
 interface WaterfallChartDataItem {
   name: string;
-  value: number; // Actual value for bar length (always positive)
-  offset: number; // For stacked/floating effect
-  labelValue: number; // Actual financial value (can be negative for decreases)
+  value: number;
+  offset: number;
+  labelValue: number;
   fill: string;
   percentOfSP: number;
   isTotal?: boolean;
@@ -37,7 +37,7 @@ const formatCurrencyVal = (value: number | undefined, currencySymbol: string, di
 
 const formatPercentageVal = (value: number | undefined): string => {
   if (value === undefined || isNaN(value)) return 'N/A';
-  return `${value.toFixed(0)}%`; // Changed to 0 decimal places for cleaner label
+  return `${value.toFixed(0)}%`;
 };
 
 interface CustomBarLabelProps extends LabelProps {
@@ -47,15 +47,12 @@ interface CustomBarLabelProps extends LabelProps {
     y?: string | number | undefined;
     width?: string | number | undefined;
     height?: string | number | undefined;
-    value?: string | number | undefined; // This is the dataKey value for the bar
-    payload?: WaterfallChartDataItem; // The full data entry for the bar
+    value?: string | number | undefined;
+    payload?: WaterfallChartDataItem;
 }
 
-// CustomBarLabel is defined at the file scope
 const CustomBarLabel = (props: CustomBarLabelProps) => {
   const { x, y, width, height, currencySymbol, finalSellingPrice, payload } = props;
-  // value from props (LabelProps) is the dataKey value, not necessarily dataEntry.labelValue
-
   const dataEntry = payload;
 
   if (dataEntry === undefined || dataEntry.labelValue === undefined || dataEntry.percentOfSP === undefined || finalSellingPrice === undefined) {
@@ -80,21 +77,21 @@ const CustomBarLabel = (props: CustomBarLabelProps) => {
   };
 
   if (dataEntry.isTotal) {
-    if (numWidth < 80 && dataEntry.labelValue >= 0) { // Small positive bar
+    if (numWidth < 80 && dataEntry.labelValue >= 0) {
         positionProps.x = numX + numWidth + 5;
         positionProps.textAnchor = "start";
         positionProps.fill = 'var(--theme-text-secondary)';
-    } else if (dataEntry.labelValue < 0 && numWidth < 80 ) { // Small negative bar
+    } else if (dataEntry.labelValue < 0 && numWidth < 80 ) {
         positionProps.x = numX - 5;
         positionProps.textAnchor = "end";
         positionProps.fill = 'var(--theme-text-secondary)';
-    } else if (dataEntry.labelValue < 0) { // Regular negative bar
+    } else if (dataEntry.labelValue < 0) {
         positionProps.x = numX + numWidth / 2;
         positionProps.textAnchor = "middle";
     }
   } else {
-     if (numWidth < 100 ) { // Small floating bar
-        positionProps.x = numX + numWidth + 5; // Place outside right
+     if (numWidth < 100 ) {
+        positionProps.x = numX + numWidth + 5;
         positionProps.textAnchor = "start";
         positionProps.fill = 'var(--theme-text-secondary)';
      }
@@ -116,9 +113,12 @@ const CustomBarLabel = (props: CustomBarLabelProps) => {
 export const HorizontalWaterfallChart: React.FC<HorizontalWaterfallChartProps> = ({ costs, currency }) => {
   if (!costs || costs.finalSellingPrice === undefined || costs.finalSellingPrice === 0) {
     return (
-      <Card title="Direct Purchase Financial Flow">
-        <p style={{ color: 'var(--theme-text-tertiary)' }}>Insufficient data for chart (e.g., Final Selling Price is zero).</p>
-      </Card>
+      <div>
+        <h4 className="text-lg font-semibold mb-2">Direct Purchase Financial Flow</h4>
+        <div className="flex items-center justify-center h-[250px] bg-[color:var(--theme-bg-card-secondary)] rounded-lg">
+            <p className="text-[color:var(--theme-text-tertiary)]">Insufficient data for chart.</p>
+        </div>
+      </div>
     );
   }
 
@@ -136,11 +136,10 @@ export const HorizontalWaterfallChart: React.FC<HorizontalWaterfallChartProps> =
   const chartData: WaterfallChartDataItem[] = [];
   let currentOffset = 0;
 
-  // 1. Total COGS
   chartData.push({
     name: 'Total COGS',
-    value: Math.abs(cogsVal), // Bar length
-    offset: cogsVal >= 0 ? 0 : cogsVal, // Offset for negative start
+    value: Math.abs(cogsVal),
+    offset: cogsVal >= 0 ? 0 : cogsVal,
     labelValue: cogsVal,
     fill: 'var(--theme-waterfall-base)',
     percentOfSP: finalSellingPrice !== 0 ? (cogsVal / finalSellingPrice) * 100 : 0,
@@ -148,7 +147,6 @@ export const HorizontalWaterfallChart: React.FC<HorizontalWaterfallChartProps> =
   });
   currentOffset = cogsVal;
 
-  // 2. Tax Amount (added)
   chartData.push({
     name: '+ Tax Amount',
     value: Math.abs(taxVal),
@@ -159,7 +157,6 @@ export const HorizontalWaterfallChart: React.FC<HorizontalWaterfallChartProps> =
   });
   currentOffset += taxVal;
 
-  // 3. Referral Fee (subtracted)
   chartData.push({
     name: '– Referral Fee',
     value: Math.abs(referralVal),
@@ -168,9 +165,7 @@ export const HorizontalWaterfallChart: React.FC<HorizontalWaterfallChartProps> =
     fill: 'var(--theme-waterfall-decrease)',
     percentOfSP: finalSellingPrice !== 0 ? (referralVal / finalSellingPrice) * 100 : 0,
   });
-  // currentOffset -= referralVal; // This running total now represents Net Profit, but we use netProfitVal directly
 
-  // 4. Net Profit (as a total bar)
   chartData.push({
     name: '= Net Profit',
     value: Math.abs(netProfitVal),
@@ -188,7 +183,7 @@ export const HorizontalWaterfallChart: React.FC<HorizontalWaterfallChartProps> =
       const data = payload[0].payload as WaterfallChartDataItem;
       const value = data.labelValue;
       return (
-        <div className="p-2 rounded-md shadow-lg" style={{ backgroundColor: 'var(--theme-bg-card)', border: '1px solid var(--theme-border-primary)', color: 'var(--theme-text-primary)'}}>
+        <div className="p-2 rounded-md shadow-lg bg-[color:var(--theme-bg-card)] border border-[color:var(--theme-border-primary)] text-[color:var(--theme-text-primary)]">
           <p className="font-semibold text-sm">{data.name}</p>
           <p className="text-xs" style={{color: data.fill}}>
             Value: {formatCurrencyVal(value, currencySymbol, 2)}
@@ -220,42 +215,43 @@ export const HorizontalWaterfallChart: React.FC<HorizontalWaterfallChartProps> =
 
   const chartFinalSellingPrice = costs?.finalSellingPrice;
 
-  // Renderer component defined inside HorizontalWaterfallChart to close over currencySymbol and chartFinalSellingPrice
-  const WaterfallLabelRenderer = (labelProps: LabelProps) => {
-    // Casting payload to any to access custom properties like `payload` if not directly on LabelProps
+  const WaterfallLabelRenderer = useCallback((labelProps: LabelProps) => {
     const extendedLabelProps = labelProps as CustomBarLabelProps;
     return <CustomBarLabel {...extendedLabelProps} currencySymbol={currencySymbol} finalSellingPrice={chartFinalSellingPrice} />;
-  };
+  }, [currencySymbol, chartFinalSellingPrice]);
 
   return (
-    <Card title="Direct Purchase Financial Flow">
-      <ResponsiveContainer width="100%" height={250}>
-        <BarChart
-          layout="vertical"
-          data={chartData}
-          margin={{ top: 10, right: 30, left: 80, bottom: 5 }} 
-          barCategoryGap="20%" 
-        >
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--theme-border-secondary)" horizontal={true} vertical={false}/>
-          <XAxis
-            type="number"
-            tickFormatter={(value) => formatCurrencyVal(value, currencySymbol)}
-            style={FONT_SETTINGS_AXIS}
-            domain={[minX, maxX]}
-            allowDataOverflow={true}
-          />
-          <YAxis type="category" dataKey="name" style={FONT_SETTINGS_AXIS} width={70} interval={0} />
-          <Tooltip content={<CustomTooltipContent />} cursor={{fill: 'rgba(0,0,0,0.03)'}}/>
+    <div>
+        <h4 className="text-lg font-semibold mb-2">Direct Purchase Financial Flow</h4>
+        <div className="h-[250px]">
+            <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                layout="vertical"
+                data={chartData}
+                margin={{ top: 10, right: 30, left: 80, bottom: 5 }} 
+                barCategoryGap="20%" 
+                >
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--theme-border-secondary)" horizontal={true} vertical={false}/>
+                <XAxis
+                    type="number"
+                    tickFormatter={(value) => formatCurrencyVal(value, currencySymbol)}
+                    style={FONT_SETTINGS_AXIS}
+                    domain={[minX, maxX]}
+                    allowDataOverflow={true}
+                />
+                <YAxis type="category" dataKey="name" style={FONT_SETTINGS_AXIS} width={70} interval={0} />
+                <Tooltip content={<CustomTooltipContent />} cursor={{fill: 'rgba(0,0,0,0.03)'}}/>
 
-          <Bar dataKey="offset" stackId="waterfall" fill="transparent" stroke="none" />
-          <Bar dataKey="value" stackId="waterfall" radius={[2, 2, 2, 2]}>
-            {chartData.map((entry, index) => (
-              <Cell key={`cell-${index}`} fill={entry.fill} />
-            ))}
-            <LabelList dataKey="value" content={WaterfallLabelRenderer} />
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
-    </Card>
+                <Bar dataKey="offset" stackId="waterfall" fill="transparent" stroke="none" />
+                <Bar dataKey="value" stackId="waterfall" radius={[2, 2, 2, 2]}>
+                    {chartData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.fill} />
+                    ))}
+                    <LabelList dataKey="value" content={WaterfallLabelRenderer} />
+                </Bar>
+                </BarChart>
+            </ResponsiveContainer>
+        </div>
+    </div>
   );
 };

@@ -1,7 +1,5 @@
-
-import React from 'react';
+import React, { useCallback } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList, Cell, LabelProps } from 'recharts';
-import { Card } from '../common/Card';
 
 interface GMComparisonChartProps {
   actualGM: number | undefined;
@@ -13,14 +11,13 @@ const formatPercent = (value: number | undefined): string => {
   return `${value.toFixed(1)}%`;
 };
 
-// Custom Label for GMComparisonChart
 const SimpleGMLabel = (props: LabelProps) => {
   const { x, y, width, value, height } = props;
   if (value === undefined) return null; 
 
   const numericValue = Number(value);
 
-  const textX = Number(x || 0) + Number(width || 0) + 5; // Position to the right of the bar
+  const textX = Number(x || 0) + Number(width || 0) + 5;
   const textY = Number(y || 0) + (Number(height || 0) / 2);
 
   return (
@@ -30,47 +27,57 @@ const SimpleGMLabel = (props: LabelProps) => {
   );
 };
 
-
 export const GMComparisonChart: React.FC<GMComparisonChartProps> = ({ actualGM, targetGM }) => {
   if (actualGM === undefined || targetGM === undefined) {
     return (
-      <Card title="GM Comparison" className="h-full">
-        <p style={{ color: 'var(--theme-text-tertiary)' }}>Data unavailable for GM comparison.</p>
-      </Card>
+      <div>
+        <h4 className="text-lg font-semibold mb-2">GM Comparison</h4>
+        <div className="flex items-center justify-center h-[120px] bg-[color:var(--theme-bg-card-secondary)] rounded-lg">
+            <p className="text-[color:var(--theme-text-tertiary)]">Data unavailable.</p>
+        </div>
+      </div>
     );
   }
 
-  const data = [
-    { name: 'Target GM', value: targetGM, fill: 'var(--theme-waterfall-target)' }, // Muted color
-    { name: 'Actual GM', value: actualGM, fill: 'var(--theme-waterfall-base)' }, // Primary blue
+  const gmData = [
+    { name: 'Target GM', value: targetGM, fill: 'var(--theme-waterfall-target)' },
+    { name: 'Actual GM', value: actualGM, fill: 'var(--theme-waterfall-base)' },
   ];
 
   const FONT_SETTINGS_AXIS = { fontFamily: 'var(--font-primary)', fontSize: 10, fill: 'var(--theme-text-tertiary)'};
 
   return (
-    <Card title="GM Comparison" className="h-full">
-      <ResponsiveContainer width="100%" height={120}> {/* Smaller height */}
-        <BarChart data={data} layout="vertical" margin={{ top: 5, right: 35, left: 5, bottom: 5 }} barSize={25}>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--theme-border-secondary)" horizontal={false} />
-          <XAxis type="number" tickFormatter={formatPercent} domain={[0, dataMax => Math.max(10, Math.ceil(dataMax / 5) * 5 + 5)]} style={FONT_SETTINGS_AXIS} />
-          <YAxis type="category" dataKey="name" width={70} style={FONT_SETTINGS_AXIS} />
-          <Tooltip
-            formatter={(value: number) => formatPercent(value)}
-            cursor={{fill: 'rgba(0,0,0,0.03)'}}
-            contentStyle={{
-                backgroundColor: 'var(--theme-bg-card)',
-                border: '1px solid var(--theme-border-primary)',
-                color: 'var(--theme-text-primary)',
-                borderRadius: '4px',
-                padding: '5px 10px',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
-                ...FONT_SETTINGS_AXIS,
-                fontSize: 11,
-            }}
-          />
-          <Bar dataKey="value" radius={[0, 3, 3, 0]} label={SimpleGMLabel} />
-        </BarChart>
-      </ResponsiveContainer>
-    </Card>
+    <div>
+        <h4 className="text-lg font-semibold mb-2">GM Comparison</h4>
+        <div className="h-[120px]">
+            <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={gmData} layout="vertical" margin={{ top: 5, right: 35, left: 5, bottom: 5 }} barSize={25}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--theme-border-secondary)" horizontal={false} />
+                <XAxis type="number" tickFormatter={formatPercent} domain={[0, dataMax => Math.max(10, Math.ceil(dataMax / 5) * 5 + 5)]} style={FONT_SETTINGS_AXIS} />
+                <YAxis type="category" dataKey="name" width={70} style={FONT_SETTINGS_AXIS} axisLine={false} tickLine={false} />
+                <Tooltip
+                    formatter={(value: number) => formatPercent(value)}
+                    cursor={{fill: 'rgba(0,0,0,0.03)'}}
+                    contentStyle={{
+                        backgroundColor: 'var(--theme-bg-card)',
+                        border: '1px solid var(--theme-border-primary)',
+                        color: 'var(--theme-text-primary)',
+                        borderRadius: '8px',
+                        padding: '5px 10px',
+                        boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
+                        ...FONT_SETTINGS_AXIS,
+                        fontSize: 11,
+                    }}
+                />
+                <Bar dataKey="value" radius={[0, 3, 3, 0]}>
+                    <LabelList dataKey="value" content={SimpleGMLabel} />
+                    {gmData.map((entry, index) => (
+                    <Cell key={`cell-gm-${index}`} fill={entry.fill} />
+                    ))}
+                </Bar>
+                </BarChart>
+            </ResponsiveContainer>
+        </div>
+    </div>
   );
 };

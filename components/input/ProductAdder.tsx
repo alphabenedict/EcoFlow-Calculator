@@ -4,7 +4,6 @@ import { Product, ProductCategory } from '../../types';
 import { Select } from '../common/Select';
 import { Input } from '../common/Input';
 import { Button } from '../common/Button';
-import { Card } from '../common/Card';
 
 interface ProductAdderProps {
   categorizedProducts: ProductCategory[];
@@ -43,7 +42,7 @@ export const ProductAdder: React.FC<ProductAdderProps> = ({ categorizedProducts,
   );
 
   return (
-    <Card title="Add Products to Quote">
+    <div className="space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
         <Select
           label="Product Category"
@@ -52,14 +51,16 @@ export const ProductAdder: React.FC<ProductAdderProps> = ({ categorizedProducts,
           onChange={(e) => setSelectedCategoryName(e.target.value)}
           id="product-category-select"
         />
-        <Select
-          label="Product"
-          options={productOptions}
-          value={selectedProductId}
-          onChange={(e) => setSelectedProductId(e.target.value)}
-          id="product-select"
-          disabled={!selectedCategoryName || availableProducts.length === 0}
-        />
+        <div className="md:col-span-2">
+            <Select
+            label="Product"
+            options={productOptions}
+            value={selectedProductId}
+            onChange={(e) => setSelectedProductId(e.target.value)}
+            id="product-select"
+            disabled={!selectedCategoryName || availableProducts.length === 0}
+            />
+        </div>
         <Input
           label="Quantity"
           type="number"
@@ -68,17 +69,16 @@ export const ProductAdder: React.FC<ProductAdderProps> = ({ categorizedProducts,
           min="1"
           id="product-quantity-input"
           disabled={!selectedProductId}
-          helperText={!selectedProductId ? "Select a product first" : ""}
         />
-        <Button 
+      </div>
+       <Button 
           onClick={handleAddClick} 
           disabled={!selectedProductId || quantity <= 0}
-          className="h-10 self-end w-full md:w-auto" // Ensure button height matches inputs
+          className="w-full md:w-auto"
           variant="primary"
         >
-          Add to Quote
+          + Add to Quote
         </Button>
-      </div>
-    </Card>
+    </div>
   );
 };

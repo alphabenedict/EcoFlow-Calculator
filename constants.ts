@@ -1,5 +1,6 @@
 
-import { Product, Currency, DirectPurchasePricingParams, SubscriptionPricingParams, LeasingPricingParams, BankLeasingPricingParams, ShipToDestination, Incoterm, ShippingRate, ExistingFilterType, EnvironmentalImpactParams, SDGEquivalencyFactors, SubscriptionPricePoint, ProductCategory, CommonPricingParamsBase, AHUDetail } from './types';
+
+import { Product, Currency, DirectPurchasePricingParams, SubscriptionPricingParams, LeasingPricingParams, ShipToDestination, Incoterm, ShippingRate, ExistingFilterType, EnvironmentalImpactParams, SDGEquivalencyFactors, SubscriptionPricePoint, ProductCategory, CommonPricingParamsBase, AHUDetail, BuildingType } from './types';
 
 // Standard Ecoflow markup percentage used to derive base cost from a retail price
 const ECOFLOW_STANDARD_MARKUP_PERCENTAGE = 45;
@@ -112,6 +113,18 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
           { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 69.9, monthlyPriceIDR: 1120000 },
           { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 78.7, monthlyPriceIDR: 1259000 },
         ]
+      },
+      {
+        id: '416-670',
+        name: 'Ecoflow AFFP34G AHU 680x680x160mm',
+        unit: 'unit(s)',
+        tiers: [
+          { minQty: 0, maxQty: 4, price: 749.00 },
+          { minQty: 5, maxQty: 24, price: 637.00 },
+          { minQty: 25, maxQty: 70, price: 600.00 },
+          { minQty: 71, maxQty: 99999, price: 525.00 },
+        ],
+        packingCBM: 0.01, // Placeholder
       },
     ]
   },
@@ -536,7 +549,7 @@ export const DEFAULT_DIRECT_PURCHASE_TARGET_GM = 0;
 export const DEFAULT_DIRECT_PURCHASE_MATERIAL_DISCOUNT_PERCENTAGE = 0;
 export const DEFAULT_SUBSCRIPTION_TARGET_GM = 0; // Set to 0 as Payback Period is now default driver
 export const DEFAULT_LEASING_TARGET_GM = 0;
-export const DEFAULT_BANK_LEASING_TARGET_GM = 20;
+// export const DEFAULT_BANK_LEASING_TARGET_GM = 20; // Removed
 
 
 export const DEFAULT_USE_CUSTOM_INSTALLATION_COST = false;
@@ -547,6 +560,10 @@ export const DEFAULT_USE_CUSTOM_UNINSTALLATION_COST = false;
 export const DEFAULT_CUSTOM_UNINSTALLATION_COST = 0;
 export const DEFAULT_USE_CUSTOM_SHIPPING_COST = false;
 export const DEFAULT_CUSTOM_SHIPPING_COST = 0;
+
+export const DEFAULT_USE_NAFAS_BANK_FINANCING = false;
+export const DEFAULT_NAFAS_BANK_INTEREST_RATE = 7; // Example default
+export const DEFAULT_INCLUDE_SHIPPING_IN_NAFAS_BANK_LOAN = false;
 
 
 export const DEFAULT_COMMON_PARAMS_BASE: CommonPricingParamsBase = {
@@ -599,14 +616,18 @@ export const DEFAULT_SUBSCRIPTION_PARAMS: SubscriptionPricingParams = {
 };
 
 export const DEFAULT_LEASING_DOWN_PAYMENT_PERCENTAGE = 0;
-export const DEFAULT_BANK_LEASING_DOWN_PAYMENT_PERCENTAGE = 0;
+// export const DEFAULT_BANK_LEASING_DOWN_PAYMENT_PERCENTAGE = 0; // Removed
 
-export const LEASING_RESIDUAL_VALUE_MAP: { [key: number]: number } = {
-  12: 80, // 1 Year
-  24: 60, // 2 Years
-  36: 40, // 3 Years
-  48: 20, // 4 Years
-  60: 0,  // 5 Years
+export const BUILDING_TYPE_OPTIONS = [
+  { value: BuildingType.HeavyUse, label: 'Heavy Use Industrial (5yr)' },
+  { value: BuildingType.BalancedUse, label: 'Balanced Use Commercial (8yr)' },
+  { value: BuildingType.LongLifespan, label: 'Long Lifespan / Green Building (10yr)' },
+];
+
+export const LEASING_RESIDUAL_VALUE_SCHEDULES: { [key in BuildingType]: { [year: number]: number } } = {
+  [BuildingType.HeavyUse]: { 1: 65, 2: 45, 3: 30, 4: 15, 5: 0 },
+  [BuildingType.BalancedUse]: { 1: 70, 2: 55, 3: 42, 4: 30, 5: 20, 6: 12, 7: 6, 8: 0 },
+  [BuildingType.LongLifespan]: { 1: 75, 2: 62, 3: 50, 4: 39, 5: 29, 6: 20, 7: 13, 8: 7, 9: 3, 10: 0 },
 };
 
 export const DEFAULT_LEASING_PARAMS: LeasingPricingParams = {
@@ -614,19 +635,18 @@ export const DEFAULT_LEASING_PARAMS: LeasingPricingParams = {
   discountPercentage: 10,
   sellingPriceDiscountPercentage: 0,
   leasingPeriodMonths: 24, 
-  residualValuePercentage: LEASING_RESIDUAL_VALUE_MAP[24], 
-  interestRateAnnual: 5,
+  residualValuePercentage: LEASING_RESIDUAL_VALUE_SCHEDULES[BuildingType.BalancedUse][2], 
+  interestRateAnnual: 5, // This is Nafas's rate to client
   downPaymentPercentage: DEFAULT_LEASING_DOWN_PAYMENT_PERCENTAGE,
   targetGM: DEFAULT_LEASING_TARGET_GM,
   bundleAirGuardInLease: true, 
+  useNafasBankFinancing: DEFAULT_USE_NAFAS_BANK_FINANCING,
+  nafasBankInterestRateAnnual: DEFAULT_NAFAS_BANK_INTEREST_RATE,
+  includeShippingInNafasBankLoan: DEFAULT_INCLUDE_SHIPPING_IN_NAFAS_BANK_LOAN,
+  buildingType: BuildingType.BalancedUse,
 };
 
-export const DEFAULT_BANK_LEASING_PARAMS: BankLeasingPricingParams = {
-  ...DEFAULT_COMMON_PARAMS_BASE,
-  discountPercentage: 0,
-  targetGM: DEFAULT_BANK_LEASING_TARGET_GM,
-  downPaymentPercentage: DEFAULT_BANK_LEASING_DOWN_PAYMENT_PERCENTAGE,
-};
+// DEFAULT_BANK_LEASING_PARAMS removed
 
 
 export const CURRENCY_OPTIONS = [
@@ -672,11 +692,16 @@ export const SUBSCRIPTION_PERIOD_SELECT_OPTIONS = [
 ];
 
 export const LEASING_PERIOD_SELECT_OPTIONS = [
-  { value: 12, label: '12 Months' },
-  { value: 24, label: '24 Months' },
-  { value: 36, label: '36 Months' },
-  { value: 48, label: '48 Months' },
-  { value: 60, label: '60 Months' },
+  { value: 12, label: '12 Months (1 Year)' },
+  { value: 24, label: '24 Months (2 Years)' },
+  { value: 36, label: '36 Months (3 Years)' },
+  { value: 48, label: '48 Months (4 Years)' },
+  { value: 60, label: '60 Months (5 Years)' },
+  { value: 72, label: '72 Months (6 Years)' },
+  { value: 84, label: '84 Months (7 Years)' },
+  { value: 96, label: '96 Months (8 Years)' },
+  { value: 108, label: '108 Months (9 Years)' },
+  { value: 120, label: '120 Months (10 Years)' },
 ];
 
 export const DOWN_PAYMENT_OPTIONS = [
@@ -724,6 +749,10 @@ export const DEFAULT_ENVIRONMENTAL_IMPACT_PARAMS: EnvironmentalImpactParams = {
   ecoflowFilterPressureDrop_Pa: DEFAULT_ECOFLOW_PRESSURE_DROP_PA,
   energyCost_per_kWh: LOCATION_SPECIFIC_ENERGY_FACTORS[ShipToDestination.Indonesia].energyCost_per_kWh,
   energyToCarbonFactor_kgCO2e_per_kWh: LOCATION_SPECIFIC_ENERGY_FACTORS[ShipToDestination.Indonesia].energyToCarbonFactor_kgCO2e_per_kWh,
+  hepaModulesPerAHU: 4,
+  hepaModuleWeight_kg: 3.5,
+  co2ePerKgMaterial: 7.0,
+  replacementsPerYear: 2,
 };
 
 export const EFFECTIVE_SDG_EQUIVALENCY_FACTORS: SDGEquivalencyFactors = {
@@ -733,13 +762,13 @@ export const EFFECTIVE_SDG_EQUIVALENCY_FACTORS: SDGEquivalencyFactors = {
   kgCO2ePerKgBeef: 17, // Global average, can vary widely
 };
 
-export const FILTER_COST_COMPARISON_DATA: { name: string; filterType?: ExistingFilterType | 'EcoFlow_AirGuard'; upfrontCost: number; annualCost: number }[] = [
+export const FILTER_COST_COMPARISON_DATA: { name: string; filterType?: ExistingFilterType | 'Nafas_Solutions'; upfrontCost: number; annualCost: number }[] = [
   { name: 'MERV 8', filterType: ExistingFilterType.MERV8, upfrontCost: 2062, annualCost: 5584 },
   { name: 'MERV 11', filterType: ExistingFilterType.MERV11, upfrontCost: 2314, annualCost: 5626 },
   { name: 'MERV 13', filterType: ExistingFilterType.MERV13, upfrontCost: 2525, annualCost: 4926 },
   { name: 'MERV 15', filterType: ExistingFilterType.MERV15, upfrontCost: 2609, annualCost: 4387 },
   { name: 'HEPA', filterType: ExistingFilterType.HEPA, upfrontCost: 4208, annualCost: 3384 },
-  { name: 'EcoFlow + AirGuard', filterType: 'EcoFlow_AirGuard', upfrontCost: 7711, annualCost: 1200 }, // Note: This represents the fixed values for chart
+  { name: 'Nafas Solutions', filterType: 'Nafas_Solutions', upfrontCost: 7711, annualCost: 1200 }, // Note: This represents the fixed values for chart
 ];
 
 

@@ -14,28 +14,28 @@ export const Button: React.FC<ButtonProps> = ({
   className,
   ...props
 }) => {
-  const baseStyles = "font-medium rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 transition-colors ease-in-out duration-150 flex items-center justify-center border";
+  const baseStyles = "font-medium rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 transition-all ease-in-out duration-200 flex items-center justify-center border";
 
   const variantStyles = {
     primary: `
-      bg-[color:var(--theme-primary-blue)] text-[color:var(--theme-text-on-primary)] border-[color:var(--theme-primary-blue)]
-      hover:bg-[color:var(--theme-secondary-blue)] hover:border-[color:var(--theme-secondary-blue)]
-      focus:ring-[color:var(--theme-primary-blue)] focus:ring-offset-[color:var(--theme-bg-main)]
+      bg-[color:var(--theme-primary-blue)] text-[color:var(--theme-text-on-primary)] border-transparent
+      hover:bg-[color:var(--theme-secondary-blue)]
+      focus:ring-[color:var(--theme-primary-blue)] focus:ring-offset-[color:var(--theme-bg-card)]
     `,
     secondary: `
-      bg-[color:var(--theme-bg-card)] text-[color:var(--theme-primary-blue)] border-[color:var(--theme-border-primary)]
-      hover:bg-[color:var(--theme-bg-card-secondary)] hover:border-[color:var(--theme-secondary-blue)] hover:text-[color:var(--theme-secondary-blue)]
-      focus:ring-[color:var(--theme-secondary-blue)] focus:ring-offset-[color:var(--theme-bg-main)]
+      bg-[color:var(--theme-bg-card-secondary)] text-[color:var(--theme-text-secondary)] border-[color:var(--theme-border-primary)]
+      hover:bg-[color:var(--theme-border-primary)] hover:text-[color:var(--theme-text-primary)]
+      focus:ring-[color:var(--theme-secondary-blue)] focus:ring-offset-[color:var(--theme-bg-card)]
     `,
     danger: `
-      bg-[color:var(--theme-danger)] text-[color:var(--theme-text-on-primary)] border-[color:var(--theme-danger)]
-      hover:bg-[#C82333] hover:border-[#B21F2D]
-      focus:ring-[color:var(--theme-danger)] focus:ring-offset-[color:var(--theme-bg-main)]
+      bg-[color:var(--theme-danger)] text-[color:var(--theme-text-on-primary)] border-transparent
+      hover:opacity-90
+      focus:ring-[color:var(--theme-danger)] focus:ring-offset-[color:var(--theme-bg-card)]
     `,
     info: `
-      bg-[color:var(--theme-info)] text-[color:var(--theme-text-on-primary)] border-[color:var(--theme-info)]
-      hover:bg-[#0BAACE] hover:border-[#0A9CBF]
-      focus:ring-[color:var(--theme-info)] focus:ring-offset-[color:var(--theme-bg-main)]
+      bg-[color:var(--theme-info)] text-[color:var(--theme-text-on-primary)] border-transparent
+      hover:opacity-90
+      focus:ring-[color:var(--theme-info)] focus:ring-offset-[color:var(--theme-bg-card)]
     `,
   };
 
