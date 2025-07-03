@@ -1,5 +1,5 @@
 
-import React from 'react';
+import * as React from 'react';
 import { Product, ProductQuantity, Currency, CalculatedCosts } from '../../types';
 import { Card } from '../common/Card';
 import { CURRENCY_OPTIONS } from '../../constants';

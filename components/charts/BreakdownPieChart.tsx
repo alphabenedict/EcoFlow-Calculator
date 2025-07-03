@@ -1,5 +1,4 @@
-
-import React, { useCallback } from 'react';
+import * as React from 'react';
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { CalculatedCosts, Currency } from '../../types';
 import { CURRENCY_OPTIONS } from '../../constants';
@@ -75,7 +74,7 @@ export const BreakdownPieChart: React.FC<BreakdownPieChartProps> = ({ costs, cur
   const currencyDetail = CURRENCY_OPTIONS.find(c => c.value === currency);
   const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'ر.ق' : '$')) : '$';
 
-  const PieLabelRenderer = useCallback((props: any) => {
+  const PieLabelRenderer = React.useCallback((props: any) => {
     const { name, percent, x, y, cx } = props;
     if (percent < 0.05) return null; // Don't render for very small slices
     return (

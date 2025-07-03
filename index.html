@@ -3,55 +3,59 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#FFFFFF">
-  <title>Nafas Pricing & Strategy Hub</title>
+  <meta name="theme-color" content="#FDFBF5">
+  <title>The Nafas Times: Pricing & Strategy Daily</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      /* Notion-inspired Palette */
-      --theme-bg-main: #F7F7F5; /* Page Background */
-      --theme-bg-card: #FFFFFF; /* Main content area background */
-      --theme-bg-card-secondary: #F7F7F5; /* Hover, subtle backgrounds */
-      --theme-bg-input: #F1F1EF; /* Input background */
+      /* Newspaper-inspired Palette */
+      --theme-bg-main: #FDFBF5; /* Newsprint paper */
+      --theme-bg-card: #FFFFFF; /* Slightly whiter for contrast */
+      --theme-bg-card-secondary: #F7F7F5; /* Subtle backgrounds */
+      --theme-bg-input: transparent; /* Inputs have no background */
 
-      --theme-primary-blue: #3B82F6; /* A friendly, modern blue */
-      --theme-secondary-blue: #60A5FA; /* Lighter accent blue */
+      --theme-primary-accent: #B22222; /* Firebrick red for a classic accent */
+      --theme-secondary-accent: #004E98; /* A deep, classic blue */
       
-      --theme-text-primary: #37352F; /* Notion's primary text color */
-      --theme-text-secondary: #787774;
-      --theme-text-tertiary: #9B9A97;
+      --theme-text-primary: #1C1C1C; /* Near-black for body */
+      --theme-text-headline: #0A0A0A; /* Pure black for headlines */
+      --theme-text-secondary: #555555;
+      --theme-text-tertiary: #888888;
       --theme-text-on-primary: #FFFFFF;
 
-      --theme-border-primary: #E3E2E0; /* Subtle borders */
-      --theme-border-secondary: #ECEBEA; /* Even lighter borders */
+      --theme-border-primary: #D3D3D3; /* Light gray */
+      --theme-border-secondary: #EAEAEA; /* Even lighter borders */
+      --theme-border-input: #AAAAAA;
+      --theme-border-input-focus: #1C1C1C;
+
+      --theme-success: #006400; /* Dark Green */
+      --theme-danger: #8B0000; /* Dark Red */
+      --theme-warning: #808000; /* Olive */
+      --theme-info: #004E98; /* Deep Blue */
+
+      /* Chart & Waterfall Colors (Monochromatic + Accent) */
+      --theme-waterfall-base: #464646; 
+      --theme-waterfall-increase: #707070;
+      --theme-waterfall-decrease: #989898;
+      --theme-waterfall-total: #006400; /* Dark Green for profit */
+      --theme-waterfall-loss: #8B0000; /* Dark Red for loss */
+      --theme-waterfall-target: #A9A9A9;
+
+      --theme-waterfall-cost-cogs: 'url(#pattern-stripe-dark)';
+      --theme-waterfall-cost-ag: 'url(#pattern-stripe-medium)';
+      --theme-waterfall-cost-referral: 'url(#pattern-stripe-light)';
+      --theme-waterfall-cost-uninstall: 'url(#pattern-dot-dark)';
+      --theme-waterfall-cost-bankint: 'url(#pattern-dot-light)';
       
-      --theme-success: #22C55E;
-      --theme-danger: #EF4444;
-      --theme-warning: #F59E0B;
-      --theme-info: #0EA5E9;
-
-      /* Chart & Waterfall Colors */
-      --theme-waterfall-base: #3B82F6; 
-      --theme-waterfall-increase: #60A5FA;
-      --theme-waterfall-decrease: #F59E0B; /* Amber */
-      --theme-waterfall-total: #22C55E; /* Green */
-      --theme-waterfall-target: #A8A29E; /* Stone 400 */
-
-      --theme-waterfall-cost-cogs: #F472B6; /* Pink 400 */
-      --theme-waterfall-cost-ag: #F59E0B; /* Amber 500 */
-      --theme-waterfall-cost-referral: #EAB308; /* Yellow 500 */
-      --theme-waterfall-cost-uninstall: #A78BFA; /* Violet 400 */
-      --theme-waterfall-cost-bankint: #F87171; /* Red 400 */
-
-
-      --font-primary: 'Inter', sans-serif;
+      --font-headline: 'Playfair Display', serif;
+      --font-body: 'Lora', serif;
     }
 
     body {
-      font-family: var(--font-primary);
+      font-family: var(--font-body);
       background-color: var(--theme-bg-main);
       color: var(--theme-text-primary);
       min-height: 100vh;
@@ -59,6 +63,7 @@
       flex-direction: column;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
     }
 
     #root {
@@ -69,15 +74,19 @@
 
     .page-container {
       width: 100%;
-      max-width: 980px;
+      max-width: 1100px;
       margin: 0 auto;
-      padding: 1rem 2rem 6rem 2rem;
+      padding: 1.5rem 2rem 6rem 2rem;
     }
     
     h1, h2, h3, h4, h5, h6 {
-      font-family: var(--font-primary);
-      color: var(--theme-text-primary);
-      font-weight: 600;
+      font-family: var(--font-headline);
+      color: var(--theme-text-headline);
+      font-weight: 700;
+    }
+
+    ::selection {
+      background: #EBD494; /* A yellowish highlight color */
     }
 
     /* Minimalist scrollbar */
@@ -89,7 +98,7 @@
       background: transparent;
     }
     ::-webkit-scrollbar-thumb {
-      background: #d4d4d4;
+      background: #c5c5c5;
       border-radius: 3px;
     }
     ::-webkit-scrollbar-thumb:hover {
@@ -99,8 +108,9 @@
     ::placeholder {
       color: var(--theme-text-tertiary) !important;
       opacity: 0.8 !important;
+      font-style: italic;
     }
-
+    
     .collapsible-content-wrapper {
       overflow: hidden;
       transition: max-height 0.3s ease-in-out;
@@ -108,6 +118,22 @@
     }
     .collapsible-content-wrapper.expanded {
       max-height: 4000px;
+    }
+
+    .newspaper-column {
+      column-count: 2;
+      column-gap: 2.5rem;
+      column-rule: 1px solid var(--theme-border-secondary);
+    }
+    .newspaper-column > * {
+      break-inside: avoid-column;
+      page-break-inside: avoid;
+      -webkit-column-break-inside: avoid;
+    }
+    @media (max-width: 768px) {
+      .newspaper-column {
+        column-count: 1;
+      }
     }
   </style>
 <script type="importmap">
@@ -127,6 +153,25 @@
 <link rel="stylesheet" href="/index.css">
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute;z-index:-1;">
+    <defs>
+      <pattern id="pattern-stripe-dark" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="2.5" height="4" fill="rgba(0,0,0,0.5)"></rect>
+      </pattern>
+      <pattern id="pattern-stripe-medium" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="2" height="4" fill="rgba(0,0,0,0.4)"></rect>
+      </pattern>
+      <pattern id="pattern-stripe-light" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="1.5" height="4" fill="rgba(0,0,0,0.3)"></rect>
+      </pattern>
+      <pattern id="pattern-dot-dark" width="4" height="4" patternUnits="userSpaceOnUse">
+        <circle cx="2" cy="2" r="1.2" fill="rgba(0,0,0,0.5)"></circle>
+      </pattern>
+      <pattern id="pattern-dot-light" width="4" height="4" patternUnits="userSpaceOnUse">
+        <circle cx="2" cy="2" r="1" fill="rgba(0,0,0,0.3)"></circle>
+      </pattern>
+    </defs>
+  </svg>
   <div id="root"></div>
   <script type="module" src="/index.tsx"></script>
 </body>

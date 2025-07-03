@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import * as React from 'react';
 
 interface CollapsibleSectionProps {
   title: string;
@@ -13,34 +13,25 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
   isExpanded,
   onToggle,
   children,
-  titleClassName = 'text-xl font-semibold', 
+  titleClassName = 'text-2xl',
 }) => {
-  const contentRef = useRef<HTMLDivElement>(null);
+  const contentRef = React.useRef<HTMLDivElement>(null);
 
   return (
-    <div className="border-b border-[color:var(--theme-border-secondary)]">
+    <div className="border-b border-b-[color:var(--theme-border-primary)] mb-4">
       <button
         type="button"
         onClick={onToggle}
-        className="w-full flex justify-between items-center py-3 text-left focus:outline-none transition-colors duration-200 ease-in-out"
+        className="w-full flex justify-between items-center py-2 text-left focus:outline-none"
         aria-expanded={isExpanded}
         aria-controls={`collapsible-content-${title.replace(/\s+/g, '-')}`}
       >
-        <h2 className={`${titleClassName} text-[color:var(--theme-text-primary)]`}>
+        <h2 className={`${titleClassName} text-[color:var(--theme-text-headline)] font-bold`} style={{ fontFamily: 'var(--font-headline)'}}>
           {title}
         </h2>
-        <svg
-          className={`w-5 h-5 transform transition-transform duration-300 ease-in-out ${
-            isExpanded ? 'rotate-90' : 'rotate-0'
-          }`}
-          style={{ color: 'var(--theme-text-tertiary)' }}
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path>
-        </svg>
+        <span className="text-xl font-serif font-bold text-[color:var(--theme-text-tertiary)]">
+            {isExpanded ? '−' : '+'}
+        </span>
       </button>
       <div
         ref={contentRef}
@@ -48,7 +39,7 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
         className={`collapsible-content-wrapper ${isExpanded ? 'expanded' : ''}`}
         id={`collapsible-content-${title.replace(/\s+/g, '-')}`}
       >
-        <div className="pt-2 pb-8">
+        <div className="pt-4 pb-6">
             {children}
         </div>
       </div>

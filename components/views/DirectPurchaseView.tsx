@@ -1,5 +1,4 @@
-
-import React from 'react';
+import * as React from 'react';
 import { CalculatedCosts, Currency, Product, ProductQuantity, DirectPurchasePricingParams } from '../../types';
 import { CostBreakdown } from '../pricing/CostBreakdown';
 import { DetailedMaterialCostsTable } from '../pricing/DetailedMaterialCostsTable';
@@ -26,15 +25,15 @@ export const DirectPurchaseResultsView: React.FC<DirectPurchaseResultsViewProps>
 }) => {
   if (!costs) {
     return (
-      <div>
-        <h3 className="text-xl font-semibold">Direct Purchase Results</h3>
-        <p className="text-[color:var(--theme-text-secondary)] mt-2">Calculating results... Ensure all inputs are provided.</p>
+      <div className="break-inside-avoid">
+        <h3 className="text-xl font-bold" style={{fontFamily: 'var(--font-headline)'}}>Direct Purchase Results</h3>
+        <p className="text-[color:var(--theme-text-secondary)] mt-2 italic">Enter quantities and parameters to see the breakdown.</p>
       </div>
     );
   }
 
   const currencyDetail = CURRENCY_OPTIONS.find(c => c.value === currency);
-  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'ر.ق' : '$')) : '$';
+  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'р.ق' : '$')) : '$';
 
   const finalSellingPriceFormatted = costs.finalSellingPrice !== undefined
     ? `${currencySymbol}${costs.finalSellingPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -46,17 +45,17 @@ export const DirectPurchaseResultsView: React.FC<DirectPurchaseResultsViewProps>
                   : DEFAULT_DIRECT_PURCHASE_TARGET_GM;
 
   return (
-    <div className="space-y-8">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-        <div className="p-4 rounded-lg bg-[color:var(--theme-bg-card-secondary)]">
-          <span className="text-sm font-medium text-[color:var(--theme-text-secondary)]">Final Selling Price</span>
-          <p className="text-5xl font-bold mt-1 text-[color:var(--theme-primary-blue)]">
+    <div className="space-y-6 break-inside-avoid">
+      <div className="grid grid-cols-1 gap-6">
+        <div className="text-center p-4 border-y-2 border-y-double border-[color:var(--theme-border-primary)]">
+          <span className="text-sm font-medium text-[color:var(--theme-text-secondary)] font-headline uppercase tracking-wider">Final Selling Price</span>
+          <p className="text-5xl font-bold mt-1 text-[color:var(--theme-text-headline)]" style={{fontFamily: 'var(--font-headline)'}}>
             {finalSellingPriceFormatted}
           </p>
         </div>
-        <div className="p-4 rounded-lg bg-[color:var(--theme-bg-card-secondary)]">
-           <span className="text-sm font-medium text-[color:var(--theme-text-secondary)]">Actual Gross Margin</span>
-            <p className="text-5xl font-bold mt-1 text-[color:var(--theme-success)]">
+        <div className="text-center p-4">
+           <span className="text-sm font-medium text-[color:var(--theme-text-secondary)] font-headline uppercase tracking-wider">Actual Gross Margin</span>
+            <p className="text-5xl font-bold mt-1 text-[color:var(--theme-success)]" style={{fontFamily: 'var(--font-headline)'}}>
               {actualGM !== undefined ? `${actualGM.toFixed(1)}%` : 'N/A'}
             </p>
         </div>
@@ -66,7 +65,7 @@ export const DirectPurchaseResultsView: React.FC<DirectPurchaseResultsViewProps>
 
       <HorizontalWaterfallChart costs={costs} currency={currency} />
        {costs.uninstallationCostOptedOut && (
-         <p className="text-xs text-center -mt-4 mb-4 text-[color:var(--theme-text-tertiary)]">
+         <p className="text-xs text-center -mt-4 mb-4 text-[color:var(--theme-text-tertiary)] italic">
            Note: Uninstallation cost was opted out and is excluded from COGS.
          </p>
        )}

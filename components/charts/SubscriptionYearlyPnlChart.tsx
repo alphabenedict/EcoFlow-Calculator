@@ -1,5 +1,4 @@
-
-import React from 'react';
+import * as React from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell, LabelList, TooltipProps, Label } from 'recharts';
 import { CalculatedCosts, Currency, YearlySubscriptionBreakdownItem } from '../../types';
 import { Card } from '../common/Card';
@@ -53,7 +52,7 @@ export const SubscriptionYearlyPnlChart: React.FC<SubscriptionYearlyPnlChartProp
   }
 
   const currencyDetail = CURRENCY_OPTIONS.find(c => c.value === currency);
-  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'ر.ق' : '$')) : '$';
+  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'р.ق' : '$')) : '$';
   
   const chartData = costs.yearlySubscriptionBreakdown.map(item => ({
     year: `Year ${item.year}`,

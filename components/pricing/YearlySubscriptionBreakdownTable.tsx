@@ -1,4 +1,4 @@
-import React from 'react';
+import * as React from 'react';
 import { YearlySubscriptionBreakdownItem, Currency } from '../../types';
 import { Card } from '../common/Card';
 import { CURRENCY_OPTIONS } from '../../constants';

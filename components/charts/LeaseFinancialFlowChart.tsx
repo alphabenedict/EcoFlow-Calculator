@@ -1,5 +1,5 @@
 
-import React, { useCallback } from 'react';
+import * as React from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList, Cell, LabelProps } from 'recharts';
 import { CalculatedCosts, Currency, LeasingPricingParams } from '../../types';
 import { CURRENCY_OPTIONS } from '../../constants';
@@ -200,7 +200,7 @@ export const LeaseFinancialFlowChart: React.FC<LeaseFinancialFlowChartProps> = (
     return null;
   };
 
-  const WaterfallLabelWithProps = useCallback((labelProps: LabelProps) => {
+  const WaterfallLabelWithProps = React.useCallback((labelProps: LabelProps) => {
     const extendedLabelProps = labelProps as CustomLabelProps;
     return <WaterfallCustomBarLabel {...extendedLabelProps} currencySymbol={currencySymbol} totalRevenueForPercentage={nafasTotalGrossRevenue} />;
   }, [currencySymbol, nafasTotalGrossRevenue]);

@@ -1,5 +1,5 @@
 
-import React from 'react';
+import * as React from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Label, ReferenceLine, TooltipProps } from 'recharts';
 import { CalculatedCosts, Currency, LeasingPricingParams } from '../../types';
 import { CURRENCY_OPTIONS } from '../../constants';
@@ -49,7 +49,7 @@ export const NafasLeaseCashFlowChart: React.FC<NafasLeaseCashFlowChartProps> = (
   }
 
   const currencyDetail = CURRENCY_OPTIONS.find(c => c.value === currency);
-  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'р.ق' : '$')) : '$';
+  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'ر.ق' : '$')) : '$';
   const { leasingPeriodMonths } = leasingParams;
   const numberOfYears = Math.ceil(leasingPeriodMonths / 12);
 

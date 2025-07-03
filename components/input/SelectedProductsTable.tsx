@@ -1,5 +1,4 @@
-
-import React from 'react';
+import * as React from 'react';
 import { Product, ProductQuantity, Currency } from '../../types';
 import { Input } from '../common/Input';
 import { Button } from '../common/Button';
@@ -25,8 +24,8 @@ export const SelectedProductsTable: React.FC<SelectedProductsTableProps> = ({
 
   if (selectedItems.length === 0) {
     return (
-      <div className="p-4 bg-[color:var(--theme-bg-card-secondary)] rounded-lg text-center">
-        <p className="text-[color:var(--theme-text-secondary)]">No products added to the quote yet.</p>
+      <div className="p-4 border border-dashed border-[color:var(--theme-border-primary)] text-center">
+        <p className="text-[color:var(--theme-text-secondary)] italic">No products added to the quote yet.</p>
       </div>
     );
   }
@@ -47,14 +46,14 @@ export const SelectedProductsTable: React.FC<SelectedProductsTableProps> = ({
   });
 
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto border-y border-[color:var(--theme-border-primary)]">
       <table className="min-w-full">
         <thead>
-          <tr>
-            <th scope="col" className="py-2 px-3 text-left text-xs font-medium uppercase tracking-wider text-[color:var(--theme-text-secondary)]">Product</th>
-            <th scope="col" className="py-2 px-3 text-center text-xs font-medium uppercase tracking-wider text-[color:var(--theme-text-secondary)]">Quantity</th>
-            <th scope="col" className="py-2 px-3 text-right text-xs font-medium uppercase tracking-wider text-[color:var(--theme-text-secondary)]">Unit Price</th>
-            <th scope="col" className="py-2 px-3 text-right text-xs font-medium uppercase tracking-wider text-[color:var(--theme-text-secondary)]">Total Price</th>
+          <tr className="border-b border-[color:var(--theme-border-primary)]">
+            <th scope="col" className="py-2 px-3 text-left text-xs font-medium uppercase tracking-wider text-[color:var(--theme-text-secondary)]" style={{fontFamily:'var(--font-headline)'}}>Product</th>
+            <th scope="col" className="py-2 px-3 text-center text-xs font-medium uppercase tracking-wider text-[color:var(--theme-text-secondary)]" style={{fontFamily:'var(--font-headline)'}}>Quantity</th>
+            <th scope="col" className="py-2 px-3 text-right text-xs font-medium uppercase tracking-wider text-[color:var(--theme-text-secondary)]" style={{fontFamily:'var(--font-headline)'}}>Unit Price</th>
+            <th scope="col" className="py-2 px-3 text-right text-xs font-medium uppercase tracking-wider text-[color:var(--theme-text-secondary)]" style={{fontFamily:'var(--font-headline)'}}>Total Price</th>
             <th scope="col" className="py-2 px-3 text-center text-xs font-medium uppercase tracking-wider text-[color:var(--theme-text-secondary)]"></th>
           </tr>
         </thead>
@@ -88,9 +87,9 @@ export const SelectedProductsTable: React.FC<SelectedProductsTableProps> = ({
                 <td className="py-3 px-3 text-center">
                   <Button
                     onClick={() => onRemoveProduct(product.id)}
-                    variant="secondary"
+                    variant="link"
                     size="sm"
-                    className="border-none hover:bg-red-100 hover:text-red-600"
+                    className="hover:text-red-700"
                     aria-label={`Remove ${product.name} from quote`}
                   >
                     ✕
@@ -100,8 +99,8 @@ export const SelectedProductsTable: React.FC<SelectedProductsTableProps> = ({
             );
           })}
         </tbody>
-        <tfoot>
-          <tr className="border-t-2 border-[color:var(--theme-border-primary)]">
+        <tfoot className="border-t-2 border-[color:var(--theme-text-primary)]">
+          <tr>
             <td className="py-3 px-3 text-left text-sm font-semibold text-[color:var(--theme-text-primary)]">Total</td>
             <td className="py-3 px-3 text-center text-sm font-semibold text-[color:var(--theme-text-primary)]">{totalItemsQuantity}</td>
             <td className="py-3 px-3"></td>

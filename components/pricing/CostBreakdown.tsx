@@ -1,6 +1,4 @@
-
-
-import React from 'react';
+import * as React from 'react';
 import { CalculatedCosts, Currency } from '../../types';
 import { CURRENCY_OPTIONS } from '../../constants';
 

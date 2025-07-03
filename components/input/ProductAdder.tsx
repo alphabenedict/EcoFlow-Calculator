@@ -1,5 +1,4 @@
-
-import React, { useState, useEffect, useCallback } from 'react';
+import * as React from 'react';
 import { Product, ProductCategory } from '../../types';
 import { Select } from '../common/Select';
 import { Input } from '../common/Input';
@@ -11,12 +10,12 @@ interface ProductAdderProps {
 }
 
 export const ProductAdder: React.FC<ProductAdderProps> = ({ categorizedProducts, onProductAdd }) => {
-  const [selectedCategoryName, setSelectedCategoryName] = useState<string>('');
-  const [selectedProductId, setSelectedProductId] = useState<string>('');
-  const [quantity, setQuantity] = useState<number>(1);
-  const [availableProducts, setAvailableProducts] = useState<Product[]>([]);
+  const [selectedCategoryName, setSelectedCategoryName] = React.useState<string>('');
+  const [selectedProductId, setSelectedProductId] = React.useState<string>('');
+  const [quantity, setQuantity] = React.useState<number>(1);
+  const [availableProducts, setAvailableProducts] = React.useState<Product[]>([]);
 
-  useEffect(() => {
+  React.useEffect(() => {
     if (selectedCategoryName) {
       const category = categorizedProducts.find(cat => cat.name === selectedCategoryName);
       setAvailableProducts(category ? category.products : []);

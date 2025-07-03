@@ -1,4 +1,4 @@
-import React from 'react';
+import * as React from 'react';
 import { Product, Currency } from '../../types';
 import { Input } from '../common/Input';
 import { getPriceForQuantity } from '../../services/pricingService';

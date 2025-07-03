@@ -1,5 +1,4 @@
-
-import React from 'react';
+import * as React from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceLine, Label, ReferenceDot, TooltipProps } from 'recharts';
 import { CalculatedCosts, Currency } from '../../types';
 import { Card } from '../common/Card';
@@ -41,7 +40,7 @@ export const SubscriptionPaybackCurve: React.FC<SubscriptionPaybackCurveProps> =
   }
 
   const currencyDetail = CURRENCY_OPTIONS.find(c => c.value === currency);
-  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'ر.ق' : '$')) : '$';
+  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'р.ق' : '$')) : '$';
 
   const initialInvestment = costs.costOfGoodsSold || 0;
   const monthlyRevenue = costs.monthlySubscriptionPrice || 0; // Price to customer, includes tax

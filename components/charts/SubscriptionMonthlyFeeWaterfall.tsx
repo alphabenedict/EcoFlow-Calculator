@@ -1,5 +1,4 @@
-
-import React, { useCallback } from 'react';
+import * as React from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList, Cell, LabelProps } from 'recharts';
 import { CalculatedCosts, Currency } from '../../types';
 import { Card } from '../common/Card';
@@ -100,7 +99,7 @@ export const SubscriptionMonthlyFeeWaterfall: React.FC<SubscriptionMonthlyFeeWat
   }
 
   const currencyDetail = CURRENCY_OPTIONS.find(c => c.value === currency);
-  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'ر.ق' : '$')) : '$';
+  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'р.ق' : '$')) : '$';
 
   const finalMonthlyPrice = costs.finalSellingPrice; // This is monthly price excl. tax
 
@@ -190,7 +189,7 @@ export const SubscriptionMonthlyFeeWaterfall: React.FC<SubscriptionMonthlyFeeWat
     return null;
   };
   
-  const WaterfallLabelWithProps = useCallback((labelProps: LabelProps) => {
+  const WaterfallLabelWithProps = React.useCallback((labelProps: LabelProps) => {
     const extendedLabelProps = labelProps as CustomLabelProps;
     return <WaterfallCustomBarLabel {...extendedLabelProps} currencySymbol={currencySymbol} finalMonthlyPrice={finalMonthlyPrice} />;
   }, [currencySymbol, finalMonthlyPrice]);

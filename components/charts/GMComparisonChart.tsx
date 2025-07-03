@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import * as React from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList, Cell, LabelProps } from 'recharts';
 
 interface GMComparisonChartProps {
@@ -21,7 +21,7 @@ const SimpleGMLabel = (props: LabelProps) => {
   const textY = Number(y || 0) + (Number(height || 0) / 2);
 
   return (
-    <text x={textX} y={textY} fill={'var(--theme-text-primary)'} fontSize={11} fontFamily={'var(--font-primary)'} dominantBaseline="middle" textAnchor="start">
+    <text x={textX} y={textY} fill={'var(--theme-text-primary)'} fontSize={11} fontFamily={'var(--font-body)'} dominantBaseline="middle" textAnchor="start">
       {formatPercent(numericValue)}
     </text>
   );
@@ -31,9 +31,9 @@ export const GMComparisonChart: React.FC<GMComparisonChartProps> = ({ actualGM, 
   if (actualGM === undefined || targetGM === undefined) {
     return (
       <div>
-        <h4 className="text-lg font-semibold mb-2">GM Comparison</h4>
-        <div className="flex items-center justify-center h-[120px] bg-[color:var(--theme-bg-card-secondary)] rounded-lg">
-            <p className="text-[color:var(--theme-text-tertiary)]">Data unavailable.</p>
+        <h4 className="text-lg font-bold mb-2" style={{ fontFamily: 'var(--font-headline)'}}>GM Comparison</h4>
+        <div className="flex items-center justify-center h-[120px] border border-dashed border-[color:var(--theme-border-primary)]">
+            <p className="text-[color:var(--theme-text-tertiary)] italic">Data unavailable.</p>
         </div>
       </div>
     );
@@ -44,11 +44,11 @@ export const GMComparisonChart: React.FC<GMComparisonChartProps> = ({ actualGM, 
     { name: 'Actual GM', value: actualGM, fill: 'var(--theme-waterfall-base)' },
   ];
 
-  const FONT_SETTINGS_AXIS = { fontFamily: 'var(--font-primary)', fontSize: 10, fill: 'var(--theme-text-tertiary)'};
+  const FONT_SETTINGS_AXIS = { fontFamily: 'var(--font-body)', fontSize: 10, fill: 'var(--theme-text-tertiary)'};
 
   return (
     <div>
-        <h4 className="text-lg font-semibold mb-2">GM Comparison</h4>
+        <h4 className="text-lg font-bold mb-2" style={{fontFamily: 'var(--font-headline)'}}>GM Comparison</h4>
         <div className="h-[120px]">
             <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={gmData} layout="vertical" margin={{ top: 5, right: 35, left: 5, bottom: 5 }} barSize={25}>
@@ -62,14 +62,13 @@ export const GMComparisonChart: React.FC<GMComparisonChartProps> = ({ actualGM, 
                         backgroundColor: 'var(--theme-bg-card)',
                         border: '1px solid var(--theme-border-primary)',
                         color: 'var(--theme-text-primary)',
-                        borderRadius: '8px',
+                        borderRadius: '0px',
                         padding: '5px 10px',
-                        boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
-                        ...FONT_SETTINGS_AXIS,
+                        fontFamily: 'var(--font-body)',
                         fontSize: 11,
                     }}
                 />
-                <Bar dataKey="value" radius={[0, 3, 3, 0]}>
+                <Bar dataKey="value">
                     <LabelList dataKey="value" content={SimpleGMLabel} />
                     {gmData.map((entry, index) => (
                     <Cell key={`cell-gm-${index}`} fill={entry.fill} />

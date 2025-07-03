@@ -1,7 +1,7 @@
-import React from 'react';
+import * as React from 'react';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'danger' | 'info';
+  variant?: 'primary' | 'secondary' | 'danger' | 'link';
   size?: 'sm' | 'md' | 'lg';
   isLoading?: boolean;
 }
@@ -14,44 +14,43 @@ export const Button: React.FC<ButtonProps> = ({
   className,
   ...props
 }) => {
-  const baseStyles = "font-medium rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 transition-all ease-in-out duration-200 flex items-center justify-center border";
+  const baseStyles = "font-medium focus:outline-none transition-all ease-in-out duration-200 flex items-center justify-center font-headline tracking-wider uppercase";
 
   const variantStyles = {
     primary: `
-      bg-[color:var(--theme-primary-blue)] text-[color:var(--theme-text-on-primary)] border-transparent
-      hover:bg-[color:var(--theme-secondary-blue)]
-      focus:ring-[color:var(--theme-primary-blue)] focus:ring-offset-[color:var(--theme-bg-card)]
+      bg-[color:var(--theme-text-headline)] text-[color:var(--theme-text-on-primary)] border-2 border-transparent
+      hover:bg-[color:var(--theme-text-secondary)]
+      focus:underline focus:underline-offset-2
     `,
     secondary: `
-      bg-[color:var(--theme-bg-card-secondary)] text-[color:var(--theme-text-secondary)] border-[color:var(--theme-border-primary)]
-      hover:bg-[color:var(--theme-border-primary)] hover:text-[color:var(--theme-text-primary)]
-      focus:ring-[color:var(--theme-secondary-blue)] focus:ring-offset-[color:var(--theme-bg-card)]
+      bg-transparent text-[color:var(--theme-text-primary)] border-2 border-[color:var(--theme-text-primary)]
+      hover:bg-[color:var(--theme-text-primary)] hover:text-[color:var(--theme-text-on-primary)]
+      focus:underline focus:underline-offset-2
     `,
     danger: `
-      bg-[color:var(--theme-danger)] text-[color:var(--theme-text-on-primary)] border-transparent
-      hover:opacity-90
-      focus:ring-[color:var(--theme-danger)] focus:ring-offset-[color:var(--theme-bg-card)]
+      bg-transparent text-[color:var(--theme-danger)] border-2 border-[color:var(--theme-danger)]
+      hover:bg-[color:var(--theme-danger)] hover:text-[color:var(--theme-text-on-primary)]
+      focus:underline focus:underline-offset-2
     `,
-    info: `
-      bg-[color:var(--theme-info)] text-[color:var(--theme-text-on-primary)] border-transparent
-      hover:opacity-90
-      focus:ring-[color:var(--theme-info)] focus:ring-offset-[color:var(--theme-bg-card)]
+    link: `
+      bg-transparent text-[color:var(--theme-text-secondary)] border-none
+      hover:text-[color:var(--theme-text-headline)] hover:underline
+      focus:underline focus:underline-offset-2
     `,
   };
 
   const sizeStyles = {
-    sm: 'px-3 py-1.5 text-xs',
-    md: 'px-4 py-2 text-sm',
-    lg: 'px-5 py-2.5 text-base',
+    sm: 'px-3 py-1 text-xs',
+    md: 'px-4 py-1.5 text-sm',
+    lg: 'px-6 py-2 text-base',
   };
 
-  const disabledStyles = "opacity-60 cursor-not-allowed";
+  const disabledStyles = "opacity-50 cursor-not-allowed";
 
   return (
     <button
       type="button"
       className={`${baseStyles} ${variantStyles[variant]} ${sizeStyles[size]} ${isLoading || props.disabled ? disabledStyles : ''} ${className || ''}`}
-      style={{ fontFamily: 'var(--font-primary)' }}
       disabled={isLoading || props.disabled}
       {...props}
     >

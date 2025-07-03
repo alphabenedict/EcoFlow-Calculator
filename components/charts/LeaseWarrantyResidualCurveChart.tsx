@@ -1,5 +1,5 @@
 
-import React from 'react';
+import * as React from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Label, ReferenceArea, TooltipProps } from 'recharts';
 import { Currency } from '../../types';
 import { CURRENCY_OPTIONS } from '../../constants';
@@ -50,7 +50,7 @@ export const LeaseWarrantyResidualCurveChart: React.FC<LeaseWarrantyResidualCurv
   }
 
   const currencyDetail = CURRENCY_OPTIONS.find(c => c.value === currency);
-  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'р.ق' : '$')) : '$';
+  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'ر.ق' : '$')) : '$';
   
   const standardHardwareWarrantyMonths = 12;
   const effectiveCoverageCapMonths = optOutAirGuardCost ? standardHardwareWarrantyMonths : leasingPeriodMonths;

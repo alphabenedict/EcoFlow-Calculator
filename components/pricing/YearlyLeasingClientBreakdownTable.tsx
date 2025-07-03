@@ -1,5 +1,4 @@
-
-import React from 'react';
+import * as React from 'react';
 import { YearlyLeasingClientPaymentItem, Currency, CalculatedCosts, LeasingPricingParams, NafasBankLoanAmortizationItem } from '../../types';
 import { Card } from '../common/Card';
 import { CURRENCY_OPTIONS } from '../../constants';
@@ -25,7 +24,7 @@ export const YearlyLeasingClientBreakdownTable: React.FC<YearlyLeasingClientBrea
   }
 
   const currencyDetail = CURRENCY_OPTIONS.find(c => c.value === currency);
-  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'ر.ق' : '$')) : '$';
+  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'р.ق' : '$')) : '$';
 
   const formatCurrencyValue = (value: number | undefined, digits = 2) => {
     if (value === undefined || isNaN(value)) return 'N/A';

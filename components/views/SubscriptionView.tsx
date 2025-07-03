@@ -1,5 +1,4 @@
-
-import React from 'react';
+import * as React from 'react';
 import { CalculatedCosts, Currency, Product, ProductQuantity } from '../../types'; 
 import { CostBreakdown } from '../pricing/CostBreakdown';
 import { BreakdownPieChart } from '../charts/BreakdownPieChart';

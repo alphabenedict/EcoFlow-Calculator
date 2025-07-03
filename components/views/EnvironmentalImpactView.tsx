@@ -1,7 +1,4 @@
-
-
-
-import React, { useCallback } from 'react';
+import * as React from 'react';
 import { EnvironmentalImpactParams, EnvironmentalImpactResults, ExistingFilterType, Currency, CalculatedCosts, ShipToDestination, AHUDetail } from '../../types';
 import { Input } from '../common/Input';
 import { Select } from '../common/Select';
@@ -71,7 +68,7 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = (
     onParamsChange(paramName, parseFloat(event.target.value) || 0 as any);
   };
 
-  const handleAddAhuDetail = useCallback(() => {
+  const handleAddAhuDetail = React.useCallback(() => {
     const newAhuId = `ahu_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
     const newAhu: AHUDetail = {
       ...DEFAULT_AHU_DETAIL,
@@ -81,11 +78,11 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = (
     onParamsChange('ahuDetails', [...params.ahuDetails, newAhu]);
   }, [params.ahuDetails, onParamsChange]);
 
-  const handleRemoveAhuDetail = useCallback((id: string) => {
+  const handleRemoveAhuDetail = React.useCallback((id: string) => {
     onParamsChange('ahuDetails', params.ahuDetails.filter(detail => detail.id !== id));
   }, [params.ahuDetails, onParamsChange]);
 
-  const handleAhuDetailChange = useCallback((id: string, field: keyof AHUDetail, value: string | number | ExistingFilterType) => {
+  const handleAhuDetailChange = React.useCallback((id: string, field: keyof AHUDetail, value: string | number | ExistingFilterType) => {
     const newAhuDetails = params.ahuDetails.map(detail => {
       if (detail.id === id) {
         const updatedDetail = { ...detail, [field]: value };
