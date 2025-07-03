@@ -28,6 +28,7 @@ import {
   EnvironmentalImpactResults,
   GenerateContentResponseData,
   BuildingType,
+  ProjectState,
 } from './types';
 import {
   ALL_PRODUCTS,
@@ -167,6 +168,218 @@ const App: React.FC = () => {
   const [envImpactResults, setEnvImpactResults] = React.useState<EnvironmentalImpactResults | null>(null);
   const [autoSyncEnvFactors, setAutoSyncEnvFactors] = React.useState<boolean>(true);
   const [isLoadingReport, setIsLoadingReport] = React.useState<boolean>(false);
+
+  // Recent Projects state
+  const [recentProjects, setRecentProjects] = React.useState<ProjectState[]>([]);
+  const [isRecentProjectsOpen, setIsRecentProjectsOpen] = React.useState(false);
+  const recentProjectsRef = React.useRef<HTMLDivElement>(null);
+  
+  // Save status state
+  const [saveStatus, setSaveStatus] = React.useState<'idle' | 'saving' | 'saved'>('idle');
+  const saveDebounceTimer = React.useRef<number>();
+  const statusResetTimer = React.useRef<number>();
+
+  React.useEffect(() => {
+    try {
+      const savedProjectsRaw = localStorage.getItem('nafas_recent_projects');
+      if (savedProjectsRaw) {
+        const savedProjects = JSON.parse(savedProjectsRaw) as ProjectState[];
+        setRecentProjects(savedProjects);
+      }
+    } catch (error) {
+      console.error("Failed to load recent projects from localStorage", error);
+      localStorage.removeItem('nafas_recent_projects');
+    }
+  }, []);
+
+  React.useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+        if (recentProjectsRef.current && !recentProjectsRef.current.contains(event.target as Node)) {
+            setIsRecentProjectsOpen(false);
+        }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+        document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [recentProjectsRef]);
+
+  const gatherCurrentState = React.useCallback((): ProjectState => ({
+    id: projectName,
+    lastUpdated: new Date().toISOString(),
+    projectName,
+    productQuantities,
+    currency,
+    shipToDestination,
+    incoterm,
+    useCustomShippingCost,
+    customShippingCost,
+    directPurchaseTargetGM,
+    directPurchaseMaterialDiscountPercentage,
+    directPurchaseSellingPriceDiscount,
+    directPurchaseTaxPercentage,
+    directPurchaseReferralFeePercentage,
+    directPurchaseIncludeShippingInCOGS,
+    directPurchaseIncludeInstallationInCOGS,
+    directPurchaseIncludeFirstYearAirGuardInCOGS,
+    directPurchaseIncludeUninstallationInCOGS,
+    subscriptionTargetGM,
+    subscriptionSellingPriceDiscount,
+    subscriptionPeriodMonths,
+    subscriptionTaxPercentage,
+    subscriptionReferralFeePercentage,
+    subscriptionMaterialDiscountPercentage,
+    subscriptionPricingDriver,
+    subscriptionTargetPaybackMonths,
+    leasingTargetGM,
+    leasingSellingPriceDiscount,
+    leasingPeriodMonths,
+    leasingResidualValuePercentage,
+    leasingInterestRateAnnual,
+    leasingTaxPercentage,
+    leasingReferralFeePercentage,
+    leasingMaterialDiscountPercentage,
+    leasingDownPaymentPercentage,
+    bundleAirGuardInLease,
+    useNafasBankFinancing,
+    nafasBankInterestRateAnnual,
+    includeShippingInNafasBankLoan,
+    leasingBuildingType,
+    useCustomInstallationCost,
+    customInstallationCost,
+    useCustomAirGuardCost,
+    customAirGuardCostAnnual,
+    useCustomUninstallationCost,
+    customUninstallationCost,
+    optOutInstallationCost,
+    optOutUninstallationCost,
+    optOutAirGuardCost,
+    envImpactParams,
+    autoSyncEnvFactors,
+    openSections
+  }), [
+      projectName, productQuantities, currency, shipToDestination, incoterm, useCustomShippingCost, customShippingCost,
+      directPurchaseTargetGM, directPurchaseMaterialDiscountPercentage, directPurchaseSellingPriceDiscount, directPurchaseTaxPercentage, directPurchaseReferralFeePercentage,
+      directPurchaseIncludeShippingInCOGS, directPurchaseIncludeInstallationInCOGS, directPurchaseIncludeFirstYearAirGuardInCOGS, directPurchaseIncludeUninstallationInCOGS,
+      subscriptionTargetGM, subscriptionSellingPriceDiscount, subscriptionPeriodMonths, subscriptionTaxPercentage, subscriptionReferralFeePercentage,
+      subscriptionMaterialDiscountPercentage, subscriptionPricingDriver, subscriptionTargetPaybackMonths,
+      leasingTargetGM, leasingSellingPriceDiscount, leasingPeriodMonths, leasingResidualValuePercentage, leasingInterestRateAnnual,
+      leasingTaxPercentage, leasingReferralFeePercentage, leasingMaterialDiscountPercentage, leasingDownPaymentPercentage,
+      bundleAirGuardInLease, useNafasBankFinancing, nafasBankInterestRateAnnual, includeShippingInNafasBankLoan, leasingBuildingType,
+      useCustomInstallationCost, customInstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, useCustomUninstallationCost,
+      customUninstallationCost, optOutInstallationCost, optOutUninstallationCost, optOutAirGuardCost, envImpactParams, autoSyncEnvFactors, openSections
+  ]);
+
+  const loadProject = (project: ProjectState) => {
+    setProjectName(project.projectName || "");
+    setProductQuantities(project.productQuantities || []);
+    setCurrency(project.currency || DEFAULT_COMMON_PARAMS_BASE.currency);
+    setShipToDestination(project.shipToDestination || DEFAULT_COMMON_PARAMS_BASE.shipToDestination);
+    setIncoterm(project.incoterm || DEFAULT_COMMON_PARAMS_BASE.incoterm);
+    setUseCustomShippingCost(project.useCustomShippingCost ?? DEFAULT_USE_CUSTOM_SHIPPING_COST);
+    setCustomShippingCost(project.customShippingCost ?? DEFAULT_CUSTOM_SHIPPING_COST);
+    
+    setDirectPurchaseTargetGM(project.directPurchaseTargetGM ?? DEFAULT_DIRECT_PURCHASE_TARGET_GM);
+    setDirectPurchaseMaterialDiscountPercentage(project.directPurchaseMaterialDiscountPercentage ?? DEFAULT_DIRECT_PURCHASE_MATERIAL_DISCOUNT_PERCENTAGE);
+    setDirectPurchaseSellingPriceDiscount(project.directPurchaseSellingPriceDiscount ?? DEFAULT_DIRECT_PURCHASE_PARAMS.sellingPriceDiscountPercentage);
+    setDirectPurchaseTaxPercentage(project.directPurchaseTaxPercentage ?? DEFAULT_DIRECT_PURCHASE_PARAMS.taxPercentage);
+    setDirectPurchaseReferralFeePercentage(project.directPurchaseReferralFeePercentage ?? DEFAULT_DIRECT_PURCHASE_PARAMS.referralFeePercentage);
+    setDirectPurchaseIncludeShippingInCOGS(project.directPurchaseIncludeShippingInCOGS ?? DEFAULT_DIRECT_PURCHASE_PARAMS.includeShippingInCOGS);
+    setDirectPurchaseIncludeInstallationInCOGS(project.directPurchaseIncludeInstallationInCOGS ?? DEFAULT_DIRECT_PURCHASE_PARAMS.includeInstallationInCOGS);
+    setDirectPurchaseIncludeFirstYearAirGuardInCOGS(project.directPurchaseIncludeFirstYearAirGuardInCOGS ?? DEFAULT_DIRECT_PURCHASE_PARAMS.includeFirstYearAirGuardInCOGS);
+    setDirectPurchaseIncludeUninstallationInCOGS(project.directPurchaseIncludeUninstallationInCOGS ?? DEFAULT_DIRECT_PURCHASE_PARAMS.includeUninstallationInCOGS);
+
+    const subPeriod = project.subscriptionPeriodMonths ?? DEFAULT_SUBSCRIPTION_PARAMS.subscriptionPeriodMonths;
+    setSubscriptionTargetGM(project.subscriptionTargetGM ?? DEFAULT_SUBSCRIPTION_PARAMS.targetGM);
+    setSubscriptionSellingPriceDiscount(project.subscriptionSellingPriceDiscount ?? DEFAULT_SUBSCRIPTION_PARAMS.sellingPriceDiscountPercentage);
+    setSubscriptionPeriodMonths(subPeriod);
+    setSubscriptionTaxPercentage(project.subscriptionTaxPercentage ?? DEFAULT_SUBSCRIPTION_PARAMS.taxPercentage);
+    setSubscriptionReferralFeePercentage(project.subscriptionReferralFeePercentage ?? DEFAULT_SUBSCRIPTION_PARAMS.referralFeePercentage);
+    setSubscriptionMaterialDiscountPercentage(project.subscriptionMaterialDiscountPercentage ?? DEFAULT_SUBSCRIPTION_PARAMS.discountPercentage);
+    setSubscriptionPricingDriver(project.subscriptionPricingDriver || 'payback');
+    setSubscriptionTargetPaybackMonths(project.subscriptionTargetPaybackMonths ?? SUBSCRIPTION_PAYBACK_TARGETS[subPeriod]);
+
+    setLeasingTargetGM(project.leasingTargetGM ?? DEFAULT_LEASING_TARGET_GM);
+    setLeasingSellingPriceDiscount(project.leasingSellingPriceDiscount ?? DEFAULT_LEASING_PARAMS.sellingPriceDiscountPercentage);
+    setLeasingPeriodMonths(project.leasingPeriodMonths ?? DEFAULT_LEASING_PARAMS.leasingPeriodMonths);
+    setLeasingResidualValuePercentage(project.leasingResidualValuePercentage ?? DEFAULT_LEASING_PARAMS.residualValuePercentage);
+    setLeasingInterestRateAnnual(project.leasingInterestRateAnnual ?? DEFAULT_LEASING_PARAMS.interestRateAnnual);
+    setLeasingTaxPercentage(project.leasingTaxPercentage ?? DEFAULT_LEASING_PARAMS.taxPercentage);
+    setLeasingReferralFeePercentage(project.leasingReferralFeePercentage ?? DEFAULT_LEASING_PARAMS.referralFeePercentage);
+    setLeasingMaterialDiscountPercentage(project.leasingMaterialDiscountPercentage ?? DEFAULT_LEASING_PARAMS.discountPercentage);
+    setLeasingDownPaymentPercentage(project.leasingDownPaymentPercentage ?? DEFAULT_LEASING_PARAMS.downPaymentPercentage);
+    setBundleAirGuardInLease(project.bundleAirGuardInLease ?? DEFAULT_LEASING_PARAMS.bundleAirGuardInLease);
+    setUseNafasBankFinancing(project.useNafasBankFinancing ?? DEFAULT_LEASING_PARAMS.useNafasBankFinancing);
+    setNafasBankInterestRateAnnual(project.nafasBankInterestRateAnnual ?? DEFAULT_LEASING_PARAMS.nafasBankInterestRateAnnual);
+    setIncludeShippingInNafasBankLoan(project.includeShippingInNafasBankLoan ?? DEFAULT_LEASING_PARAMS.includeShippingInNafasBankLoan);
+    setLeasingBuildingType(project.leasingBuildingType || DEFAULT_LEASING_PARAMS.buildingType);
+
+    setUseCustomInstallationCost(project.useCustomInstallationCost ?? DEFAULT_USE_CUSTOM_INSTALLATION_COST);
+    setCustomInstallationCost(project.customInstallationCost ?? DEFAULT_CUSTOM_INSTALLATION_COST);
+    setUseCustomAirGuardCost(project.useCustomAirGuardCost ?? DEFAULT_USE_CUSTOM_AIRGUARD_COST);
+    setCustomAirGuardCostAnnual(project.customAirGuardCostAnnual ?? DEFAULT_CUSTOM_AIRGUARD_COST_ANNUAL);
+    setUseCustomUninstallationCost(project.useCustomUninstallationCost ?? DEFAULT_USE_CUSTOM_UNINSTALLATION_COST);
+    setCustomUninstallationCost(project.customUninstallationCost ?? DEFAULT_CUSTOM_UNINSTALLATION_COST);
+    setOptOutInstallationCost(project.optOutInstallationCost ?? DEFAULT_COMMON_PARAMS_BASE.optOutInstallationCost);
+    setOptOutUninstallationCost(project.optOutUninstallationCost ?? DEFAULT_COMMON_PARAMS_BASE.optOutUninstallationCost);
+    setOptOutAirGuardCost(project.optOutAirGuardCost ?? DEFAULT_COMMON_PARAMS_BASE.optOutAirGuardCost);
+    setEnvImpactParams(project.envImpactParams || DEFAULT_ENVIRONMENTAL_IMPACT_PARAMS);
+    setAutoSyncEnvFactors(project.autoSyncEnvFactors ?? true);
+    setOpenSections(project.openSections || { products: true, financials: true, models: false });
+    setIsRecentProjectsOpen(false);
+  };
+  
+  const clearRecentProjects = () => {
+      setRecentProjects([]);
+      localStorage.removeItem('nafas_recent_projects');
+      setIsRecentProjectsOpen(false);
+  };
+
+  React.useEffect(() => {
+    // Cleanup timers on unmount
+    return () => {
+      if (saveDebounceTimer.current) clearTimeout(saveDebounceTimer.current);
+      if (statusResetTimer.current) clearTimeout(statusResetTimer.current);
+    };
+  }, []);
+
+  React.useEffect(() => {
+    if (!projectName.trim()) {
+        setSaveStatus('idle');
+        return;
+    }
+
+    if (statusResetTimer.current) clearTimeout(statusResetTimer.current);
+    setSaveStatus('saving');
+
+    if (saveDebounceTimer.current) clearTimeout(saveDebounceTimer.current);
+
+    saveDebounceTimer.current = window.setTimeout(() => {
+        const currentState = gatherCurrentState();
+
+        setRecentProjects(prevProjects => {
+            const otherProjects = prevProjects.filter(p => p.id !== currentState.id);
+            const updatedList = [currentState, ...otherProjects];
+            const sortedList = updatedList.sort((a, b) => new Date(b.lastUpdated).getTime() - new Date(a.lastUpdated).getTime());
+            const trimmedList = sortedList.slice(0, 5);
+            
+            try {
+                localStorage.setItem('nafas_recent_projects', JSON.stringify(trimmedList));
+            } catch (error) {
+                console.error("Could not save project to localStorage", error);
+            }
+            
+            return trimmedList;
+        });
+        
+        setSaveStatus('saved');
+        
+        statusResetTimer.current = window.setTimeout(() => setSaveStatus('idle'), 2500);
+
+    }, 1500);
+
+  }, [projectName, gatherCurrentState]);
+
 
   const handleNumericChange = (setter: (value: number) => void, event: React.ChangeEvent<HTMLInputElement>) => {
     setter(parseFloat(event.target.value) || 0);
@@ -390,9 +603,56 @@ const App: React.FC = () => {
                   className="text-sm bg-transparent focus:outline-none w-full text-[color:var(--theme-text-secondary)] mt-1"
               />
             </div>
-            <Button onClick={handleGenerateReport} isLoading={isLoadingReport} variant="primary" size="md" className="flex-shrink-0">
-              {isLoadingReport ? 'Generating...' : 'Generate Report'}
-            </Button>
+            <div className="flex items-center gap-2">
+                <div className="w-28 text-right text-xs">
+                  {saveStatus === 'saving' && <span className="text-slate-500 italic">Saving...</span>}
+                  {saveStatus === 'saved' && <span className="text-[color:var(--theme-success)] font-medium">Project saved ✓</span>}
+                </div>
+                <div className="relative" ref={recentProjectsRef}>
+                    <Button onClick={() => setIsRecentProjectsOpen(prev => !prev)} variant="secondary" size="md">
+                        Recent Projects
+                    </Button>
+                    {isRecentProjectsOpen && (
+                        <div className="absolute right-0 mt-2 w-72 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-10 overflow-hidden">
+                           <div role="menu" aria-orientation="vertical" aria-labelledby="options-menu">
+                                <div className="max-h-80 overflow-y-auto">
+                                    {recentProjects.length > 0 ? (
+                                        recentProjects.map(p => (
+                                            <a
+                                                key={p.id}
+                                                href="#"
+                                                onClick={(e) => { e.preventDefault(); loadProject(p); }}
+                                                className="block px-4 py-3 text-sm text-[color:var(--theme-text-primary)] hover:bg-[color:var(--theme-bg-card-secondary)]"
+                                                role="menuitem"
+                                            >
+                                                <p className="font-medium truncate">{p.projectName}</p>
+                                                <p className="text-xs text-[color:var(--theme-text-tertiary)]">
+                                                    Saved: {new Date(p.lastUpdated).toLocaleString()}
+                                                </p>
+                                            </a>
+                                        ))
+                                    ) : (
+                                        <p className="px-4 py-3 text-sm text-[color:var(--theme-text-secondary)]">No recent projects.</p>
+                                    )}
+                                </div>
+                                <div className="border-t border-[color:var(--theme-border-secondary)] px-4 py-2 bg-slate-50">
+                                    <p className="text-xs text-slate-600 mb-2">
+                                       The 5 most recently edited projects are saved automatically.
+                                    </p>
+                                    {recentProjects.length > 0 && (
+                                        <Button onClick={clearRecentProjects} variant="danger" size="sm" className="w-full">
+                                            Clear All Recent Projects
+                                        </Button>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+                <Button onClick={handleGenerateReport} isLoading={isLoadingReport} variant="primary" size="md" className="flex-shrink-0">
+                  {isLoadingReport ? 'Generating...' : 'Generate Report'}
+                </Button>
+            </div>
         </header>
 
         <div className="space-y-4">

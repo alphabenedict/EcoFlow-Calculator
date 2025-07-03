@@ -1,5 +1,4 @@
 
-
 export interface PricingTier {
   minQty: number;
   maxQty: number;
@@ -424,4 +423,70 @@ export interface SDGEquivalencies {
   kmDrivenAvoided: number;
   shortHaulFlightsAvoided: number;
   kgBeefProductionAvoided: number;
+}
+
+export interface ProjectState {
+  id: string;
+  lastUpdated: string;
+
+  projectName: string;
+  productQuantities: ProductQuantity[];
+  currency: Currency;
+  shipToDestination: ShipToDestination;
+  incoterm: Incoterm;
+  useCustomShippingCost: boolean;
+  customShippingCost: number;
+
+  directPurchaseTargetGM: number;
+  directPurchaseMaterialDiscountPercentage: number;
+  directPurchaseSellingPriceDiscount: number;
+  directPurchaseTaxPercentage: number;
+  directPurchaseReferralFeePercentage: number;
+  directPurchaseIncludeShippingInCOGS: boolean;
+  directPurchaseIncludeInstallationInCOGS: boolean;
+  directPurchaseIncludeFirstYearAirGuardInCOGS: boolean;
+  directPurchaseIncludeUninstallationInCOGS: boolean;
+
+  subscriptionTargetGM: number;
+  subscriptionSellingPriceDiscount: number;
+  subscriptionPeriodMonths: number;
+  subscriptionTaxPercentage: number;
+  subscriptionReferralFeePercentage: number;
+  subscriptionMaterialDiscountPercentage: number;
+  subscriptionPricingDriver: 'gm' | 'payback';
+  subscriptionTargetPaybackMonths: number;
+
+  leasingTargetGM: number;
+  leasingSellingPriceDiscount: number;
+  leasingPeriodMonths: number;
+  leasingResidualValuePercentage: number;
+  leasingInterestRateAnnual: number;
+  leasingTaxPercentage: number;
+  leasingReferralFeePercentage: number;
+  leasingMaterialDiscountPercentage: number;
+  leasingDownPaymentPercentage: number;
+  bundleAirGuardInLease: boolean;
+  useNafasBankFinancing: boolean;
+  nafasBankInterestRateAnnual: number;
+  includeShippingInNafasBankLoan: boolean;
+  leasingBuildingType: BuildingType;
+
+  useCustomInstallationCost: boolean;
+  customInstallationCost: number;
+  useCustomAirGuardCost: boolean;
+  customAirGuardCostAnnual: number;
+  useCustomUninstallationCost: boolean;
+  customUninstallationCost: number;
+  optOutInstallationCost: boolean;
+  optOutUninstallationCost: boolean;
+  optOutAirGuardCost: boolean;
+
+  envImpactParams: EnvironmentalImpactParams;
+  autoSyncEnvFactors: boolean;
+  
+  openSections: {
+    products: boolean;
+    financials: boolean;
+    models: boolean;
+  };
 }
