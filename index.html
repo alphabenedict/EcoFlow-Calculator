@@ -3,55 +3,42 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#FDFBF5">
-  <title>The Nafas Times: Pricing & Strategy Daily</title>
+  <meta name="theme-color" content="#FFFFFF">
+  <title>Nafas Pricing & Strategy Hub</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      /* Newspaper-inspired Palette */
-      --theme-bg-main: #FDFBF5; /* Newsprint paper */
-      --theme-bg-card: #FFFFFF; /* Slightly whiter for contrast */
-      --theme-bg-card-secondary: #F7F7F5; /* Subtle backgrounds */
-      --theme-bg-input: transparent; /* Inputs have no background */
+      /* Google-inspired Palette */
+      --theme-bg-main: #F8F9FA;
+      --theme-bg-card: #FFFFFF;
+      --theme-bg-card-secondary: #F1F3F4;
+      --theme-bg-input: #FFFFFF;
 
-      --theme-primary-accent: #B22222; /* Firebrick red for a classic accent */
-      --theme-secondary-accent: #004E98; /* A deep, classic blue */
+      --theme-primary-accent: #1A73E8;
+      --theme-secondary-accent: #5F6368;
       
-      --theme-text-primary: #1C1C1C; /* Near-black for body */
-      --theme-text-headline: #0A0A0A; /* Pure black for headlines */
-      --theme-text-secondary: #555555;
-      --theme-text-tertiary: #888888;
+      --theme-text-primary: #202124;
+      --theme-text-headline: #202124;
+      --theme-text-secondary: #5F6368;
+      --theme-text-tertiary: #80868B;
       --theme-text-on-primary: #FFFFFF;
 
-      --theme-border-primary: #D3D3D3; /* Light gray */
-      --theme-border-secondary: #EAEAEA; /* Even lighter borders */
-      --theme-border-input: #AAAAAA;
-      --theme-border-input-focus: #1C1C1C;
+      --theme-border-primary: #DADCE0;
+      --theme-border-secondary: #E8EAED;
+      --theme-border-input: #DADCE0;
+      --theme-border-input-focus: #1A73E8;
 
-      --theme-success: #006400; /* Dark Green */
-      --theme-danger: #8B0000; /* Dark Red */
-      --theme-warning: #808000; /* Olive */
-      --theme-info: #004E98; /* Deep Blue */
-
-      /* Chart & Waterfall Colors (Monochromatic + Accent) */
-      --theme-waterfall-base: #464646; 
-      --theme-waterfall-increase: #707070;
-      --theme-waterfall-decrease: #989898;
-      --theme-waterfall-total: #006400; /* Dark Green for profit */
-      --theme-waterfall-loss: #8B0000; /* Dark Red for loss */
-      --theme-waterfall-target: #A9A9A9;
-
-      --theme-waterfall-cost-cogs: 'url(#pattern-stripe-dark)';
-      --theme-waterfall-cost-ag: 'url(#pattern-stripe-medium)';
-      --theme-waterfall-cost-referral: 'url(#pattern-stripe-light)';
-      --theme-waterfall-cost-uninstall: 'url(#pattern-dot-dark)';
-      --theme-waterfall-cost-bankint: 'url(#pattern-dot-light)';
+      --theme-success: #1E8E3E;
+      --theme-danger: #D93025;
+      --theme-warning: #F9AB00;
+      --theme-info: #1A73E8;
       
-      --font-headline: 'Playfair Display', serif;
-      --font-body: 'Lora', serif;
+      --font-sans: 'Roboto', sans-serif;
+      --font-headline: 'Roboto', sans-serif;
+      --font-body: 'Roboto', sans-serif;
     }
 
     body {
@@ -76,30 +63,37 @@
       width: 100%;
       max-width: 1100px;
       margin: 0 auto;
-      padding: 1.5rem 2rem 6rem 2rem;
+      padding: 1.5rem 1rem 6rem 1rem;
+    }
+
+    @media (min-width: 640px) {
+      .page-container {
+        padding-left: 2rem;
+        padding-right: 2rem;
+      }
     }
     
     h1, h2, h3, h4, h5, h6 {
       font-family: var(--font-headline);
       color: var(--theme-text-headline);
-      font-weight: 700;
+      font-weight: 500;
     }
 
     ::selection {
-      background: #EBD494; /* A yellowish highlight color */
+      background: #D2E3FC;
     }
 
     /* Minimalist scrollbar */
     ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+      width: 8px;
+      height: 8px;
     }
     ::-webkit-scrollbar-track {
-      background: transparent;
+      background: var(--theme-bg-card-secondary);
     }
     ::-webkit-scrollbar-thumb {
       background: #c5c5c5;
-      border-radius: 3px;
+      border-radius: 4px;
     }
     ::-webkit-scrollbar-thumb:hover {
       background: #a3a3a3;
@@ -107,8 +101,7 @@
 
     ::placeholder {
       color: var(--theme-text-tertiary) !important;
-      opacity: 0.8 !important;
-      font-style: italic;
+      opacity: 1 !important;
     }
     
     .collapsible-content-wrapper {
@@ -117,61 +110,26 @@
       max-height: 0;
     }
     .collapsible-content-wrapper.expanded {
-      max-height: 4000px;
+      max-height: 4000px; /* Large value to allow for dynamic content */
     }
 
-    .newspaper-column {
-      column-count: 2;
-      column-gap: 2.5rem;
-      column-rule: 1px solid var(--theme-border-secondary);
-    }
-    .newspaper-column > * {
-      break-inside: avoid-column;
-      page-break-inside: avoid;
-      -webkit-column-break-inside: avoid;
-    }
-    @media (max-width: 768px) {
-      .newspaper-column {
-        column-count: 1;
-      }
-    }
   </style>
 <script type="importmap">
 {
   "imports": {
-    "react-dom/": "https://esm.sh/react-dom@^18.2.0/",
-    "react/": "https://esm.sh/react@^18.2.0/",
-    "react": "https://esm.sh/react@^18.2.0",
-    "recharts": "https://esm.sh/recharts@^2.12.7",
-    "@google/genai": "https://esm.sh/@google/genai@^1.5.1",
-    "jspdf": "https://esm.sh/jspdf@^2.5.1",
-    "jspdf-autotable": "https://esm.sh/jspdf-autotable@^3.8.2",
-    "recharts/": "https://esm.sh/recharts@^3.0.2/"
+    "react-dom/": "https://esm.sh/react-dom@18.2.0/",
+    "react/": "https://esm.sh/react@18.2.0/",
+    "react": "https://esm.sh/react@18.2.0",
+    "@google/genai": "https://esm.sh/@google/genai@1.5.1",
+    "jspdf": "https://esm.sh/jspdf@2.5.1",
+    "jspdf-autotable": "https://esm.sh/jspdf-autotable@3.8.2",
+    "recharts": "https://esm.sh/recharts@^3.0.2"
   }
 }
 </script>
 <link rel="stylesheet" href="/index.css">
 </head>
 <body>
-  <svg width="0" height="0" style="position:absolute;z-index:-1;">
-    <defs>
-      <pattern id="pattern-stripe-dark" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-        <rect width="2.5" height="4" fill="rgba(0,0,0,0.5)"></rect>
-      </pattern>
-      <pattern id="pattern-stripe-medium" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-        <rect width="2" height="4" fill="rgba(0,0,0,0.4)"></rect>
-      </pattern>
-      <pattern id="pattern-stripe-light" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-        <rect width="1.5" height="4" fill="rgba(0,0,0,0.3)"></rect>
-      </pattern>
-      <pattern id="pattern-dot-dark" width="4" height="4" patternUnits="userSpaceOnUse">
-        <circle cx="2" cy="2" r="1.2" fill="rgba(0,0,0,0.5)"></circle>
-      </pattern>
-      <pattern id="pattern-dot-light" width="4" height="4" patternUnits="userSpaceOnUse">
-        <circle cx="2" cy="2" r="1" fill="rgba(0,0,0,0.3)"></circle>
-      </pattern>
-    </defs>
-  </svg>
   <div id="root"></div>
   <script type="module" src="/index.tsx"></script>
 </body>

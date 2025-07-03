@@ -14,10 +14,7 @@ import {
     EXCHANGE_RATES_FROM_USD,
     FILTER_COST_COMPARISON_DATA
 } from '../../constants';
-import { ImpactComparisonBarChart } from '../charts/ImpactComparisonBarChart';
 import { LoadingSpinner } from '../common/LoadingSpinner';
-import { CumulativeCostComparisonChart } from '../charts/CumulativeCostComparisonChart';
-import { FilterCostComparisonChart } from '../charts/FilterCostComparisonChart'; 
 
 interface EnvironmentalImpactViewProps {
   params: EnvironmentalImpactParams;
@@ -35,14 +32,14 @@ interface EnvironmentalImpactViewProps {
 
 const KPICard: React.FC<{ title: string; value: string; unit?: string; subValue?: string; className?: string; icon?: React.ReactNode }> = ({ title, value, unit, subValue, className, icon }) => (
   <div 
-    style={{ backgroundColor: 'var(--theme-bg-card-secondary)', borderColor: 'var(--theme-border-primary)'}} 
-    className={`p-4 rounded-lg border ${className}`}
+    style={{ backgroundColor: 'var(--theme-bg-card)', borderColor: 'var(--theme-border-primary)'}} 
+    className={`p-4 rounded-lg border shadow-sm ${className}`}
   >
-    <div className="flex items-center mb-1 text-[color:var(--theme-text-tertiary)]">
-      {icon && <span className="mr-2 text-[color:var(--theme-primary-blue)]">{icon}</span>}
+    <div className="flex items-center mb-1 text-[color:var(--theme-text-secondary)]">
+      {icon && <span className="mr-2 text-[color:var(--theme-primary-accent)]">{icon}</span>}
       <h4 className="text-sm font-medium">{title}</h4>
     </div>
-    <p className="text-2xl font-semibold text-[color:var(--theme-primary-blue)]">
+    <p className="text-2xl font-bold text-[color:var(--theme-primary-accent)]">
       {value} <span className="text-lg font-normal text-[color:var(--theme-text-tertiary)]">{unit}</span>
     </p>
     {subValue && <p className="text-xs mt-1 text-[color:var(--theme-text-tertiary)]">{subValue}</p>}
@@ -156,8 +153,7 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = (
 
   return (
     <div className="space-y-8">
-      <div>
-        <h4 className="text-lg font-semibold mb-3">Operational Energy Parameters</h4>
+      <Card title="Operational Energy Parameters">
         <div className="mb-4">
           <h5 className="text-md font-medium mb-3 text-[color:var(--theme-text-primary)]">AHU Specifications:</h5>
           {params.ahuDetails.map((detail, index) => (
@@ -198,10 +194,10 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = (
                 <Checkbox id="auto-sync-factors" label={`Auto-update energy/carbon factors based on project location (${shipToDestination})`} checked={autoSyncEnvFactors} onChange={(e) => setAutoSyncEnvFactors(e.target.checked)} />
             </div>
         </div>
-      </div>
+      </Card>
 
       {!results && (
-         <div className="p-4 bg-[color:var(--theme-bg-card-secondary)] rounded-lg">
+         <div className="p-4 bg-[color:var(--theme-bg-card)] rounded-lg border border-[color:var(--theme-border-primary)] shadow-sm">
             <div className="flex justify-center items-center h-40">
                  <LoadingSpinner text="Calculating environmental impact..." />
             </div>
@@ -210,49 +206,44 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = (
 
       {results && (
         <>
-          <div>
-            <h4 className="text-lg font-semibold mb-3">Annual Savings Overview (Operational Energy)</h4>
+          <Card title="Annual Savings Overview (Operational Energy)">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <KPICard title="Energy Saved" value={formatNumber(results.annualSavings.energy_kWh, 0)} unit="kWh/year" icon={<EnergyIcon />} />
               <KPICard title="Cost Saved" value={`${CURRENCY_OPTIONS.find(c => c.value === currency)?.label.split(' ')[1] || '$'}${formatNumber(results.annualSavings.cost)}`} unit="/year" icon={<CostIcon />} />
               <KPICard title="CO2 Emissions Reduced" value={formatNumber(results.annualSavings.co2_kgCO2e, 0)} unit="kg CO2e/year" icon={<CO2Icon />} />
             </div>
-          </div>
+          </Card>
           
-          <div>
-            <h4 className="text-lg font-semibold mb-3">Filter Disposal Impact (Embodied Carbon)</h4>
-            <Card className="mb-4">
-                <p className="text-sm mb-4">
-                This calculates the CO₂ equivalent emissions from manufacturing and disposing of traditional HEPA filters, which are avoided by using long-life Nafas Solutions.
-                </p>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <Input id="hepaModulesPerAHU" label="HEPA Modules per AHU" type="number" value={params.hepaModulesPerAHU} onChange={(e) => handleGlobalNumericParamChange('hepaModulesPerAHU', e)} min="0"/>
-                    <Input id="hepaModuleWeight_kg" label="Weight per Module (kg)" type="number" value={params.hepaModuleWeight_kg} onChange={(e) => handleGlobalNumericParamChange('hepaModuleWeight_kg', e)} min="0" step="0.1"/>
-                    <Input id="replacementsPerYear" label="Replacements per Year" type="number" value={params.replacementsPerYear} onChange={(e) => handleGlobalNumericParamChange('replacementsPerYear', e)} min="0"/>
-                    <Input id="co2ePerKgMaterial" label="Emission Factor (kg CO₂e/kg)" type="number" value={params.co2ePerKgMaterial} onChange={(e) => handleGlobalNumericParamChange('co2ePerKgMaterial', e)} min="0" step="0.1"/>
-                </div>
-            </Card>
+          <Card title="Filter Disposal Impact (Embodied Carbon)">
+              <p className="text-sm mb-4">
+              This calculates the CO₂ equivalent emissions from manufacturing and disposing of traditional HEPA filters, which are avoided by using long-life Nafas Solutions.
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+                  <Input id="hepaModulesPerAHU" label="HEPA Modules per AHU" type="number" value={params.hepaModulesPerAHU} onChange={(e) => handleGlobalNumericParamChange('hepaModulesPerAHU', e)} min="0"/>
+                  <Input id="hepaModuleWeight_kg" label="Weight per Module (kg)" type="number" value={params.hepaModuleWeight_kg} onChange={(e) => handleGlobalNumericParamChange('hepaModuleWeight_kg', e)} min="0" step="0.1"/>
+                  <Input id="replacementsPerYear" label="Replacements per Year" type="number" value={params.replacementsPerYear} onChange={(e) => handleGlobalNumericParamChange('replacementsPerYear', e)} min="0"/>
+                  <Input id="co2ePerKgMaterial" label="Emission Factor (kg CO₂e/kg)" type="number" value={params.co2ePerKgMaterial} onChange={(e) => handleGlobalNumericParamChange('co2ePerKgMaterial', e)} min="0" step="0.1"/>
+              </div>
             
             <div className="p-4 rounded-lg bg-green-50 border border-green-200">
-              <h5 className="text-md font-semibold mb-2 text-green-800">Annual Avoided Emissions from Filter Disposal</h5>
+              <h5 className="text-md font-medium mb-2 text-green-800">Annual Avoided Emissions from Filter Disposal</h5>
               <p className="text-3xl font-bold text-[color:var(--theme-success)]">
                 {formatNumber(results.disposalImpact?.annualCo2e_kg, 0)}
-                <span className="text-xl font-normal text-[color:var(--theme-text-tertiary)]"> kg CO₂e / year</span>
+                <span className="text-xl font-normal text-[color:var(--theme-text-secondary)]"> kg CO₂e / year</span>
               </p>
-              <p className="text-lg text-[color:var(--theme-success)]">(≈ {formatNumber((results.disposalImpact?.annualCo2e_kg || 0) / 1000, 2)} tons CO₂e / year)</p>
+              <p className="text-lg text-[color:var(--theme-text-secondary)]">(≈ {formatNumber((results.disposalImpact?.annualCo2e_kg || 0) / 1000, 2)} tons CO₂e / year)</p>
             </div>
-          </div>
+          </Card>
 
-          <div>
-             <h4 className="text-lg font-semibold mb-3">Comparative Analysis (Annual)</h4>
-             <div className="overflow-x-auto p-4 bg-[color:var(--theme-bg-card-secondary)] rounded-lg border border-[color:var(--theme-border-primary)]">
+          <Card title="Comparative Analysis (Annual)">
+             <div className="overflow-x-auto">
               <table className="min-w-full">
                 <thead>
-                  <tr>
-                    <th className="py-2 px-3 text-left text-xs font-semibold uppercase tracking-wider text-[color:var(--theme-text-secondary)]">Metric</th>
-                    <th className="py-2 px-3 text-right text-xs font-semibold uppercase tracking-wider text-[color:var(--theme-text-secondary)]">Existing Filter</th>
-                    <th className="py-2 px-3 text-right text-xs font-semibold uppercase tracking-wider text-[color:var(--theme-text-secondary)]">Nafas Solutions</th>
-                    <th className="py-2 px-3 text-right text-xs font-semibold uppercase tracking-wider text-[color:var(--theme-text-secondary)]">Savings with Nafas Solutions</th>
+                  <tr className="border-b border-[color:var(--theme-border-primary)]">
+                    <th className="py-2 px-3 text-left text-xs font-medium uppercase tracking-wider text-[color:var(--theme-text-secondary)]">Metric</th>
+                    <th className="py-2 px-3 text-right text-xs font-medium uppercase tracking-wider text-[color:var(--theme-text-secondary)]">Existing Filter</th>
+                    <th className="py-2 px-3 text-right text-xs font-medium uppercase tracking-wider text-[color:var(--theme-text-secondary)]">Nafas Solutions</th>
+                    <th className="py-2 px-3 text-right text-xs font-medium uppercase tracking-wider text-[color:var(--theme-text-primary)]">Savings with Nafas</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[color:var(--theme-border-secondary)]">
@@ -260,35 +251,29 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = (
                     <td className="py-2.5 px-3 text-sm text-[color:var(--theme-text-primary)]">Energy Consumption (kWh)</td>
                     <td className="py-2.5 px-3 text-sm text-right text-[color:var(--theme-text-secondary)]">{formatNumber(results.existingFilter.annualEnergyConsumption_kWh, 0)}</td>
                     <td className="py-2.5 px-3 text-sm text-right text-[color:var(--theme-text-secondary)]">{formatNumber(results.ecoflowFilter.annualEnergyConsumption_kWh, 0)}</td>
-                    <td className="py-2.5 px-3 text-sm text-right font-semibold text-[color:var(--theme-success)]">{formatNumber(results.annualSavings.energy_kWh, 0)}</td>
+                    <td className="py-2.5 px-3 text-sm text-right font-medium text-[color:var(--theme-success)]">{formatNumber(results.annualSavings.energy_kWh, 0)}</td>
                   </tr>
                   <tr>
                     <td className="py-2.5 px-3 text-sm text-[color:var(--theme-text-primary)]">Energy Cost ({CURRENCY_OPTIONS.find(c => c.value === currency)?.label.split(' ')[1] || '$'})</td>
                     <td className="py-2.5 px-3 text-sm text-right text-[color:var(--theme-text-secondary)]">{formatNumber(results.existingFilter.annualEnergyCost)}</td>
                     <td className="py-2.5 px-3 text-sm text-right text-[color:var(--theme-text-secondary)]">{formatNumber(results.ecoflowFilter.annualEnergyCost)}</td>
-                    <td className="py-2.5 px-3 text-sm text-right font-semibold text-[color:var(--theme-success)]">{formatNumber(results.annualSavings.cost)}</td>
+                    <td className="py-2.5 px-3 text-sm text-right font-medium text-[color:var(--theme-success)]">{formatNumber(results.annualSavings.cost)}</td>
                   </tr>
                   <tr>
                     <td className="py-2.5 px-3 text-sm text-[color:var(--theme-text-primary)]">CO2 Emissions (kg CO2e)</td>
                     <td className="py-2.5 px-3 text-sm text-right text-[color:var(--theme-text-secondary)]">{formatNumber(results.existingFilter.annualCO2Emissions_kgCO2e, 0)}</td>
                     <td className="py-2.5 px-3 text-sm text-right text-[color:var(--theme-text-secondary)]">{formatNumber(results.ecoflowFilter.annualCO2Emissions_kgCO2e, 0)}</td>
-                    <td className="py-2.5 px-3 text-sm text-right font-semibold text-[color:var(--theme-success)]">{formatNumber(results.annualSavings.co2_kgCO2e, 0)}</td>
+                    <td className="py-2.5 px-3 text-sm text-right font-medium text-[color:var(--theme-success)]">{formatNumber(results.annualSavings.co2_kgCO2e, 0)}</td>
                   </tr>
                 </tbody>
               </table>
             </div>
-          </div>
+          </Card>
           
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <ImpactComparisonBarChart title="Annual Energy Consumption (kWh)" dataKey="annualEnergyConsumption_kWh" existingValue={results.existingFilter.annualEnergyConsumption_kWh} ecoflowValue={results.ecoflowFilter.annualEnergyConsumption_kWh} unit="kWh"/>
-            <ImpactComparisonBarChart title="Annual CO2 Emissions (kg CO2e)" dataKey="annualCO2Emissions_kgCO2e" existingValue={results.existingFilter.annualCO2Emissions_kgCO2e} ecoflowValue={results.ecoflowFilter.annualCO2Emissions_kgCO2e} unit="kg CO2e"/>
-          </div>
-
-          <div>
-             <h4 className="text-lg font-semibold mb-3">CO2 Savings Equivalencies (Over 5 Years)</h4>
+          <Card title="CO2 Savings Equivalencies (Over 5 Years)">
              <p className="text-sm mb-4 text-[color:var(--theme-text-secondary)]">
                 Total CO2 emissions reduced over 5 years:
-                <span className="font-semibold text-[color:var(--theme-primary-blue)]"> {formatNumber(results.fiveYearSavings.co2_kgCO2e, 0)} kg CO2e</span>.
+                <span className="font-medium text-[color:var(--theme-primary-accent)]"> {formatNumber(results.fiveYearSavings.co2_kgCO2e, 0)} kg CO2e</span>.
                 This is equivalent to:
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -297,10 +282,7 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = (
                 <KPICard title="Short-Haul Flights Avoided" value={formatNumber(results.equivalencies.shortHaulFlightsAvoided, 0)} icon={<FlightIcon />} />
                 <KPICard title="Beef Production Avoided" value={formatNumber(results.equivalencies.kgBeefProductionAvoided, 0)} unit="kg" icon={<BeefIcon />} />
             </div>
-          </div>
-
-          <CumulativeCostComparisonChart currency={currency} chartYears={chartYears} existingSystemLabel={existingSystemLabelForChart} existingSystemInitialCost={existingSystemInitialCostForChart} existingSystemAnnualMaintenanceCost={existingSystemAnnualMaintenanceCostForChart} existingSystemAnnualOperatingCost={existingSystemAnnualOperatingCostValue} newSystemLabel={newSystemLabelForChart} newSystemInitialCost={newSystemInitialCostForChart} newSystemAnnualMaintenanceCost={newSystemAnnualMaintenanceCostForChart} newSystemAnnualOperatingCost={newSystemAnnualOperatingCostValue}/>
-          <FilterCostComparisonChart /> 
+          </Card>
         </>
       )}
     </div>

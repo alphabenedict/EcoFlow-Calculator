@@ -14,35 +14,35 @@ export const Button: React.FC<ButtonProps> = ({
   className,
   ...props
 }) => {
-  const baseStyles = "font-medium focus:outline-none transition-all ease-in-out duration-200 flex items-center justify-center font-headline tracking-wider uppercase";
+  const baseStyles = "font-medium focus:outline-none transition-all ease-in-out duration-200 flex items-center justify-center rounded-md";
 
   const variantStyles = {
     primary: `
-      bg-[color:var(--theme-text-headline)] text-[color:var(--theme-text-on-primary)] border-2 border-transparent
-      hover:bg-[color:var(--theme-text-secondary)]
-      focus:underline focus:underline-offset-2
+      bg-[color:var(--theme-primary-accent)] text-[color:var(--theme-text-on-primary)] border border-transparent
+      hover:bg-blue-700
+      focus:ring-2 focus:ring-offset-2 focus:ring-blue-500
     `,
     secondary: `
-      bg-transparent text-[color:var(--theme-text-primary)] border-2 border-[color:var(--theme-text-primary)]
-      hover:bg-[color:var(--theme-text-primary)] hover:text-[color:var(--theme-text-on-primary)]
-      focus:underline focus:underline-offset-2
+      bg-transparent text-[color:var(--theme-primary-accent)] border border-[color:var(--theme-primary-accent)]
+      hover:bg-blue-50
+      focus:ring-2 focus:ring-offset-2 focus:ring-blue-500
     `,
     danger: `
-      bg-transparent text-[color:var(--theme-danger)] border-2 border-[color:var(--theme-danger)]
-      hover:bg-[color:var(--theme-danger)] hover:text-[color:var(--theme-text-on-primary)]
-      focus:underline focus:underline-offset-2
+      bg-transparent text-[color:var(--theme-danger)] border border-[color:var(--theme-danger)]
+      hover:bg-red-50
+      focus:ring-2 focus:ring-offset-2 focus:ring-red-500
     `,
     link: `
-      bg-transparent text-[color:var(--theme-text-secondary)] border-none
-      hover:text-[color:var(--theme-text-headline)] hover:underline
+      bg-transparent text-[color:var(--theme-primary-accent)] border-none
+      hover:underline
       focus:underline focus:underline-offset-2
     `,
   };
 
   const sizeStyles = {
-    sm: 'px-3 py-1 text-xs',
-    md: 'px-4 py-1.5 text-sm',
-    lg: 'px-6 py-2 text-base',
+    sm: 'px-3 py-1.5 text-xs',
+    md: 'px-4 py-2 text-sm',
+    lg: 'px-6 py-2.5 text-base',
   };
 
   const disabledStyles = "opacity-50 cursor-not-allowed";

@@ -350,18 +350,6 @@ export interface ReportData {
   aiRecommendationContent: string | null; 
   aiRecommendationGroundingSources?: GroundingChunk[]; 
 
-  directPurchasePieChartSvg?: string;
-  directPurchaseBarChartSvg?: string;
-  subscriptionPieChartSvg?: string;
-  subscriptionBarChartSvg?: string;
-  leasingPieChartSvg?: string;
-  leasingBarChartSvg?: string;
-  // bankLeasingPieChartSvg removed
-  // bankLeasingBarChartSvg removed
-  envImpactEnergyChartSvg?: string;
-  envImpactCO2ChartSvg?: string;
-  cumulativeCostChartSvg?: string;
-
   environmentalImpactParams?: EnvironmentalImpactParams;
   environmentalImpactResults?: EnvironmentalImpactResults;
 }

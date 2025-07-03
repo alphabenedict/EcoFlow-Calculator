@@ -24,8 +24,8 @@ export const SelectedProductsTable: React.FC<SelectedProductsTableProps> = ({
 
   if (selectedItems.length === 0) {
     return (
-      <div className="p-4 border border-dashed border-[color:var(--theme-border-primary)] text-center">
-        <p className="text-[color:var(--theme-text-secondary)] italic">No products added to the quote yet.</p>
+      <div className="p-6 border border-dashed border-[color:var(--theme-border-primary)] rounded-lg text-center bg-white">
+        <p className="text-[color:var(--theme-text-secondary)]">No products added to the quote yet.</p>
       </div>
     );
   }
@@ -46,15 +46,15 @@ export const SelectedProductsTable: React.FC<SelectedProductsTableProps> = ({
   });
 
   return (
-    <div className="overflow-x-auto border-y border-[color:var(--theme-border-primary)]">
+    <div className="overflow-x-auto border border-[color:var(--theme-border-primary)] rounded-lg bg-white shadow-sm">
       <table className="min-w-full">
         <thead>
-          <tr className="border-b border-[color:var(--theme-border-primary)]">
-            <th scope="col" className="py-2 px-3 text-left text-xs font-medium uppercase tracking-wider text-[color:var(--theme-text-secondary)]" style={{fontFamily:'var(--font-headline)'}}>Product</th>
-            <th scope="col" className="py-2 px-3 text-center text-xs font-medium uppercase tracking-wider text-[color:var(--theme-text-secondary)]" style={{fontFamily:'var(--font-headline)'}}>Quantity</th>
-            <th scope="col" className="py-2 px-3 text-right text-xs font-medium uppercase tracking-wider text-[color:var(--theme-text-secondary)]" style={{fontFamily:'var(--font-headline)'}}>Unit Price</th>
-            <th scope="col" className="py-2 px-3 text-right text-xs font-medium uppercase tracking-wider text-[color:var(--theme-text-secondary)]" style={{fontFamily:'var(--font-headline)'}}>Total Price</th>
-            <th scope="col" className="py-2 px-3 text-center text-xs font-medium uppercase tracking-wider text-[color:var(--theme-text-secondary)]"></th>
+          <tr className="border-b border-[color:var(--theme-border-primary)] bg-[color:var(--theme-bg-card-secondary)]">
+            <th scope="col" className="py-2 px-4 text-left text-xs font-medium uppercase tracking-wider text-[color:var(--theme-text-secondary)]">Product</th>
+            <th scope="col" className="py-2 px-4 text-center text-xs font-medium uppercase tracking-wider text-[color:var(--theme-text-secondary)]">Quantity</th>
+            <th scope="col" className="py-2 px-4 text-right text-xs font-medium uppercase tracking-wider text-[color:var(--theme-text-secondary)]">Unit Price</th>
+            <th scope="col" className="py-2 px-4 text-right text-xs font-medium uppercase tracking-wider text-[color:var(--theme-text-secondary)]">Total Price</th>
+            <th scope="col" className="py-2 px-4 text-center text-xs font-medium uppercase tracking-wider text-[color:var(--theme-text-secondary)]"></th>
           </tr>
         </thead>
         <tbody className="divide-y divide-[color:var(--theme-border-secondary)]">
@@ -67,8 +67,8 @@ export const SelectedProductsTable: React.FC<SelectedProductsTableProps> = ({
 
             return (
               <tr key={product.id}>
-                <td className="py-3 px-3 text-sm text-[color:var(--theme-text-primary)]">{product.name}</td>
-                <td className="py-3 px-3">
+                <td className="py-3 px-4 text-sm text-[color:var(--theme-text-primary)]">{product.name}</td>
+                <td className="py-3 px-4">
                   <Input
                     type="number"
                     value={pq.quantity}
@@ -78,13 +78,13 @@ export const SelectedProductsTable: React.FC<SelectedProductsTableProps> = ({
                     aria-label={`Quantity for ${product.name}`}
                   />
                 </td>
-                <td className="py-3 px-3 text-sm text-right text-[color:var(--theme-text-secondary)]">
+                <td className="py-3 px-4 text-sm text-right text-[color:var(--theme-text-secondary)]">
                   {currencySymbol}{unitPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </td>
-                <td className="py-3 px-3 text-sm font-medium text-right text-[color:var(--theme-text-primary)]">
+                <td className="py-3 px-4 text-sm font-medium text-right text-[color:var(--theme-text-primary)]">
                   {currencySymbol}{totalProductPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </td>
-                <td className="py-3 px-3 text-center">
+                <td className="py-3 px-4 text-center">
                   <Button
                     onClick={() => onRemoveProduct(product.id)}
                     variant="link"
@@ -99,15 +99,15 @@ export const SelectedProductsTable: React.FC<SelectedProductsTableProps> = ({
             );
           })}
         </tbody>
-        <tfoot className="border-t-2 border-[color:var(--theme-text-primary)]">
+        <tfoot className="border-t-2 border-[color:var(--theme-primary-accent)] bg-[color:var(--theme-bg-card-secondary)]">
           <tr>
-            <td className="py-3 px-3 text-left text-sm font-semibold text-[color:var(--theme-text-primary)]">Total</td>
-            <td className="py-3 px-3 text-center text-sm font-semibold text-[color:var(--theme-text-primary)]">{totalItemsQuantity}</td>
-            <td className="py-3 px-3"></td>
-            <td className="py-3 px-3 text-right text-sm font-bold text-[color:var(--theme-text-primary)]">
+            <td className="py-3 px-4 text-left text-sm font-medium text-[color:var(--theme-text-primary)]">Total</td>
+            <td className="py-3 px-4 text-center text-sm font-medium text-[color:var(--theme-text-primary)]">{totalItemsQuantity}</td>
+            <td className="py-3 px-4"></td>
+            <td className="py-3 px-4 text-right text-sm font-bold text-[color:var(--theme-text-primary)]">
               {currencySymbol}{grandTotalPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </td>
-            <td className="py-3 px-3"></td>
+            <td className="py-3 px-4"></td>
           </tr>
         </tfoot>
       </table>

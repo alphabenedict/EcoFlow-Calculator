@@ -10,7 +10,7 @@ export const Input: React.FC<InputProps> = ({ label, id, icon, helperText, ...pr
   return (
     <div className="w-full">
       {label && (
-        <label htmlFor={id} className="block text-xs font-medium mb-1.5 text-[color:var(--theme-text-secondary)] font-headline tracking-wide uppercase">
+        <label htmlFor={id} className="block text-sm font-medium mb-1.5 text-[color:var(--theme-text-secondary)]">
           {label}
         </label>
       )}
@@ -29,13 +29,12 @@ export const Input: React.FC<InputProps> = ({ label, id, icon, helperText, ...pr
             color: 'var(--theme-text-primary)',
           }}
           className={`form-input block w-full sm:text-sm 
-                     py-1.5 px-2
-                     border-b border-[color:var(--theme-border-input)]
-                     focus:outline-none focus:border-[color:var(--theme-border-input-focus)]
+                     py-2 px-3
+                     border border-[color:var(--theme-border-input)] rounded-md shadow-sm
+                     focus:outline-none focus:ring-1 focus:ring-[color:var(--theme-primary-accent)] focus:border-[color:var(--theme-primary-accent)]
                      transition-colors duration-200
                      ${icon ? 'pl-10' : ''} 
-                     ${props.disabled ? 'opacity-70 cursor-not-allowed bg-gray-100' : ''} 
-                     bg-transparent rounded-none`}
+                     ${props.disabled ? 'opacity-70 cursor-not-allowed bg-[color:var(--theme-bg-card-secondary)]' : ''}`}
         />
       </div>
       {helperText && (

@@ -74,7 +74,7 @@ export const ProductAdder: React.FC<ProductAdderProps> = ({ categorizedProducts,
           onClick={handleAddClick} 
           disabled={!selectedProductId || quantity <= 0}
           className="w-full md:w-auto"
-          variant="primary"
+          variant="secondary"
         >
           + Add to Quote
         </Button>

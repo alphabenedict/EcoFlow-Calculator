@@ -10,13 +10,13 @@ interface CardProps {
 export const Card: React.FC<CardProps> = ({ title, children, className, titleClassName }) => {
   return (
     <div 
-      style={{ borderColor: 'var(--theme-border-secondary)'}} 
-      className={`border p-4 sm:p-5 ${className || ''}`}
+      style={{ borderColor: 'var(--theme-border-primary)', backgroundColor: 'var(--theme-bg-card)' }} 
+      className={`border rounded-lg shadow-sm p-4 sm:p-6 ${className || ''}`}
     >
       {title && (
         <h3 
-          style={{ color: 'var(--theme-text-headline)', fontFamily: 'var(--font-headline)' }}
-          className={`text-lg font-bold mb-3 border-b border-b-[color:var(--theme-border-primary)] pb-2 ${titleClassName || ''}`}
+          style={{ color: 'var(--theme-text-headline)' }}
+          className={`text-lg font-medium mb-4 ${titleClassName || ''}`}
         >
           {title}
         </h3>

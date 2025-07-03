@@ -30,7 +30,7 @@ import {
     DEFAULT_LEASING_PARAMS,
 } from '../constants';
 
-const convertPrice = (amount: number, sourceCurrency: Currency, targetCurrency: Currency): number => {
+export const convertPrice = (amount: number, sourceCurrency: Currency, targetCurrency: Currency): number => {
   if (sourceCurrency === targetCurrency) {
     return amount;
   }

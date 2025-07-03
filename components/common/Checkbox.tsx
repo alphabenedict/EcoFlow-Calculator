@@ -9,16 +9,16 @@ interface CheckboxProps extends React.InputHTMLAttributes<HTMLInputElement> {
 export const Checkbox: React.FC<CheckboxProps> = ({ label, id, helperText, labelClassName, ...props }) => {
   return (
     <div className="w-full">
-      <label htmlFor={id} className={`flex items-center ${labelClassName || ''}`} style={{ color: 'var(--theme-text-primary)', fontFamily: 'var(--font-body)' }}>
+      <label htmlFor={id} className={`flex items-center ${labelClassName || ''}`} style={{ color: 'var(--theme-text-primary)'}}>
         <input
           id={id}
           type="checkbox"
           {...props}
-          className="form-checkbox h-4 w-4 rounded-sm mr-2 focus:ring-1 focus:ring-offset-0 focus:ring-[color:var(--theme-text-headline)]"
+          className="form-checkbox h-4 w-4 rounded-sm mr-2 focus:ring-1 focus:ring-offset-0 focus:ring-[color:var(--theme-primary-accent)]"
           style={{ 
             borderColor: 'var(--theme-border-input)', 
-            color: 'var(--theme-text-headline)',
-            backgroundColor: props.checked ? 'var(--theme-text-headline)' : 'var(--theme-bg-card)',
+            color: 'var(--theme-primary-accent)',
+            backgroundColor: props.checked ? 'var(--theme-primary-accent)' : 'var(--theme-bg-card)',
           }}
         />
         <span className="text-sm">{label}</span>

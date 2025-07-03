@@ -15,7 +15,7 @@ export const Select: React.FC<SelectProps> = ({ label, id, options, helperText, 
   return (
     <div className="w-full">
       {label && (
-        <label htmlFor={id} className="block text-xs font-medium mb-1.5 text-[color:var(--theme-text-secondary)] font-headline tracking-wide uppercase">
+        <label htmlFor={id} className="block text-sm font-medium mb-1.5 text-[color:var(--theme-text-secondary)]">
           {label}
         </label>
       )}
@@ -27,12 +27,12 @@ export const Select: React.FC<SelectProps> = ({ label, id, options, helperText, 
           backgroundColor: 'var(--theme-bg-input)',
           color: 'var(--theme-text-primary)',
         }}
-        className={`block w-full pl-2 pr-10 py-1.5 text-base 
-                   border-b border-[color:var(--theme-border-input)]
-                   focus:outline-none focus:border-[color:var(--theme-border-input-focus)]
+        className={`block w-full pl-3 pr-10 py-2 text-base 
+                   border border-[color:var(--theme-border-input)] rounded-md shadow-sm
+                   focus:outline-none focus:ring-1 focus:ring-[color:var(--theme-primary-accent)] focus:border-[color:var(--theme-primary-accent)]
                    transition-colors duration-200
-                   sm:text-sm bg-transparent rounded-none appearance-none
-                   ${props.disabled ? 'opacity-70 cursor-not-allowed bg-gray-100' : ''}`}
+                   sm:text-sm
+                   ${props.disabled ? 'opacity-70 cursor-not-allowed bg-[color:var(--theme-bg-card-secondary)]' : ''}`}
       >
         {options.map((option) => (
           <option key={option.value} value={option.value} style={{ backgroundColor: 'var(--theme-bg-card)', color: 'var(--theme-text-primary)' }}>
