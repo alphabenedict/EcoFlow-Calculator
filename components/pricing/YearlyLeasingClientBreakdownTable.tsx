@@ -1,3 +1,4 @@
+
 import * as React from 'react';
 import { YearlyLeasingClientPaymentItem, Currency, CalculatedCosts, LeasingPricingParams, NafasBankLoanAmortizationItem } from '../../types';
 import { Card } from '../common/Card';
@@ -24,7 +25,7 @@ export const YearlyLeasingClientBreakdownTable: React.FC<YearlyLeasingClientBrea
   }
 
   const currencyDetail = CURRENCY_OPTIONS.find(c => c.value === currency);
-  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'р.ق' : '$')) : '$';
+  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'ر.ق' : '$')) : '$';
 
   const formatCurrencyValue = (value: number | undefined, digits = 2) => {
     if (value === undefined || isNaN(value)) return 'N/A';
@@ -50,7 +51,7 @@ export const YearlyLeasingClientBreakdownTable: React.FC<YearlyLeasingClientBrea
   return (
     <>
       {clientYearlyData && clientYearlyData.length > 0 && (
-        <Card title="In-House Leasing: Detailed Annual Breakdown (Client Perspective)" className="overflow-x-auto mt-6">
+        <Card title="Financing Lease: Detailed Annual Breakdown (Client Perspective)" className="overflow-x-auto mt-6">
           <table className="min-w-full divide-y text-sm" style={{borderColor: 'var(--theme-border-secondary)', fontFamily: 'var(--font-primary)'}}>
             <thead style={{backgroundColor: 'var(--theme-bg-card-secondary)'}}>
               <tr>

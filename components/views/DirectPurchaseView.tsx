@@ -1,10 +1,8 @@
-
 import * as React from 'react';
 import { CalculatedCosts, Currency, Product, ProductQuantity, DirectPurchasePricingParams } from '../../types';
 import { CostBreakdown } from '../pricing/CostBreakdown';
 import { DetailedMaterialCostsTable } from '../pricing/DetailedMaterialCostsTable';
 import { DEFAULT_DIRECT_PURCHASE_TARGET_GM, CURRENCY_OPTIONS } from '../../constants';
-import { DirectPurchaseCharts } from '../charts/DirectPurchaseCharts';
 
 interface DirectPurchaseResultsViewProps {
   costs: CalculatedCosts | null;
@@ -63,8 +61,6 @@ export const DirectPurchaseResultsView: React.FC<DirectPurchaseResultsViewProps>
            Note: Uninstallation cost was opted out and is excluded from COGS.
          </p>
        )}
-      
-      <DirectPurchaseCharts costs={costs} currency={currency} />
 
       <CostBreakdown costs={costs} currency={currency} modelType={modelType} />
 

@@ -1,8 +1,13 @@
 
 
+
+
+
+
 import * as React from 'react';
-import { CalculatedCosts, Currency } from '../../types';
+import { CalculatedCosts, Currency, LeasingPricingParams } from '../../types';
 import { CURRENCY_OPTIONS } from '../../constants';
+import { Input } from '../common/Input';
 
 interface CostBreakdownProps {
   costs: CalculatedCosts | null;
@@ -12,6 +17,11 @@ interface CostBreakdownProps {
   pricingDriver?: 'gm' | 'payback';
   targetGM?: number;
   targetPaybackPeriodMonths?: number;
+  // Period props to fix calculation bugs
+  subscriptionPeriodMonths?: number;
+  leasingParams?: LeasingPricingParams;
+  leasingOverrideSellingPrice?: number | null;
+  onSetLeasingOverrideSellingPrice?: (value: number | null) => void;
 }
 
 const BreakdownItem: React.FC<{
@@ -23,15 +33,17 @@ const BreakdownItem: React.FC<{
     isPercentage?: boolean;
     isNegativeRed?: boolean; 
     isOptedOut?: boolean;
+    className?: string;
+    valueClassName?: string;
 }> =
-    ({ label, value, currencySymbol, isEmphasized, unit, isPercentage, isNegativeRed, isOptedOut }) => {
+    ({ label, value, currencySymbol, isEmphasized, unit, isPercentage, isNegativeRed, isOptedOut, className, valueClassName }) => {
 
   const baseTextColor = isEmphasized ? 'var(--theme-text-primary)' : 'var(--theme-text-secondary)';
   const labelStyle = { color: isEmphasized ? 'var(--theme-text-primary)' : 'var(--theme-text-secondary)', fontWeight: isEmphasized ? '500' : 'normal' };
 
   if (isOptedOut) {
     return (
-        <div className={`flex justify-between items-center py-2.5 text-sm border-b last:border-b-0 border-[color:var(--theme-border-secondary)]`}>
+        <div className={`flex justify-between items-center py-2.5 text-sm border-b last:border-b-0 border-[color:var(--theme-border-secondary)] ${className || ''}`}>
         <span style={{...labelStyle, color: 'var(--theme-text-tertiary)'}}>{label}</span>
         <span className="italic text-xs px-2 py-0.5 rounded-md bg-yellow-100 text-yellow-800">Opted Out</span>
       </div>
@@ -40,7 +52,7 @@ const BreakdownItem: React.FC<{
 
   if (value === undefined || isNaN(value)) {
     return (
-        <div className={`flex justify-between items-center py-2.5 text-sm border-b last:border-b-0 border-[color:var(--theme-border-secondary)]`}>
+        <div className={`flex justify-between items-center py-2.5 text-sm border-b last:border-b-0 border-[color:var(--theme-border-secondary)] ${className || ''}`}>
         <span style={labelStyle}>{label}</span>
         <span style={{color: 'var(--theme-text-tertiary)'}}>N/A</span>
       </div>
@@ -64,9 +76,9 @@ const BreakdownItem: React.FC<{
   }
 
   return (
-    <div className={`flex justify-between items-center py-2.5 text-sm border-b last:border-b-0 border-[color:var(--theme-border-secondary)]`}>
+    <div className={`flex justify-between items-center py-2.5 text-sm border-b last:border-b-0 border-[color:var(--theme-border-secondary)] ${className || ''}`}>
       <span style={labelStyle}>{label}</span>
-      <span style={{ color: valueColor, fontWeight: isEmphasized ? '500' : 'normal' }}>{displayValue}</span>
+      <span style={{ color: valueColor, fontWeight: isEmphasized ? '500' : 'normal' }} className={valueClassName || ''}>{displayValue}</span>
     </div>
   );
 }
@@ -78,7 +90,11 @@ export const CostBreakdown: React.FC<CostBreakdownProps> = ({
     modelType, 
     pricingDriver,
     targetGM, 
-    targetPaybackPeriodMonths 
+    targetPaybackPeriodMonths,
+    subscriptionPeriodMonths,
+    leasingParams,
+    leasingOverrideSellingPrice,
+    onSetLeasingOverrideSellingPrice
 }) => {
   if (!costs) {
     return (
@@ -90,43 +106,23 @@ export const CostBreakdown: React.FC<CostBreakdownProps> = ({
   }
   const currencyDetail = CURRENCY_OPTIONS.find(c => c.value === currency);
   const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'р.ق' : '$')) : '$';
-
-  const getLeasingPeriodMonths = () => {
-    if (costs.yearlyLeasingClientBreakdown && costs.yearlyLeasingClientBreakdown.length > 0) {
-        let totalMonths = 0;
-        const lastYearData = costs.yearlyLeasingClientBreakdown[costs.yearlyLeasingClientBreakdown.length - 1];
-        if (lastYearData) {
-             if (costs.monthlyLeasePayment && costs.totalLeaseRevenue) {
-                const calculatedPeriod = costs.monthlyLeasePayment !== 0 ? costs.totalLeaseRevenue / costs.monthlyLeasePayment : 1;
-                 return Math.max(1, Math.round(calculatedPeriod));
-             }
-        }
-    }
-     if (costs.monthlyLeasePayment && costs.totalLeaseRevenue) {
-        const calculatedPeriod = costs.monthlyLeasePayment !== 0 ? costs.totalLeaseRevenue / costs.monthlyLeasePayment : 1;
-         return Math.max(1, Math.round(calculatedPeriod));
-     }
-    return 1;
-  };
   
-  const getSubscriptionPeriodMonths = () => {
-     if (costs.monthlySubscriptionPrice && costs.totalSubscriptionRevenue) {
-        const calculatedPeriod = costs.monthlySubscriptionPrice !== 0 ? costs.totalSubscriptionRevenue / costs.monthlySubscriptionPrice : 1;
-        return Math.max(1, Math.round(calculatedPeriod));
-    }
-    return 1;
-  }
-
   const periodMonthsForTax = modelType === 'subscription' 
-                            ? getSubscriptionPeriodMonths() 
-                            : (modelType === 'leasing' ? getLeasingPeriodMonths() : 1);
+                            ? subscriptionPeriodMonths || 1 
+                            : (modelType === 'leasing' ? leasingParams?.leasingPeriodMonths || 1 : 1);
 
 
   const sectionTitleStyle = `text-sm font-medium mt-6 pt-4 border-t border-[color:var(--theme-border-secondary)] text-[color:var(--theme-text-primary)]`;
 
 
   const renderDirectPurchaseBreakdown = () => {
-    const cogsLabel = 'Total Direct Costs (COGS)';
+    const cogsComponents: string[] = ["Material"];
+    if (costs.shippingCostIncludedInCOGS) cogsComponents.push("Shipping");
+    if (costs.installationCostIncludedInCOGS) cogsComponents.push("Installation");
+    if (costs.airGuardCostIncludedInCOGS_DP) cogsComponents.push("1st Yr AirGuard"); // Renamed
+    if (costs.uninstallationCostIncludedInCOGS) cogsComponents.push("Uninstallation");
+
+    const cogsLabel = `Total Direct Costs (COGS: ${cogsComponents.join('+')})`;
 
     const optionalServiceCostsItems: JSX.Element[] = [];
     
@@ -243,78 +239,75 @@ export const CostBreakdown: React.FC<CostBreakdownProps> = ({
   }
 
   const renderLeasingBreakdown = () => {
-    const isAirGuardBundled = costs.bundleAirGuardInLease;
-    const monthlyHwLeasePaymentExTax = costs.finalSellingPrice; // This is monthly HW lease component (ex-tax, after discount)
-    const monthlyHwLeasePaymentIncTax = costs.monthlyLeasePayment; // This is monthly HW lease component (inc-tax, after discount)
-    const separateMonthlyAGFeeExTax = costs.separateMonthlyAirGuardFeeClientExTax;
-    const totalMonthlyClientOutlay = costs.totalMonthlyClientOutlayForLease;
-    const totalLeaseAssetValue = costs.priceAfterDiscount;
-    const totalMonthlyPaymentsInclTax = (costs.totalClientPaymentInclTax || 0) - (costs.downPaymentAmount || 0) - (costs.realizedResidualValue || 0);
+    const isOverrideActive = leasingOverrideSellingPrice !== undefined && leasingOverrideSellingPrice !== null && leasingOverrideSellingPrice > 0;
+    const [overridePriceStr, setOverridePriceStr] = React.useState<string>('');
+
+    React.useEffect(() => {
+        // Sync local input state with global override or calculated value
+        if (isOverrideActive) {
+            setOverridePriceStr(String(leasingOverrideSellingPrice));
+        } else {
+            setOverridePriceStr(costs.finalSellingPrice > 0 ? String(Math.round(costs.finalSellingPrice)) : '');
+        }
+    }, [isOverrideActive, leasingOverrideSellingPrice, costs.finalSellingPrice]);
+
+
+    const handleOverrideBlur = () => {
+        if (!onSetLeasingOverrideSellingPrice) return;
+        
+        const numericValue = parseFloat(overridePriceStr);
+        if (!isNaN(numericValue) && numericValue > 0) {
+             onSetLeasingOverrideSellingPrice(numericValue);
+        } else {
+            // If input is cleared or invalid, reset the override
+            onSetLeasingOverrideSellingPrice(null);
+        }
+    };
+    
+    const gmLabel = isOverrideActive ? "Resulting Gross Margin (%)" : "Current Gross Margin (%)";
+    const newSellingPriceLabel = "New Selling Price w/ Current Gross";
 
     return (
      <>
-      <BreakdownItem label="Original Monthly Hardware Lease Payment (Ex-Tax)" value={costs.originalSellingPrice} currencySymbol={currencySymbol} />
-      <BreakdownItem label="Monthly HW Lease Discount Applied" value={costs.sellingPriceDiscountAmount} currencySymbol={currencySymbol} />
-      <BreakdownItem label="Final Monthly Hardware Lease Payment (Ex-Tax, After Disc.)" value={monthlyHwLeasePaymentExTax} currencySymbol={currencySymbol} />
-      <BreakdownItem label={`Monthly Tax (on ${isAirGuardBundled ? 'HW Lease' : 'HW Lease & AG Fee'})`} value={(costs.taxAmount || 0) / (periodMonthsForTax || 1)} currencySymbol={currencySymbol} />
-      <BreakdownItem label="Final Monthly Hardware Lease Payment (Inc-Tax)" value={monthlyHwLeasePaymentIncTax} currencySymbol={currencySymbol} isEmphasized={isAirGuardBundled} />
-      
-      {!isAirGuardBundled && !costs.airGuardCostOptedOut && (
-          <BreakdownItem label="Separate AirGuard Service Fee (Monthly, Ex-Tax)" value={separateMonthlyAGFeeExTax} currencySymbol={currencySymbol} />
-      )}
-      {!isAirGuardBundled && (
-          <BreakdownItem label="Total Monthly Client Outlay (HW Lease + AG Fee, Incl. Taxes)" value={totalMonthlyClientOutlay} currencySymbol={currencySymbol} isEmphasized />
-      )}
-
-
-      <h4 className={sectionTitleStyle}>Lease Financial Structure</h4>
-
-        <div className="pl-2 mt-2 space-y-3">
-            <div>
-                <h5 className="text-sm font-semibold mb-1 text-[color:var(--theme-text-primary)]">I. Asset Value Breakdown</h5>
-                <BreakdownItem label="Direct Purchase Selling Price" value={totalLeaseAssetValue} currencySymbol={currencySymbol} />
-                <p className="text-xs text-right -mt-1 mb-2 pr-1 text-[color:var(--theme-text-tertiary)]">= Down Payment + Pokok Cicilan + Residual</p>
-                <div className="pl-4 border-l-2 border-[color:var(--theme-border-secondary)]">
-                    <BreakdownItem label="Down Payment Portion" value={costs.downPaymentAmount} currencySymbol={currencySymbol} />
-                    <BreakdownItem label="Jumlah Pokok yang Dicicil" value={costs.totalLeasedValue} currencySymbol={currencySymbol} />
-                    <BreakdownItem label="Residual Value Portion" value={costs.realizedResidualValue} currencySymbol={currencySymbol} />
-                </div>
-            </div>
-
-            <div className="pt-2">
-                <h5 className="text-sm font-semibold mb-1 text-[color:var(--theme-text-primary)]">II. Client Payment Summary (Full Lease Term)</h5>
-                <div className="pl-4 border-l-2 border-[color:var(--theme-border-secondary)]">
-                  <BreakdownItem label="Down Payment Paid by Customer" value={costs.downPaymentAmount} currencySymbol={currencySymbol} />
-                  <BreakdownItem label="+ Total of All Monthly Payments (incl. tax)" value={totalMonthlyPaymentsInclTax > 0 ? totalMonthlyPaymentsInclTax : undefined} currencySymbol={currencySymbol} />
-                  <BreakdownItem label="+ Final Residual Value Payment" value={costs.realizedResidualValue} currencySymbol={currencySymbol} />
-                  <div className="border-t mt-1 pt-1 border-[color:var(--theme-primary-accent)]">
-                      <BreakdownItem label="= Total Client Payments (Grand Total)" value={costs.totalClientPaymentInclTax} currencySymbol={currencySymbol} isEmphasized />
-                  </div>
-                </div>
-            </div>
+        <h4 className="text-md font-medium mb-3 text-[color:var(--theme-text-primary)]">Lease Financial Structure</h4>
+        
+        <BreakdownItem label="Total Lease Asset Value" value={costs.directPurchaseSellingPriceForLease} currencySymbol={currencySymbol} />
+        <BreakdownItem label="Cost" value={costs.costOfGoodsSold} currencySymbol={currencySymbol} />
+        <BreakdownItem label="Bank Interest on Cost" value={costs.nafasBankInterestOnCost} currencySymbol={currencySymbol} />
+        <BreakdownItem label="NEW Cost with Bank Interest" value={costs.nafasCostWithBankInterest} currencySymbol={currencySymbol} />
+        <BreakdownItem label={gmLabel} value={costs.grossMarginForLeasePricing} currencySymbol={currencySymbol} isPercentage />
+        <BreakdownItem label="Tenor (Lease Period)" value={leasingParams?.leasingPeriodMonths} currencySymbol={currencySymbol} unit="months" />
+        
+        <div className="py-2.5 border-b border-[color:var(--theme-border-secondary)]">
+          <Input 
+            label={newSellingPriceLabel}
+            id="selling-price-override"
+            type="number"
+            value={overridePriceStr}
+            onChange={(e) => setOverridePriceStr(e.target.value)}
+            onBlur={handleOverrideBlur}
+            helperText="Enter a target price to recalculate margin."
+            className="border-t-2 border-[color:var(--theme-primary-accent)] pt-3 mt-3"
+          />
         </div>
 
 
-      <h4 className={sectionTitleStyle}>Nafas Costs & Profit (Lease Period)</h4>
-      <BreakdownItem label="Total Material Cost (Supplier Price)" value={costs.totalMaterialCost} currencySymbol={currencySymbol} />
-      <BreakdownItem label="Supplier Material Discount Received" value={costs.discountAmount} currencySymbol={currencySymbol} />
-      <BreakdownItem label="Installation Cost" value={costs.calculatedInstallationCost} currencySymbol={currencySymbol} isOptedOut={costs.installationCostOptedOut} />
-      <BreakdownItem label="Total Hardware COGS (Net Mat. + Ship + Install)" value={costs.costOfGoodsSold} currencySymbol={currencySymbol} />
-      <BreakdownItem label="AirGuard Service Cost (Total Period, Nafas OpEx)" value={costs.calculatedAirGuardCostAnnual ? costs.calculatedAirGuardCostAnnual * (periodMonthsForTax / 12) : 0} currencySymbol={currencySymbol} isOptedOut={costs.airGuardCostOptedOut} />
-      { (costs.calculatedUninstallationCost && costs.calculatedUninstallationCost > 0) || costs.uninstallationCostOptedOut ?
-        <BreakdownItem label="Uninstallation Cost" value={costs.calculatedUninstallationCost} currencySymbol={currencySymbol} isOptedOut={costs.uninstallationCostOptedOut} /> : null }
-      <BreakdownItem label="Total Referral Fee Paid (Period)" value={costs.referralFeeAmount} currencySymbol={currencySymbol} />
-      
-      <div className="border-t mt-2 pt-2 border-gray-300">
-        <BreakdownItem label="Total Lease Revenue (Nafas)" value={costs.totalLeaseRevenue} currencySymbol={currencySymbol} isEmphasized />
-        <BreakdownItem label="Total Lease Costs (Nafas)" value={costs.totalLeaseCost} currencySymbol={currencySymbol} />
-        <BreakdownItem label="Total Lease Profit (Nafas)" value={costs.leaseProfit} currencySymbol={currencySymbol} isEmphasized isNegativeRed />
-        <BreakdownItem label="Calculated Lease GM (Nafas)" value={costs.calculatedLeaseGM} currencySymbol={currencySymbol} isPercentage isEmphasized />
-        <p className="text-xs text-right -mt-1 mb-2 pr-1 text-[color:var(--theme-text-tertiary)]">(Total Lease Profit / Total Lease Revenue)</p>
-      </div>
-    </>
-  );
- }
+        <BreakdownItem label="Client Down Payment (%)" value={leasingParams?.downPaymentPercentage} currencySymbol={currencySymbol} isPercentage className="pt-3 mt-3 border-t border-[color:var(--theme-border-secondary)]" />
+        <BreakdownItem label="Client Down Payment from New Selling Price" value={costs.downPaymentAmount} currencySymbol={currencySymbol} />
+        <BreakdownItem label="Client have to pay" value={costs.clientAmountToPayNoInterest} currencySymbol={currencySymbol} />
+        <BreakdownItem label="Monthly payment by tenor (lease period)" value={costs.monthlyPaymentNoInterest} currencySymbol={currencySymbol} />
+
+        <div className="pt-3 mt-3 border-t border-[color:var(--theme-border-secondary)]">
+          <BreakdownItem label="Nafas Interest to Client" value={leasingParams?.interestRateAnnual} currencySymbol={currencySymbol} isPercentage valueClassName="text-[color:var(--theme-danger)] font-semibold" />
+          <BreakdownItem label="New Amount Client have to pay after Nafas Interest" value={costs.amountFinancedWithInterest} currencySymbol={currencySymbol} />
+          <BreakdownItem label="New Monthly payment with Nafas Interest" value={costs.monthlyPaymentWithInterest} currencySymbol={currencySymbol} />
+          <BreakdownItem label="Revenue Total (DP + Lease + Residual Value)" value={costs.totalRevenueWithInterest} currencySymbol={currencySymbol} />
+          <BreakdownItem label="Changes Gross Margin (%) after interest" value={costs.calculatedLeaseGM} currencySymbol={currencySymbol} isPercentage />
+          <BreakdownItem label="Difference" value={costs.gmDifference} currencySymbol={currencySymbol} isPercentage />
+        </div>
+     </>
+   );
+  }
 
   const renderBankLeasingBreakdown = () => (
     <>
@@ -344,7 +337,7 @@ export const CostBreakdown: React.FC<CostBreakdownProps> = ({
     switch(modelType) {
       case 'directPurchase': return `Direct Purchase Cost Breakdown`;
       case 'subscription': return `Subscription Cost Breakdown`;
-      case 'leasing': return `In-House Leasing Cost Breakdown`;
+      case 'leasing': return `Financing Lease Cost Breakdown`;
       case 'bankLeasing': return `Bank/3rd Party Leasing Breakdown`;
       default: return `Cost Breakdown`;
     }
@@ -356,7 +349,7 @@ export const CostBreakdown: React.FC<CostBreakdownProps> = ({
         <div className="space-y-1">
             {modelType === 'directPurchase' && renderDirectPurchaseBreakdown()}
             {modelType === 'subscription' && renderSubscriptionBreakdown()}
-            {modelType === 'leasing' && renderLeasingBreakdown()}
+            {modelType === 'leasing' && leasingParams && renderLeasingBreakdown()}
             {modelType === 'bankLeasing' && renderBankLeasingBreakdown()}
         </div>
     </div>

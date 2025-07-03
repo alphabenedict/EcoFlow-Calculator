@@ -1,6 +1,5 @@
 
 
-
 import { Product, Currency, DirectPurchasePricingParams, SubscriptionPricingParams, LeasingPricingParams, ShipToDestination, Incoterm, ShippingRate, ExistingFilterType, EnvironmentalImpactParams, SDGEquivalencyFactors, SubscriptionPricePoint, ProductCategory, CommonPricingParamsBase, AHUDetail, BuildingType } from './types';
 
 // Standard Ecoflow markup percentage used to derive base cost from a retail price
@@ -549,6 +548,7 @@ export const EXISTING_SYSTEM_ANNUAL_FIXED_MAINTENANCE_PER_AHU_USD = 300;
 export const DEFAULT_DIRECT_PURCHASE_TARGET_GM = 0;
 export const DEFAULT_DIRECT_PURCHASE_MATERIAL_DISCOUNT_PERCENTAGE = 0;
 export const DEFAULT_SUBSCRIPTION_TARGET_GM = 0; // Set to 0 as Payback Period is now default driver
+export const DEFAULT_LEASING_TARGET_GM = 0;
 // export const DEFAULT_BANK_LEASING_TARGET_GM = 20; // Removed
 
 
@@ -563,6 +563,7 @@ export const DEFAULT_CUSTOM_SHIPPING_COST = 0;
 
 export const DEFAULT_USE_NAFAS_BANK_FINANCING = false;
 export const DEFAULT_NAFAS_BANK_INTEREST_RATE = 7; // Example default
+export const DEFAULT_INCLUDE_SHIPPING_IN_NAFAS_BANK_LOAN = false;
 
 
 export const DEFAULT_COMMON_PARAMS_BASE: CommonPricingParamsBase = {
@@ -637,9 +638,11 @@ export const DEFAULT_LEASING_PARAMS: LeasingPricingParams = {
   residualValuePercentage: LEASING_RESIDUAL_VALUE_SCHEDULES[BuildingType.BalancedUse][2], 
   interestRateAnnual: 5, // This is Nafas's rate to client
   downPaymentPercentage: DEFAULT_LEASING_DOWN_PAYMENT_PERCENTAGE,
+  targetGM: DEFAULT_LEASING_TARGET_GM,
   bundleAirGuardInLease: true, 
   useNafasBankFinancing: DEFAULT_USE_NAFAS_BANK_FINANCING,
   nafasBankInterestRateAnnual: DEFAULT_NAFAS_BANK_INTEREST_RATE,
+  includeShippingInNafasBankLoan: DEFAULT_INCLUDE_SHIPPING_IN_NAFAS_BANK_LOAN,
   buildingType: BuildingType.BalancedUse,
 };
 

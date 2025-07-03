@@ -1,6 +1,5 @@
 
 
-
 import {
     Product,
     ProductQuantity,
@@ -31,7 +30,7 @@ import {
     DEFAULT_LEASING_PARAMS,
 } from '../constants';
 
-export const convertPrice = (amount: number, sourceCurrency: Currency, targetCurrency: Currency): number => {
+const convertPrice = (amount: number, sourceCurrency: Currency, targetCurrency: Currency): number => {
   if (sourceCurrency === targetCurrency) {
     return amount;
   }
@@ -395,7 +394,7 @@ export const calculateSubscriptionCosts = (
   const finalMonthlyServicePriceAfterDiscount = originalMonthlyServicePrice - monthlySellingPriceDiscountAmount;
 
   const taxOnService = finalMonthlyServicePriceAfterDiscount * (params.taxPercentage / 100);
-  const referralFeeOnService = finalMonthlyServicePriceAfterDiscount * (params.referralFeePercentage / 100); 
+  const referralFeeOnService = originalMonthlyServicePrice * (params.referralFeePercentage / 100); 
   const finalMonthlyPriceToCustomer = finalMonthlyServicePriceAfterDiscount + taxOnService;
 
   const annualRecurringRevenue = finalMonthlyPriceToCustomer * 12;
@@ -506,8 +505,13 @@ export const calculateLeasingCosts = (
   productQuantities: ProductQuantity[],
   params: LeasingPricingParams,
   allProducts: Product[],
-  directPurchaseFinalSellingPrice: number
-): CalculatedCosts => {
+  dpCosts: CalculatedCosts | null
+): CalculatedCosts | null => {
+  if (!dpCosts) {
+    return null; 
+  }
+
+  // 1. Calculate Nafas's base costs
   const dynamicInstallationCost = getInstallationCost(params, productQuantities);
   const dynamicShippingCost = params.shippingCost;
   const dynamicAirGuardCostAnnual = getAirGuardCostAnnual(params, productQuantities);
@@ -520,285 +524,211 @@ export const calculateLeasingCosts = (
   } = calculateBaseMaterialAndDiscount(productQuantities, params.currency, params.discountPercentage, allProducts);
 
   const nafasActualHardwareCOGS = ecoflowNetMaterialCostAfterDiscount + dynamicShippingCost + dynamicInstallationCost;
-  const totalAirGuardCostForNafasOverTerm = dynamicAirGuardCostAnnual * (params.leasingPeriodMonths / 12);
-  
-  const bundleAirGuard = params.bundleAirGuardInLease !== undefined ? params.bundleAirGuardInLease : DEFAULT_LEASING_PARAMS.bundleAirGuardInLease;
+  const leasingPeriodYears = params.leasingPeriodMonths / 12;
 
-  let nafasBankLoanPrincipalAmount = 0;
-  let totalInterestPaidToBankByNafasAccumulated = 0; // Used for GM calculation
+  // 2. Calculate Nafas's internal bank loan details if applicable
+  let nafasBankLoanPrincipal = 0;
+  let totalInterestPaidToBankByNafas = 0;
   const nafasBankLoanAmortizationSchedule: NafasBankLoanAmortizationItem[] = [];
 
   if (params.useNafasBankFinancing) {
-    nafasBankLoanPrincipalAmount = nafasActualHardwareCOGS;
+      nafasBankLoanPrincipal = ecoflowNetMaterialCostAfterDiscount + dynamicInstallationCost;
+      if (params.includeShippingInNafasBankLoan) {
+          nafasBankLoanPrincipal += dynamicShippingCost;
+      }
+      
+      const nafasBankInterestRateAnnual = params.nafasBankInterestRateAnnual || 0;
+      if (nafasBankInterestRateAnnual > 0 && params.leasingPeriodMonths > 0) {
+          const monthlyBankRate = nafasBankInterestRateAnnual / 100 / 12;
+          const monthlyBankPayment = (nafasBankLoanPrincipal * monthlyBankRate) / (1 - Math.pow(1 + monthlyBankRate, -params.leasingPeriodMonths));
+          totalInterestPaidToBankByNafas = (monthlyBankPayment * params.leasingPeriodMonths) - nafasBankLoanPrincipal;
+          
+          // Generate amortization schedule for Nafas bank loan
+          let bankLoanRemainingBalance = nafasBankLoanPrincipal;
+          for (let year = 1; year <= leasingPeriodYears; year++) {
+              const startLoanPrincipal = bankLoanRemainingBalance;
+              let interestPaidThisYear = 0;
+              let principalPaidThisYear = 0;
+              for (let month = 1; month <= 12; month++) {
+                  const interestForMonth = bankLoanRemainingBalance * monthlyBankRate;
+                  const principalForMonth = monthlyBankPayment - interestForMonth;
+                  interestPaidThisYear += interestForMonth;
+                  principalPaidThisYear += principalForMonth;
+                  bankLoanRemainingBalance -= principalForMonth;
+              }
+              const endLoanPrincipal = bankLoanRemainingBalance;
+              nafasBankLoanAmortizationSchedule.push({
+                  year,
+                  startLoanPrincipal,
+                  interestPaidToBank: interestPaidThisYear,
+                  loanPrincipalPaydownByNafas: principalPaidThisYear,
+                  totalPaymentToBankByNafas: interestPaidThisYear + principalPaidThisYear,
+                  endLoanPrincipal,
+                  remainingLoanPrincipalPercentage: nafasBankLoanPrincipal > 0 ? (endLoanPrincipal / nafasBankLoanPrincipal) * 100 : 0
+              });
+          }
+      }
   }
-  
-  // Simulate bank loan interest for GM calculation
-  if (params.useNafasBankFinancing && nafasBankLoanPrincipalAmount > 0 && params.nafasBankInterestRateAnnual !== undefined) {
-    const monthlyBankInterestRate = params.nafasBankInterestRateAnnual / 100 / 12;
-    let tempLoanPrincipalForGMSim = nafasBankLoanPrincipalAmount;
-    // Rough estimation for total interest, not full amortization for GM planning
-    for (let m = 0; m < params.leasingPeriodMonths; m++) {
-        const interestForMonthToBank = tempLoanPrincipalForGMSim * monthlyBankInterestRate;
-        totalInterestPaidToBankByNafasAccumulated += interestForMonthToBank;
-        // This is a simplification. For a more accurate GM, a full loan amortization to find total interest paid would be better.
-        // For now, we add this estimated total interest to the cost base.
-    }
-  }
 
-  const initialAssetValueForClientLeaseTerms = directPurchaseFinalSellingPrice;
+  // 3. Determine Client Asset Value (handle goal-seeking override)
+  const costBaseForPricing = nafasActualHardwareCOGS + totalInterestPaidToBankByNafas;
+  let clientAssetValue = 0;
+  let grossMarginForLeasePricing = dpCosts.grossMarginPercentage;
 
-  const downPaymentPercentage = params.downPaymentPercentage || 0;
-  const clientDownPaymentAmountValue = initialAssetValueForClientLeaseTerms * (downPaymentPercentage / 100);
-
-  const clientResidualValue = initialAssetValueForClientLeaseTerms * (params.residualValuePercentage / 100);
-  const amountClientFinances = Math.max(0, initialAssetValueForClientLeaseTerms - clientDownPaymentAmountValue - clientResidualValue);
-
-  const monthlyInterestRateClient = params.interestRateAnnual / 100 / 12;
-  const N_client = params.leasingPeriodMonths;
-  let originalMonthlyLeasePayment_HardwareComponent_ExTax = 0; 
-
-  if (N_client > 0) {
-    if (monthlyInterestRateClient > 0 && amountClientFinances > 0) {
-      originalMonthlyLeasePayment_HardwareComponent_ExTax = (amountClientFinances * monthlyInterestRateClient * Math.pow(1 + monthlyInterestRateClient, N_client)) / (Math.pow(1 + monthlyInterestRateClient, N_client) - 1);
-    } else if (amountClientFinances >= 0) {
-      originalMonthlyLeasePayment_HardwareComponent_ExTax = amountClientFinances / N_client;
-    }
+  if (params.overrideSellingPrice && params.overrideSellingPrice > 0) {
+      clientAssetValue = params.overrideSellingPrice;
+      if (clientAssetValue > 0) {
+          grossMarginForLeasePricing = ((clientAssetValue - costBaseForPricing) / clientAssetValue) * 100;
+      } else {
+          grossMarginForLeasePricing = -Infinity;
+      }
   } else {
-    originalMonthlyLeasePayment_HardwareComponent_ExTax = amountClientFinances;
-  }
-  
-  let separateMonthlyAirGuardFeeClientExTaxValue: number | undefined = undefined;
-  if (!bundleAirGuard && !params.optOutAirGuardCost) {
-    separateMonthlyAirGuardFeeClientExTaxValue = dynamicAirGuardCostAnnual / 12;
-  }
-
-  const monthlySellingPriceDiscountAmount = originalMonthlyLeasePayment_HardwareComponent_ExTax * (params.sellingPriceDiscountPercentage / 100);
-  const finalMonthlyHardwareLeasePayment_ExTax = originalMonthlyLeasePayment_HardwareComponent_ExTax - monthlySellingPriceDiscountAmount;
-  
-  const taxOnHardwareLeaseMonthly = finalMonthlyHardwareLeasePayment_ExTax * (params.taxPercentage / 100);
-  const finalMonthlyHardwareLeasePayment_IncTax_Client = finalMonthlyHardwareLeasePayment_ExTax + taxOnHardwareLeaseMonthly;
-
-  const taxOnSeparateAGFeeMonthly = (separateMonthlyAirGuardFeeClientExTaxValue || 0) * (params.taxPercentage / 100);
-  const separateMonthlyAGFee_IncTax = (separateMonthlyAirGuardFeeClientExTaxValue || 0) + taxOnSeparateAGFeeMonthly;
-  
-  const totalMonthlyClientOutlayForLeaseValue = finalMonthlyHardwareLeasePayment_IncTax_Client + separateMonthlyAGFee_IncTax;
-
-  const totalReferralFeePaidForPeriod = initialAssetValueForClientLeaseTerms * (params.referralFeePercentage / 100);
-  
-  const totalHardwareLeaseRevenueExTax = finalMonthlyHardwareLeasePayment_ExTax * N_client;
-  const totalSeparateAirGuardRevenueExTax = (separateMonthlyAirGuardFeeClientExTaxValue || 0) * N_client;
-  const nafasTotalLeaseRevenueExClientTax = clientDownPaymentAmountValue + totalHardwareLeaseRevenueExTax + totalSeparateAirGuardRevenueExTax + clientResidualValue;
-  
-  const totalTaxOnHardwareLease = taxOnHardwareLeaseMonthly * N_client;
-  const totalTaxOnAGLease = taxOnSeparateAGFeeMonthly * N_client;
-  const totalClientPaymentInclTaxValue = nafasTotalLeaseRevenueExClientTax + totalTaxOnHardwareLease + totalTaxOnAGLease;
-  const totalTaxForPeriod = totalTaxOnHardwareLease + totalTaxOnAGLease;
-
-  const nafasTotalLeasePeriodCosts = nafasActualHardwareCOGS + totalAirGuardCostForNafasOverTerm + totalReferralFeePaidForPeriod + dynamicUninstallationCost + totalInterestPaidToBankByNafasAccumulated; // Use accumulated interest for profit calc
-  
-  const leaseProfitValue = nafasTotalLeaseRevenueExClientTax - nafasTotalLeasePeriodCosts;
-  const calculatedLeaseGMValue = nafasTotalLeaseRevenueExClientTax > 0 ? (leaseProfitValue / nafasTotalLeaseRevenueExClientTax) * 100 : 0;
-  
-  const monthlyHwAmortization = N_client > 0 ? nafasActualHardwareCOGS / N_client : nafasActualHardwareCOGS;
-  const monthlyAirGuardCostToNafas = dynamicAirGuardCostAnnual / 12;
-  const referralFeeAmortizedMonthly = N_client > 0 ? totalReferralFeePaidForPeriod / N_client : totalReferralFeePaidForPeriod;
-
-  let monthlyCogsForChart = monthlyHwAmortization;
-  let monthlyGmForChart = finalMonthlyHardwareLeasePayment_ExTax - monthlyHwAmortization - referralFeeAmortizedMonthly;
-  if (params.useNafasBankFinancing) { 
-      monthlyCogsForChart += (totalInterestPaidToBankByNafasAccumulated / N_client);
-      monthlyGmForChart -= (totalInterestPaidToBankByNafasAccumulated / N_client);
-  }
-  if (bundleAirGuard) {
-    monthlyCogsForChart += monthlyAirGuardCostToNafas;
-    monthlyGmForChart -= monthlyAirGuardCostToNafas;
-  }
-  
-  const tempYearlyLeasingClientBreakdown: YearlyLeasingClientPaymentItem[] = [];
-  let actualNafasBankLoanRecoveryYear: number | undefined = undefined;
-
-  // First, calculate Nafas Bank Loan Amortization if applicable
-  if (params.useNafasBankFinancing && nafasBankLoanPrincipalAmount > 0 && params.nafasBankInterestRateAnnual !== undefined) {
-    let currentNafasLoanPrincipal = nafasBankLoanPrincipalAmount;
-    const monthlyBankInterestRateNafas = params.nafasBankInterestRateAnnual / 100 / 12;
-    const originalNafasLoanPrincipalForPercentage = nafasBankLoanPrincipalAmount;
-    let tempCumulativeClientPrincipalForLoanPaydown = clientDownPaymentAmountValue;
-
-    for (let year = 1; year <= Math.ceil(N_client / 12); year++) {
-        const monthsThisEntryRepresents = (year * 12 <= N_client) ? 12 : N_client % 12 || 12;
-        const startLoanPrincipalForYear = currentNafasLoanPrincipal > 0.005 ? currentNafasLoanPrincipal : 0;
-        
-        let yearlyInterestPaidToBank = 0;
-        let yearlyPrincipalPaydownByNafas = 0;
-        let yearlyClientPrincipalContributionThisYear = 0;
-
-        // Calculate client's principal repayment for this year to determine funds available for Nafas's bank loan
-        let tempClientFinancedPrincipalForYear = amountClientFinances - tempCumulativeClientPrincipalForLoanPaydown + clientDownPaymentAmountValue; // Start from where client left off
-        if (year === 1) tempClientFinancedPrincipalForYear = amountClientFinances; // For year 1, it's the full amount financed by client
-
-        let clientPrincipalProcessedThisYear = 0;
-        let runningClientPrincipalForThisYearLoop = tempClientFinancedPrincipalForYear;
-        
-        for(let m=0; m < monthsThisEntryRepresents; m++){
-            const interestForMonthClient = runningClientPrincipalForThisYearLoop * monthlyInterestRateClient;
-            const principalForMonthClient = finalMonthlyHardwareLeasePayment_ExTax - interestForMonthClient;
-            yearlyClientPrincipalContributionThisYear += principalForMonthClient;
-            runningClientPrincipalForThisYearLoop -= principalForMonthClient;
-        }
-        tempCumulativeClientPrincipalForLoanPaydown += yearlyClientPrincipalContributionThisYear;
-
-
-        let tempPrincipalForMonthlyCalc = startLoanPrincipalForYear;
-        for (let m = 0; m < monthsThisEntryRepresents; m++) {
-            const interestForMonthToBank = tempPrincipalForMonthlyCalc * monthlyBankInterestRateNafas;
-            yearlyInterestPaidToBank += interestForMonthToBank;
-            
-            const monthlyCashAvailableFromClientPrincipal = yearlyClientPrincipalContributionThisYear / monthsThisEntryRepresents;
-            const principalPaidThisMonth = Math.min(tempPrincipalForMonthlyCalc, Math.max(0, monthlyCashAvailableFromClientPrincipal - interestForMonthToBank));
-            yearlyPrincipalPaydownByNafas += principalPaidThisMonth;
-            tempPrincipalForMonthlyCalc -= principalPaidThisMonth;
-            if (tempPrincipalForMonthlyCalc < 0.005) tempPrincipalForMonthlyCalc = 0;
-        }
-        
-        currentNafasLoanPrincipal = startLoanPrincipalForYear - yearlyPrincipalPaydownByNafas;
-        if (currentNafasLoanPrincipal < 0.005) currentNafasLoanPrincipal = 0;
-
-        nafasBankLoanAmortizationSchedule.push({
-            year,
-            startLoanPrincipal: startLoanPrincipalForYear,
-            interestPaidToBank: yearlyInterestPaidToBank,
-            loanPrincipalPaydownByNafas: yearlyPrincipalPaydownByNafas,
-            totalPaymentToBankByNafas: yearlyInterestPaidToBank + yearlyPrincipalPaydownByNafas,
-            endLoanPrincipal: currentNafasLoanPrincipal,
-            remainingLoanPrincipalPercentage: originalNafasLoanPrincipalForPercentage > 0 ? (currentNafasLoanPrincipal / originalNafasLoanPrincipalForPercentage) * 100 : 0,
-        });
-        if (currentNafasLoanPrincipal === 0 && actualNafasBankLoanRecoveryYear === undefined) {
-            actualNafasBankLoanRecoveryYear = year;
-        }
-    }
-  }
-
-
-  // Then, build the client-facing yearly breakdown
-  if (N_client > 0) {
-    let cumulativeClientPaymentTotal = 0; 
-    let tempRemainingClientFinancedPrincipal = amountClientFinances; 
-    let cumulativePrincipalRepaidByClientForCOGS = 0; // For self-funded COGS recovery
-    let selfFundedHwCogsRecovered = false;
-
-    for (let year = 1; year <= Math.ceil(N_client / 12); year++) {
-      const monthsInThisYear = (year * 12 <= N_client) ? 12 : N_client % 12 || 12;
-      
-      const annualHwLeasePaymentByClientInclTax = finalMonthlyHardwareLeasePayment_IncTax_Client * monthsInThisYear;
-      const annualSeparateAirGuardFeeByClientExTax = (separateMonthlyAirGuardFeeClientExTaxValue || 0) * monthsInThisYear;
-      cumulativeClientPaymentTotal += annualHwLeasePaymentByClientInclTax + annualSeparateAirGuardFeeByClientExTax;
-      
-      let annualInterestComponentOnClientLease = 0;
-      let annualPrincipalRepaymentByClient = 0;
-
-      for (let i = 0; i < monthsInThisYear; i++) {
-        const interestForMonthClient = tempRemainingClientFinancedPrincipal * monthlyInterestRateClient;
-        const principalForMonthClient = finalMonthlyHardwareLeasePayment_ExTax - interestForMonthClient;
-        annualInterestComponentOnClientLease += interestForMonthClient;
-        annualPrincipalRepaymentByClient += principalForMonthClient;
-        tempRemainingClientFinancedPrincipal -= principalForMonthClient;
+      if (dpCosts.grossMarginPercentage !== undefined && dpCosts.grossMarginPercentage > 0 && dpCosts.grossMarginPercentage < 100) {
+          const denominator = 1 - (dpCosts.grossMarginPercentage / 100);
+          clientAssetValue = costBaseForPricing / denominator;
+      } else {
+        clientAssetValue = costBaseForPricing;
       }
-      cumulativePrincipalRepaidByClientForCOGS += annualPrincipalRepaymentByClient;
-      
-      let currentYearRecoveryMet = false;
-      if (params.useNafasBankFinancing) {
-        currentYearRecoveryMet = (actualNafasBankLoanRecoveryYear !== undefined && year === actualNafasBankLoanRecoveryYear);
-      } else { // Self-funded logic
-        if (!selfFundedHwCogsRecovered && (clientDownPaymentAmountValue + cumulativePrincipalRepaidByClientForCOGS) >= nafasActualHardwareCOGS) {
-            currentYearRecoveryMet = true;
-            selfFundedHwCogsRecovered = true;
-        } else if (selfFundedHwCogsRecovered) {
-            currentYearRecoveryMet = true; // Stay true once recovered
-        }
+  }
+  
+  // 4. Calculate client's lease payments using standard amortization
+  const downPaymentAmount = clientAssetValue * ((params.downPaymentPercentage || 0) / 100);
+  const realizedResidualValue = clientAssetValue * (params.residualValuePercentage / 100);
+  const amountFinancedByClient = clientAssetValue - downPaymentAmount - realizedResidualValue;
+  
+  const clientMonthlyInterestRate = params.interestRateAnnual / 100 / 12;
+  let clientMonthlyHardwarePayment = 0;
+  if (params.leasingPeriodMonths > 0 && amountFinancedByClient > 0) {
+      if (clientMonthlyInterestRate > 0) {
+          clientMonthlyHardwarePayment = (amountFinancedByClient * clientMonthlyInterestRate) / (1 - Math.pow(1 + clientMonthlyInterestRate, -params.leasingPeriodMonths));
+      } else {
+          clientMonthlyHardwarePayment = amountFinancedByClient / params.leasingPeriodMonths;
+      }
+  }
+
+  const totalClientPaymentsForFinancedPortion = clientMonthlyHardwarePayment * params.leasingPeriodMonths;
+  const totalClientInterestPaid = Math.max(0, totalClientPaymentsForFinancedPortion - amountFinancedByClient);
+
+  // 5. Calculate total revenue, costs, and profit for Nafas
+  const bundleAirGuard = params.bundleAirGuardInLease !== undefined ? params.bundleAirGuardInLease : DEFAULT_LEASING_PARAMS.bundleAirGuardInLease;
+  const totalAirGuardCostForNafasOverTerm = dynamicAirGuardCostAnnual * leasingPeriodYears;
+
+  let totalLeaseRevenueForNafas = downPaymentAmount + totalClientPaymentsForFinancedPortion + realizedResidualValue;
+  if (!bundleAirGuard) {
+      // If AG is not bundled, it's a separate revenue stream for Nafas (assuming it's charged at cost)
+      totalLeaseRevenueForNafas += totalAirGuardCostForNafasOverTerm;
+  }
+  
+  const referralFeeAmountPaid = clientAssetValue * (params.referralFeePercentage / 100);
+  const totalLeaseCostsForNafas = nafasActualHardwareCOGS + totalInterestPaidToBankByNafas + totalAirGuardCostForNafasOverTerm + dynamicUninstallationCost + referralFeeAmountPaid;
+  const leaseProfitForNafas = totalLeaseRevenueForNafas - totalLeaseCostsForNafas;
+  const calculatedLeaseGM = totalLeaseRevenueForNafas > 0 ? (leaseProfitForNafas / totalLeaseRevenueForNafas) * 100 : 0;
+  const gmDifference = calculatedLeaseGM - (dpCosts.grossMarginPercentage || 0);
+
+  // 6. Generate yearly breakdown for client perspective
+  const yearlyLeasingClientBreakdown: YearlyLeasingClientPaymentItem[] = [];
+  let clientRemainingBalance = amountFinancedByClient;
+  let cumulativeClientPayments = downPaymentAmount;
+
+  let nafasCumulativeHwCogsRecovery = -nafasActualHardwareCOGS;
+  
+  for (let year = 1; year <= leasingPeriodYears; year++) {
+      let annualClientInterest = 0;
+      let annualClientPrincipal = 0;
+      for (let month = 1; month <= 12; month++) {
+          const interestForMonth = clientRemainingBalance * clientMonthlyInterestRate;
+          const principalForMonth = clientMonthlyHardwarePayment - interestForMonth;
+          annualClientInterest += interestForMonth;
+          annualClientPrincipal += principalForMonth;
+          clientRemainingBalance -= principalForMonth;
       }
       
-      const annualUninstallationCostForNafas = (year === Math.ceil(N_client / 12)) ? dynamicUninstallationCost : 0;
-      const annualInterestPaidToBankByNafasForThisYear = params.useNafasBankFinancing ? 
-            (nafasBankLoanAmortizationSchedule.find(item => item.year === year)?.interestPaidToBank || 0) : 0;
-      const annualReferralFeeImpact = (year === 1) ? totalReferralFeePaidForPeriod : 0;
+      const annualClientHwPaymentExTax = clientMonthlyHardwarePayment * 12;
+      const annualClientHwPaymentInclTax = annualClientHwPaymentExTax * (1 + params.taxPercentage / 100);
+      cumulativeClientPayments += annualClientHwPaymentInclTax;
 
+      const annualReferralFeeComponent = referralFeeAmountPaid / leasingPeriodYears;
+      const annualNafasBankInterestComponent = totalInterestPaidToBankByNafas / leasingPeriodYears;
+      const annualUninstallationCostComponent = (year === leasingPeriodYears) ? dynamicUninstallationCost : 0;
+      
+      let nafasAnnualNetRevenue = annualClientHwPaymentExTax - annualClientInterest - annualReferralFeeComponent - dynamicAirGuardCostAnnual - annualUninstallationCostComponent - annualNafasBankInterestComponent;
 
-      const annualHwLeaseRevenueExTaxForNafas = finalMonthlyHardwareLeasePayment_ExTax * monthsInThisYear;
-      const nafasAnnualNetRevenueForYear = 
-          annualHwLeaseRevenueExTaxForNafas +
-          annualSeparateAirGuardFeeByClientExTax -
-          (dynamicAirGuardCostAnnual * (monthsInThisYear / 12)) -
-          annualUninstallationCostForNafas -
-          annualInterestPaidToBankByNafasForThisYear -
-          annualReferralFeeImpact;
+      nafasCumulativeHwCogsRecovery += annualClientPrincipal;
 
-      tempYearlyLeasingClientBreakdown.push({
-        year,
-        annualLeasePaymentByClient: annualHwLeasePaymentByClientInclTax,
-        annualSeparateAirGuardFeeClientExTax: bundleAirGuard ? undefined : annualSeparateAirGuardFeeByClientExTax,
-        cumulativeLeasePaymentByClient: cumulativeClientPaymentTotal,
-        financingCostComponent: annualInterestComponentOnClientLease,
-        principalRepaymentComponent: annualPrincipalRepaymentByClient,
-        nafasAnnualNetRevenue: nafasAnnualNetRevenueForYear,
-        annualInterestComponent: annualInterestComponentOnClientLease,
-        annualReferralFeeComponent: undefined,
-        isHwCogsRecovered: currentYearRecoveryMet,
+      yearlyLeasingClientBreakdown.push({
+          year,
+          annualLeasePaymentByClient: annualClientHwPaymentInclTax,
+          cumulativeLeasePaymentByClient: cumulativeClientPayments,
+          annualInterestComponent: annualClientInterest,
+          principalRepaymentComponent: annualClientPrincipal,
+          annualReferralFeeComponent,
+          nafasAnnualNetRevenue,
+          isHwCogsRecovered: nafasCumulativeHwCogsRecovery >= 0
       });
-    }
   }
 
+  const clientMonthlyTaxOnHW = clientMonthlyHardwarePayment * (params.taxPercentage / 100);
+  let totalMonthlyClientOutlay = clientMonthlyHardwarePayment + clientMonthlyTaxOnHW;
+  let separateMonthlyAirGuardFeeClientExTax = 0;
+  if (!bundleAirGuard) {
+      separateMonthlyAirGuardFeeClientExTax = dynamicAirGuardCostAnnual / 12;
+      totalMonthlyClientOutlay += separateMonthlyAirGuardFeeClientExTax * (1 + params.taxPercentage / 100);
+  }
 
   return {
     totalMaterialCost: ecoflowActualGrossMaterialCost,
-    costOfGoodsSold: nafasActualHardwareCOGS, 
+    costOfGoodsSold: nafasActualHardwareCOGS,
     discountAmount: supplierMaterialDiscountAmount,
-    priceAfterDiscount: initialAssetValueForClientLeaseTerms, 
-
-    originalSellingPrice: originalMonthlyLeasePayment_HardwareComponent_ExTax,
-    sellingPriceDiscountAmount: monthlySellingPriceDiscountAmount, 
-    finalSellingPrice: finalMonthlyHardwareLeasePayment_ExTax, 
-
-    taxAmount: totalTaxForPeriod, 
-    referralFeeAmount: totalReferralFeePaidForPeriod, 
-    
-    finalPrice: totalMonthlyClientOutlayForLeaseValue, 
-
-    downPaymentAmount: clientDownPaymentAmountValue,
-    totalLeasedValue: amountClientFinances, 
-    monthlyLeasePayment: finalMonthlyHardwareLeasePayment_IncTax_Client, 
-    totalLeaseRevenue: nafasTotalLeaseRevenueExClientTax, 
-    totalLeaseCost: nafasTotalLeasePeriodCosts, 
-    leaseProfit: leaseProfitValue,
-    calculatedLeaseGM: calculatedLeaseGMValue,
-    realizedResidualValue: clientResidualValue,
+    priceAfterDiscount: nafasActualHardwareCOGS,
+    originalSellingPrice: clientAssetValue, 
+    sellingPriceDiscountAmount: 0,
+    finalSellingPrice: clientAssetValue,
+    taxAmount: (clientMonthlyTaxOnHW * params.leasingPeriodMonths),
+    referralFeeAmount: referralFeeAmountPaid,
+    finalPrice: totalMonthlyClientOutlay,
+    totalLeasedValue: amountFinancedByClient,
+    monthlyLeasePayment: clientMonthlyHardwarePayment + clientMonthlyTaxOnHW,
+    totalLeaseRevenue: totalLeaseRevenueForNafas,
+    totalLeaseCost: totalLeaseCostsForNafas,
+    leaseProfit: leaseProfitForNafas,
+    calculatedLeaseGM: calculatedLeaseGM,
+    realizedResidualValue: realizedResidualValue,
+    downPaymentAmount: downPaymentAmount,
+    yearlyLeasingClientBreakdown,
+    nafasBankLoanAmortizationSchedule,
+    nafasBankLoanPrincipal,
+    totalInterestPaidToBankByNafas,
+    bundleAirGuardInLease: bundleAirGuard,
+    separateMonthlyAirGuardFeeClientExTax,
+    totalMonthlyClientOutlayForLease: totalMonthlyClientOutlay,
+    totalClientPaymentInclTax: downPaymentAmount + (totalMonthlyClientOutlay * params.leasingPeriodMonths) + realizedResidualValue,
     calculatedInstallationCost: dynamicInstallationCost,
     installationCostOptedOut: params.optOutInstallationCost,
-    calculatedAirGuardCostAnnual: dynamicAirGuardCostAnnual, 
+    calculatedAirGuardCostAnnual: dynamicAirGuardCostAnnual,
     airGuardCostOptedOut: params.optOutAirGuardCost,
     calculatedUninstallationCost: dynamicUninstallationCost,
     uninstallationCostOptedOut: params.optOutUninstallationCost,
     totalUpfrontShippingCost: dynamicShippingCost,
-    yearlyLeasingClientBreakdown: tempYearlyLeasingClientBreakdown, // Use the final array
-    nafasBankLoanAmortizationSchedule: params.useNafasBankFinancing ? nafasBankLoanAmortizationSchedule : undefined,
-    nafasBankLoanPrincipal: params.useNafasBankFinancing ? nafasBankLoanPrincipalAmount : undefined,
-    totalInterestPaidToBankByNafas: params.useNafasBankFinancing ? totalInterestPaidToBankByNafasAccumulated : undefined, // Store the one used for GM
-
-    bundleAirGuardInLease: bundleAirGuard,
-    separateMonthlyAirGuardFeeClientExTax: separateMonthlyAirGuardFeeClientExTaxValue,
-    totalMonthlyClientOutlayForLease: totalMonthlyClientOutlayForLeaseValue,
-    totalClientPaymentInclTax: totalClientPaymentInclTaxValue,
-
+    directPurchaseSellingPriceForLease: dpCosts.finalSellingPrice,
+    nafasBankInterestOnCost: totalInterestPaidToBankByNafas,
+    nafasCostWithBankInterest: costBaseForPricing,
+    grossMarginForLeasePricing: grossMarginForLeasePricing,
+    clientAmountToPayNoInterest: amountFinancedByClient,
+    monthlyPaymentNoInterest: params.leasingPeriodMonths > 0 ? amountFinancedByClient / params.leasingPeriodMonths : 0,
+    totalClientInterest: totalClientInterestPaid,
+    amountFinancedWithInterest: totalClientPaymentsForFinancedPortion,
+    monthlyPaymentWithInterest: clientMonthlyHardwarePayment,
+    totalRevenueWithInterest: totalLeaseRevenueForNafas,
+    gmDifference: gmDifference,
     breakdown: {
-      material: N_client > 0 ? ecoflowNetMaterialCostAfterDiscount / N_client : ecoflowNetMaterialCostAfterDiscount,
-      shipping: N_client > 0 ? dynamicShippingCost / N_client : dynamicShippingCost,
-      installation: N_client > 0 ? dynamicInstallationCost / N_client : dynamicInstallationCost,
-      airGuard: monthlyAirGuardCostToNafas, 
-      uninstallation: N_client > 0 ? dynamicUninstallationCost / N_client : dynamicUninstallationCost,
-      tax: taxOnHardwareLeaseMonthly + taxOnSeparateAGFeeMonthly,
-      referralFee: referralFeeAmortizedMonthly,
-      discount: (supplierMaterialDiscountAmount / N_client) + monthlySellingPriceDiscountAmount, 
-      cogsForChart: monthlyCogsForChart, 
-      gmForChart: monthlyGmForChart, 
+        material: ecoflowNetMaterialCostAfterDiscount,
+        shipping: dynamicShippingCost,
+        installation: dynamicInstallationCost,
+        uninstallation: dynamicUninstallationCost,
+        tax: clientMonthlyTaxOnHW,
+        referralFee: referralFeeAmountPaid / params.leasingPeriodMonths,
+        discount: 0,
+        airGuard: dynamicAirGuardCostAnnual / 12
     }
   };
 };

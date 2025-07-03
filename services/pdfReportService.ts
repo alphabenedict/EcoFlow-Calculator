@@ -1,9 +1,5 @@
 
 
-
-
-
-
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { ReportData, Currency, CalculatedCosts, EnvironmentalImpactParams, EnvironmentalImpactResults, AHUDetail, GroundingChunk, LeasingPricingParams, BuildingType } from '../types';
@@ -17,14 +13,14 @@ const PAGE_MARGIN_RIGHT = 14;
 const CONTENT_WIDTH = 210 - PAGE_MARGIN_LEFT - PAGE_MARGIN_RIGHT; // A4 width is 210mm
 const MAX_Y_CONTENT = 297 - PAGE_MARGIN_BOTTOM; // A4 height is 297mm
 
-// Financial Times-esque Colors
-const FT_PINK_BACKGROUND = '#FFF9F5'; // Very subtle pink for backgrounds
-const FT_TEXT_DARK = '#333333';
-const FT_TEXT_MEDIUM = '#555555';
-const FT_TEXT_LIGHT = '#777777';
-const FT_BORDER_LIGHT = '#EAEAEA';
-const FT_HEADER_DARK_BACKGROUND = '#262A33';
-const FT_WHITE = '#FFFFFF';
+// McKinsey-esque Colors
+const MCKINSEY_BLUE = '#005F9E';
+const MCKINSEY_LIGHT_BLUE = '#0073B6';
+const TEXT_COLOR_DARK = '#212529';
+const TEXT_COLOR_MEDIUM = '#495057';
+const TEXT_COLOR_LIGHT = '#6C757D';
+const BORDER_COLOR_LIGHT = '#DEE2E6';
+const BACKGROUND_LIGHT_GREY = '#F8F9FA';
 
 let currentPage = 1;
 let totalPages = 1; 
@@ -40,20 +36,20 @@ const SECTION_SPACING = 8; // Space after a major section like AI Recommendation
 const addPageHeader = (doc: jsPDF, reportTitle: string) => {
     if (currentPage === 1) return; // No header on title page
 
-    doc.setFont('times', 'normal');
+    doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
-    doc.setTextColor(FT_TEXT_LIGHT);
+    doc.setTextColor(TEXT_COLOR_LIGHT);
     doc.text(reportTitle, PAGE_MARGIN_LEFT, PAGE_MARGIN_TOP - 8);
-    doc.setLineWidth(0.2);
-    doc.setDrawColor(FT_BORDER_LIGHT);
+    doc.setLineWidth(0.1);
+    doc.setDrawColor(BORDER_COLOR_LIGHT);
     doc.line(PAGE_MARGIN_LEFT, PAGE_MARGIN_TOP - 5, PAGE_MARGIN_LEFT + CONTENT_WIDTH, PAGE_MARGIN_TOP - 5);
 };
 
 // Helper to add page footer
 const addPageFooter = (doc: jsPDF) => {
-    doc.setFont('times', 'normal');
+    doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
-    doc.setTextColor(FT_TEXT_LIGHT);
+    doc.setTextColor(TEXT_COLOR_LIGHT);
     const footerTextLeft = "Nafas Confidential";
     const footerTextRight = `Page ${currentPage} of ${totalPages}`; 
     
@@ -79,7 +75,7 @@ const checkAndAddPage = (doc: jsPDF, yPos: number, requiredSpace: number, report
 const formatCurrencyForPdf = (value: number | undefined, currency: Currency, withParenthesesForNegative = true): string => {
     if (value === undefined || isNaN(value)) return 'N/A';
     const currencyDetail = CURRENCY_OPTIONS.find(c => c.value === currency);
-    const symbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'р.ق' : '$')) : '$';
+    const symbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'ر.ق' : '$')) : '$';
 
     const formattedValue = Math.abs(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -99,27 +95,27 @@ const formatPercentageForPdf = (value: number | undefined): string => {
     return `${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 };
 
-// Helper to add a section title (FT Style)
+// Helper to add a section title (McKinsey Style)
 const addSectionTitle = (doc: jsPDF, title: string, yPos: number, sectionCounter?: number, reportTitleForHeader?: string): number => {
     yPos = checkAndAddPage(doc, yPos, 20, reportTitleForHeader || "Nafas Strategic Report");
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(14);
-    doc.setTextColor(FT_TEXT_DARK);
+    doc.setTextColor(MCKINSEY_BLUE);
     const fullTitle = sectionCounter ? `${sectionCounter}. ${title}` : title;
     doc.text(fullTitle, PAGE_MARGIN_LEFT, yPos);
-    doc.setLineWidth(0.4);
-    doc.setDrawColor(FT_TEXT_DARK);
+    doc.setLineWidth(0.3);
+    doc.setDrawColor(MCKINSEY_BLUE);
     doc.line(PAGE_MARGIN_LEFT, yPos + 2, PAGE_MARGIN_LEFT + CONTENT_WIDTH, yPos + 2);
-    doc.setFont('times', 'normal'); // Reset font to serif for body
-    doc.setTextColor(FT_TEXT_DARK);
+    doc.setFont('helvetica', 'normal'); // Reset font
+    doc.setTextColor(TEXT_COLOR_DARK);
     return yPos + 10;
 };
 
 // Helper for Key-Value pairs
 const addKeyValuePairs = (doc: jsPDF, pairs: { key: string, value: string | number | boolean | undefined }[], startY: number, currency?: Currency, reportTitleForHeader?: string): number => {
     let y = startY;
-    doc.setFont('times', 'normal');
     doc.setFontSize(9);
+    doc.setTextColor(TEXT_COLOR_MEDIUM);
 
     pairs.forEach(pair => {
         const keyText = `${pair.key}:`;
@@ -129,9 +125,9 @@ const addKeyValuePairs = (doc: jsPDF, pairs: { key: string, value: string | numb
         const lKey = pair.key.toLowerCase().trim();
 
         if (typeof pair.value === 'number') {
-            if (currency && !lKey.includes('percentage') && !lKey.includes('period') && !lKey.includes('cbm') && !lKey.includes('rate') && !lKey.includes('markup') && !lKey.includes('factor') && !lKey.includes('ahu') && !lKey.includes('pressure') && !lKey.includes('efficiency') && !lKey.includes('target gm') && !(lKey.includes('discount') && !lKey.includes('amount')) && !(lKey.includes('tax') && !lKey.includes('amount')) && !lKey.includes('interest rate') && !lKey.includes('residual value') && !lKey.includes('down pmt') && !lKey.includes('quantity') && !lKey.includes("nafas's bank loan interest rate") && !lKey.includes("jumlah pokok yang dicicil")) {
+            if (currency && !lKey.includes('percentage') && !lKey.includes('period') && !lKey.includes('cbm') && !lKey.includes('rate') && !lKey.includes('markup') && !lKey.includes('factor') && !lKey.includes('ahu') && !lKey.includes('pressure') && !lKey.includes('efficiency') && !lKey.includes('target gm') && !(lKey.includes('discount') && !lKey.includes('amount')) && !(lKey.includes('tax') && !lKey.includes('amount')) && !lKey.includes('interest rate') && !lKey.includes('residual value') && !lKey.includes('down pmt') && !lKey.includes('quantity') && !lKey.includes("nafas's bank loan interest rate")) {
                  displayValue = formatCurrencyForPdf(pair.value, currency);
-            } else if (currency && (lKey.includes('down pmt') || lKey.includes("jumlah pokok yang dicicil"))) {
+            } else if (currency && lKey.includes('down pmt')) {
                  displayValue = formatCurrencyForPdf(pair.value, currency);
             } else if (
                 lKey.includes('percentage') || lKey.includes('markup') || lKey.includes('target gm') ||
@@ -171,11 +167,11 @@ const addKeyValuePairs = (doc: jsPDF, pairs: { key: string, value: string | numb
 
         y = checkAndAddPage(doc, y, requiredPairSpace, reportTitleForHeader || "Nafas Strategic Report");
 
-        doc.setFont('times', 'bold');
-        doc.setTextColor(FT_TEXT_DARK);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(TEXT_COLOR_DARK);
         doc.text(keyText, PAGE_MARGIN_LEFT, y);
-        doc.setFont('times', 'normal');
-        doc.setTextColor(FT_TEXT_MEDIUM);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(TEXT_COLOR_MEDIUM);
         doc.text(valueLines, valueXPos, y);
         y += (valueLines.length * LINE_HEIGHT_NORMAL_TEXT) + (valueLines.length > 1 ? 1.5 : 1) ; // Adjusted spacing based on lines
     });
@@ -185,27 +181,27 @@ const addKeyValuePairs = (doc: jsPDF, pairs: { key: string, value: string | numb
 const addTitlePage = (doc: jsPDF, data: ReportData) => {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(24);
-    doc.setTextColor(FT_TEXT_DARK);
+    doc.setTextColor(MCKINSEY_BLUE);
     const mainTitle = data.projectName;
     const titleWidth = doc.getTextWidth(mainTitle);
     doc.text(mainTitle, doc.internal.pageSize.getWidth() / 2 - titleWidth / 2, 80);
 
-    doc.setFont('times', 'normal');
+    doc.setFont('helvetica', 'normal');
     doc.setFontSize(16);
-    doc.setTextColor(FT_TEXT_DARK);
+    doc.setTextColor(TEXT_COLOR_DARK);
     const subTitle = "Strategic Pricing & Recommendation Report";
     const subTitleWidth = doc.getTextWidth(subTitle);
     doc.text(subTitle, doc.internal.pageSize.getWidth() / 2 - subTitleWidth / 2, 95);
     
     doc.setFontSize(12);
-    doc.setTextColor(FT_TEXT_MEDIUM);
+    doc.setTextColor(TEXT_COLOR_MEDIUM);
     const forClient = "Prepared for Nafas Leadership";
     const forClientTextWidth = doc.getTextWidth(forClient);
     doc.text(forClient, doc.internal.pageSize.getWidth() / 2 - forClientTextWidth / 2, 105);
 
 
     doc.setFontSize(10);
-    doc.setTextColor(FT_TEXT_LIGHT);
+    doc.setTextColor(TEXT_COLOR_LIGHT);
     const dateText = `Date: ${data.generationDate}`;
     const dateTextWidth = doc.getTextWidth(dateText);
     doc.text(dateText, doc.internal.pageSize.getWidth() / 2 - dateTextWidth / 2, 125);
@@ -232,21 +228,19 @@ const renderAIRecommendation = (doc: jsPDF, markdownText: string, startY: number
         if (isSectionHeader) {
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(11);
-            doc.setTextColor(FT_TEXT_DARK);
+            doc.setTextColor(MCKINSEY_BLUE);
             textToDraw = line.substring(2, line.length - 3); 
         } else if (isBulletPoint) {
-            doc.setFont('times', 'normal');
             doc.setFontSize(9);
-            doc.setTextColor(FT_TEXT_MEDIUM);
+            doc.setTextColor(TEXT_COLOR_MEDIUM);
             const bullet = '\u2022';
             y = checkAndAddPage(doc, y, LINE_HEIGHT_NORMAL_TEXT, reportTitleForHeader); 
             doc.text(bullet, PAGE_MARGIN_LEFT + 3, y);
             textToDraw = line.substring(2);
             xOffset = 6; 
         } else { 
-            doc.setFont('times', 'normal');
             doc.setFontSize(9);
-            doc.setTextColor(FT_TEXT_MEDIUM);
+            doc.setTextColor(TEXT_COLOR_MEDIUM);
         }
             
         const splitText = doc.splitTextToSize(textToDraw, CONTENT_WIDTH - xOffset);
@@ -257,6 +251,11 @@ const renderAIRecommendation = (doc: jsPDF, markdownText: string, startY: number
         doc.text(splitText, PAGE_MARGIN_LEFT + xOffset, y);
         y += textHeight;
         y += (isSectionHeader ? HEADING_SPACING : PARAGRAPH_SPACING);
+
+        if (isSectionHeader) { 
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(TEXT_COLOR_DARK);
+        }
     });
     return y + SECTION_SPACING / 2; 
 };
@@ -303,12 +302,12 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
             yPos = checkAndAddPage(doc, yPos, requiredSpaceForGroundingHeader, reportTitleForHeader);
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(9);
-            doc.setTextColor(FT_TEXT_DARK);
+            doc.setTextColor(TEXT_COLOR_DARK);
             doc.text("Grounding Sources (from AI Web Search):", PAGE_MARGIN_LEFT, yPos);
             yPos += 5;
-            doc.setFont('times', 'normal');
+            doc.setFont('helvetica', 'normal');
             doc.setFontSize(8);
-            doc.setTextColor(FT_TEXT_MEDIUM);
+            doc.setTextColor(TEXT_COLOR_MEDIUM);
             data.aiRecommendationGroundingSources.forEach(source => {
                 const uri = source.web?.uri || source.retrievedContext?.uri;
                 const title = source.web?.title || source.retrievedContext?.title || uri;
@@ -353,10 +352,10 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
     yPos = checkAndAddPage(doc, yPos, requiredProductTableHeaderSpace, reportTitleForHeader);
     doc.setFontSize(10);
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(FT_TEXT_DARK);
+    doc.setTextColor(TEXT_COLOR_DARK);
     doc.text('Product Selection & Quantities:', PAGE_MARGIN_LEFT, yPos);
     yPos += 6;
-    doc.setFont('times', 'normal');
+    doc.setFont('helvetica', 'normal');
 
     const productTableData = data.productQuantities.map(pq => {
         const product = data.allProducts.find(p => p.id === pq.productId);
@@ -372,9 +371,9 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
         head: [['Product Name', 'Quantity', 'Unit']],
         body: productTableData,
         theme: 'grid',
-        headStyles: { fillColor: FT_HEADER_DARK_BACKGROUND, textColor: FT_WHITE, font: 'helvetica', fontStyle: 'bold', fontSize: 9, cellPadding: 2},
-        styles: { font: 'times', fontSize: 8, cellPadding: 1.8, lineColor: FT_BORDER_LIGHT, lineWidth: 0.1 },
-        alternateRowStyles: { fillColor: FT_PINK_BACKGROUND },
+        headStyles: { fillColor: MCKINSEY_BLUE, textColor: '#FFFFFF', fontStyle: 'bold', fontSize: 9, cellPadding: 2},
+        styles: { font: 'helvetica', fontSize: 8, cellPadding: 1.8, lineColor: BORDER_COLOR_LIGHT, lineWidth: 0.1 },
+        alternateRowStyles: { fillColor: BACKGROUND_LIGHT_GREY },
         didDrawPage: (hookData) => { 
             if (!isDryRun) addPageFooter(doc); 
             if (hookData.pageNumber > currentPage ) { 
@@ -391,10 +390,10 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
     yPos = checkAndAddPage(doc, yPos, requiredModelParamsHeaderSpace, reportTitleForHeader);
     doc.setFontSize(10);
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(FT_TEXT_DARK);
+    doc.setTextColor(TEXT_COLOR_DARK);
     doc.text('Model-Specific Input Parameters:', PAGE_MARGIN_LEFT, yPos);
     yPos += 6;
-    doc.setFont('times', 'normal');
+    doc.setFont('helvetica', 'normal');
 
     yPos = addKeyValuePairs(doc, [
         { key: "DP - Material Discount (%)", value: data.directPurchaseInputs.materialDiscountPercentage },
@@ -427,6 +426,7 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
     const buildingTypeOption = BUILDING_TYPE_OPTIONS.find(o => o.value === data.leasingInputs.buildingType);
     const leasingInputItems: {key: string; value: string | number | boolean | undefined}[] = [
         { key: "Lease - Building Type", value: buildingTypeOption ? buildingTypeOption.label : 'N/A' },
+        { key: "Lease - Target GM (%)", value: data.leasingInputs.targetGM },
         { key: "Lease - Discount (%)", value: data.leasingInputs.sellingPriceDiscountPercentage },
         { key: "Lease - Period (Months)", value: data.leasingInputs.periodMonths },
         { key: "Lease - Client Down Pmt (%)", value: data.leasingInputs.downPaymentPercentage },
@@ -440,16 +440,19 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
     if (data.leasingInputs.useNafasBankFinancing) {
         leasingInputItems.push(
             { key: "  Nafas's Bank Loan Interest Rate (% Ann.)", value: data.leasingInputs.nafasBankInterestRateAnnual },
+            { key: "  Include Nafas Shipping in Bank Loan", value: data.leasingInputs.includeShippingInNafasBankLoan },
         );
     }
     yPos = addKeyValuePairs(doc, leasingInputItems, yPos, data.currency, reportTitleForHeader);
 
+    // Bank Leasing Inputs section removed
     yPos += SECTION_SPACING;
 
     const financialModels = [
         { title: 'Direct Purchase Analysis', results: data.directPurchaseResults, inputs: data.directPurchaseInputs },
         { title: 'Subscription Analysis', results: data.subscriptionResults, inputs: data.subscriptionInputs },
-        { title: 'In-House Leasing Analysis', results: data.leasingResults, inputs: data.leasingInputs },
+        { title: 'Financing Lease Analysis', results: data.leasingResults, inputs: data.leasingInputs },
+        // Bank/3rd Party Leasing model removed
     ];
         
     const getModelDetails = (modelName: string, modelResults: CalculatedCosts | null | undefined, modelInputs: any) => {
@@ -457,7 +460,12 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
         
         if (modelName === 'Direct Purchase Analysis') {
             const dp = modelResults as CalculatedCosts;
-            const cogsLabel = 'Total Direct Costs (COGS)';
+             const cogsComponents: string[] = ["Material"];
+            if (dp.shippingCostIncludedInCOGS) cogsComponents.push("Shipping");
+            if (dp.installationCostIncludedInCOGS) cogsComponents.push("Installation");
+            if (dp.airGuardCostIncludedInCOGS_DP) cogsComponents.push("1st Yr AirGuard");
+            if (dp.uninstallationCostIncludedInCOGS) cogsComponents.push("Uninstallation");
+            const cogsLabel = `Total Direct Costs (COGS: ${cogsComponents.join('+')})`;
 
             return [
                 { key: "Net Material Cost", value: dp.breakdown.material},
@@ -504,17 +512,17 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
                 { key: "Total Profit (Period)", value: sub.subscriptionProfit },
             ];
         }
-         if (modelName === 'In-House Leasing Analysis') {
+         if (modelName === 'Financing Lease Analysis') {
             const lease = modelResults as CalculatedCosts;
-            const leaseInputs = modelInputs as ReportData['leasingInputs'];
+            const leaseInputs = modelInputs as ReportData['leasingInputs']; // Corrected type
             const items = [
                 { key: "Client Down Payment", value: lease.downPaymentAmount},
-                { key: "Jumlah Pokok yang Dicicil", value: lease.totalLeasedValue },
+                { key: "Net Amount Financed by Client", value: lease.totalLeasedValue },
                 { key: "Monthly HW Lease Pmt (Client, incl. HW tax)", value: lease.monthlyLeasePayment },
                 { key: "Total Revenue (excl. client tax)", value: lease.totalLeaseRevenue },
                 { key: "Residual Value Realized", value: lease.realizedResidualValue },
                 { key: "Nafas Total HW COGS", value: lease.costOfGoodsSold },
-                { key: "Total AirGuard Cost (Nafas OpEx)", value: lease.calculatedAirGuardCostAnnual ? lease.calculatedAirGuardCostAnnual * ((leaseInputs.periodMonths || 1) / 12) : 0},
+                { key: "Total AirGuard Cost (Nafas OpEx)", value: lease.calculatedAirGuardCostAnnual ? lease.calculatedAirGuardCostAnnual * ((leaseInputs.periodMonths || 1) / 12) : 0}, // Corrected property access
             ];
             if (leaseInputs.useNafasBankFinancing) {
                 items.push(
@@ -530,6 +538,7 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
             );
             return items;
         }
+        // Removed Bank/3rd Party Leasing details
         return [];
     };
 
@@ -547,10 +556,10 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
         yPos = checkAndAddPage(doc, yPos, requiredTableSpace, reportTitleForHeader);
         doc.setFontSize(10);
         doc.setFont('helvetica', 'bold');
-        doc.setTextColor(FT_TEXT_DARK);
+        doc.setTextColor(TEXT_COLOR_DARK);
         doc.text('Subscription Yearly Financial Breakdown:', PAGE_MARGIN_LEFT, yPos);
         yPos += 7;
-        doc.setFont('times', 'normal');
+        doc.setFont('helvetica', 'normal');
 
         const yearlySubTableData = data.subscriptionResults.yearlySubscriptionBreakdown.map(item => [
             item.year.toString(),
@@ -570,9 +579,9 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
             head: [['Year', 'Revenue', 'Cum. Rev.', 'HW Amort.', 'AirGuard', 'Referral', 'Uninstall', 'Profit', 'Cum. Profit', 'Cum. Cash Flow']],
             body: yearlySubTableData,
             theme: 'grid',
-            headStyles: { fillColor: FT_HEADER_DARK_BACKGROUND, textColor: FT_WHITE, font: 'helvetica', fontStyle: 'bold', fontSize: 7, cellPadding: 1.5 },
-            styles: { font: 'times', fontSize: 6.5, cellPadding: 1, lineColor: FT_BORDER_LIGHT, lineWidth: 0.1 },
-            alternateRowStyles: { fillColor: FT_PINK_BACKGROUND },
+            headStyles: { fillColor: MCKINSEY_BLUE, textColor: '#FFFFFF', fontStyle: 'bold', fontSize: 7, cellPadding: 1.5 },
+            styles: { font: 'helvetica', fontSize: 6.5, cellPadding: 1, lineColor: BORDER_COLOR_LIGHT, lineWidth: 0.1 },
+            alternateRowStyles: { fillColor: BACKGROUND_LIGHT_GREY },
             columnStyles: { 0: { halign: 'center', cellWidth: 10 }, 1: {halign: 'right'}, 2: {halign: 'right'}, 3: {halign: 'right'}, 4: {halign: 'right'}, 5: {halign: 'right'}, 6: {halign: 'right'}, 7: {halign: 'right'}, 8: {halign: 'right'}, 9: {halign: 'right'} },
             didDrawPage: (hookData) => { 
                 if (!isDryRun) addPageFooter(doc); 
@@ -591,10 +600,10 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
         yPos = checkAndAddPage(doc, yPos, requiredTableSpace, reportTitleForHeader);
         doc.setFontSize(10);
         doc.setFont('helvetica', 'bold');
-        doc.setTextColor(FT_TEXT_DARK);
-        doc.text('In-House Leasing: Client Payment & Nafas Revenue Breakdown (Annual)', PAGE_MARGIN_LEFT, yPos);
+        doc.setTextColor(TEXT_COLOR_DARK);
+        doc.text('Financing Lease: Detailed Annual Breakdown (Client Perspective)', PAGE_MARGIN_LEFT, yPos);
         yPos += 7;
-        doc.setFont('times', 'normal');
+        doc.setFont('helvetica', 'normal');
 
         const yearlyLeasingTableData = data.leasingResults.yearlyLeasingClientBreakdown.map(item => [
             item.year.toString(),
@@ -619,9 +628,9 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
                 return row;
             }),
             theme: 'grid',
-            headStyles: { fillColor: FT_HEADER_DARK_BACKGROUND, textColor: FT_WHITE, font: 'helvetica', fontStyle: 'bold', fontSize: 7, cellPadding: 1.5 },
-            styles: { font: 'times', fontSize: 6.5, cellPadding: 1, lineColor: FT_BORDER_LIGHT, lineWidth: 0.1 },
-            alternateRowStyles: { fillColor: FT_PINK_BACKGROUND },
+            headStyles: { fillColor: MCKINSEY_BLUE, textColor: '#FFFFFF', fontStyle: 'bold', fontSize: 7, cellPadding: 1.5 },
+            styles: { font: 'helvetica', fontSize: 6.5, cellPadding: 1, lineColor: BORDER_COLOR_LIGHT, lineWidth: 0.1 },
+            alternateRowStyles: { fillColor: BACKGROUND_LIGHT_GREY },
              columnStyles: { 0: { halign: 'center', cellWidth: 10 } },
             didDrawPage: (hookData) => { 
                 if (!isDryRun) addPageFooter(doc); 
@@ -641,10 +650,10 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
         yPos = checkAndAddPage(doc, yPos, requiredTableSpace, reportTitleForHeader);
         doc.setFontSize(10);
         doc.setFont('helvetica', 'bold');
-        doc.setTextColor(FT_TEXT_DARK);
+        doc.setTextColor(TEXT_COLOR_DARK);
         doc.text('Nafas Bank Loan Amortization Schedule (Internal)', PAGE_MARGIN_LEFT, yPos);
         yPos += 7;
-        doc.setFont('times', 'normal');
+        doc.setFont('helvetica', 'normal');
 
         const bankLoanTableData = data.leasingResults.nafasBankLoanAmortizationSchedule.map(item => [
             item.year.toString(),
@@ -663,9 +672,9 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
             head: [bankLoanTableHeaders],
             body: bankLoanTableData,
             theme: 'grid',
-            headStyles: { fillColor: FT_HEADER_DARK_BACKGROUND, textColor: FT_WHITE, font: 'helvetica', fontStyle: 'bold', fontSize: 7, cellPadding: 1.5 },
-            styles: { font: 'times', fontSize: 6.5, cellPadding: 1, lineColor: FT_BORDER_LIGHT, lineWidth: 0.1 },
-            alternateRowStyles: { fillColor: FT_PINK_BACKGROUND },
+            headStyles: { fillColor: MCKINSEY_LIGHT_BLUE, textColor: '#FFFFFF', fontStyle: 'bold', fontSize: 7, cellPadding: 1.5 },
+            styles: { font: 'helvetica', fontSize: 6.5, cellPadding: 1, lineColor: BORDER_COLOR_LIGHT, lineWidth: 0.1 },
+            alternateRowStyles: { fillColor: BACKGROUND_LIGHT_GREY },
             columnStyles: { 0: { halign: 'center', cellWidth: 10 }, 6: {cellWidth: 25, halign: 'right'} },
             didDrawPage: (hookData) => { 
                 if (!isDryRun) addPageFooter(doc); 
@@ -690,10 +699,10 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
         yPos = checkAndAddPage(doc, yPos, requiredEnvHeaderSpace, reportTitleForHeader);
         doc.setFontSize(10);
         doc.setFont('helvetica', 'bold');
-        doc.setTextColor(FT_TEXT_DARK);
+        doc.setTextColor(TEXT_COLOR_DARK);
         doc.text('AHU Specifications:', PAGE_MARGIN_LEFT, yPos);
         yPos += 6;
-        doc.setFont('times', 'normal');
+        doc.setFont('helvetica', 'normal');
 
         if (envParams.ahuDetails && envParams.ahuDetails.length > 0) {
             envParams.ahuDetails.forEach((detail, index) => {
@@ -715,10 +724,10 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
         yPos = checkAndAddPage(doc, yPos, requiredEnvHeaderSpace, reportTitleForHeader);
         doc.setFontSize(10);
         doc.setFont('helvetica', 'bold');
-        doc.setTextColor(FT_TEXT_DARK);
+        doc.setTextColor(TEXT_COLOR_DARK);
         doc.text('General Operational Parameters:', PAGE_MARGIN_LEFT, yPos);
         yPos += 6;
-        doc.setFont('times', 'normal');
+        doc.setFont('helvetica', 'normal');
         yPos = addKeyValuePairs(doc, [
             { key: "Fan Efficiency (%)", value: envParams.fanEfficiencyPercentage },
             { key: "Operation (hrs/day)", value: envParams.operationHoursPerDay },
@@ -735,10 +744,10 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
         yPos = checkAndAddPage(doc, yPos, requiredEnvHeaderSpace, reportTitleForHeader);
         doc.setFontSize(10);
         doc.setFont('helvetica', 'bold');
-        doc.setTextColor(FT_TEXT_DARK);
+        doc.setTextColor(TEXT_COLOR_DARK);
         doc.text('Annual Savings with Nafas Solutions:', PAGE_MARGIN_LEFT, yPos);
         yPos += 6;
-        doc.setFont('times', 'normal');
+        doc.setFont('helvetica', 'normal');
         yPos = addKeyValuePairs(doc, [
             { key: "Energy Saved (kWh/yr)", value: envResults.annualSavings.energy_kWh }, 
             { key: "Cost Saved ($/yr)", value: envResults.annualSavings.cost }, 
@@ -749,10 +758,10 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
         yPos = checkAndAddPage(doc, yPos, requiredEnvHeaderSpace, reportTitleForHeader);
         doc.setFontSize(10);
         doc.setFont('helvetica', 'bold');
-        doc.setTextColor(FT_TEXT_DARK);
+        doc.setTextColor(TEXT_COLOR_DARK);
         doc.text('Comparative Analysis (Annual):', PAGE_MARGIN_LEFT, yPos);
         yPos += 6;
-        doc.setFont('times', 'normal');
+        doc.setFont('helvetica', 'normal');
 
         const envComparisonTableData = [
             ["Energy (kWh)", formatNumberForPdf(envResults.existingFilter.annualEnergyConsumption_kWh,0), formatNumberForPdf(envResults.ecoflowFilter.annualEnergyConsumption_kWh,0), formatNumberForPdf(envResults.annualSavings.energy_kWh,0)],
@@ -764,9 +773,9 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
             head: [['Metric', 'Existing Filter', 'Nafas Solutions', 'Savings']],
             body: envComparisonTableData,
             theme: 'grid',
-            headStyles: { fillColor: FT_HEADER_DARK_BACKGROUND, textColor: FT_WHITE, font: 'helvetica', fontStyle: 'bold', fontSize: 9, cellPadding: 2 },
-            styles: { font: 'times', fontSize: 8, cellPadding: 1.8, lineColor: FT_BORDER_LIGHT, lineWidth: 0.1 },
-            alternateRowStyles: { fillColor: FT_PINK_BACKGROUND },
+            headStyles: { fillColor: MCKINSEY_BLUE, textColor: '#FFFFFF', fontStyle: 'bold', fontSize: 9, cellPadding: 2 },
+            styles: { font: 'helvetica', fontSize: 8, cellPadding: 1.8, lineColor: BORDER_COLOR_LIGHT, lineWidth: 0.1 },
+            alternateRowStyles: { fillColor: BACKGROUND_LIGHT_GREY },
             didDrawPage: (hookData) => { 
                 if (!isDryRun) addPageFooter(doc); 
                 if (hookData.pageNumber > currentPage) {
@@ -779,10 +788,41 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
         yPos = (doc as any).lastAutoTable.finalY + 7;
 
         yPos += PARAGRAPH_SPACING;
+
+        yPos = checkAndAddPage(doc, yPos, requiredEnvHeaderSpace, reportTitleForHeader);
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(TEXT_COLOR_DARK);
+        doc.text('CO2 Savings Equivalencies (Over 5 Years):', PAGE_MARGIN_LEFT, yPos);
+        yPos += 4;
+        doc.setFontSize(9);
+        doc.setTextColor(TEXT_COLOR_MEDIUM);
+        const co2FiveYearSavingsText = `Total CO2 emissions reduced over 5 years: ${formatNumberForPdf(envResults.fiveYearSavings.co2_kgCO2e, 0)} kg CO2e. This is equivalent to:`;
+        const co2SplitText = doc.splitTextToSize(co2FiveYearSavingsText, CONTENT_WIDTH);
+        yPos = checkAndAddPage(doc, yPos, co2SplitText.length * LINE_HEIGHT_NORMAL_TEXT, reportTitleForHeader);
+        doc.text(co2SplitText, PAGE_MARGIN_LEFT, yPos);
+        yPos += (co2SplitText.length * LINE_HEIGHT_NORMAL_TEXT) + 2;
+        
+        doc.setFont('helvetica', 'normal');
+        yPos = addKeyValuePairs(doc, [
+            { key: "Trees Planted", value: formatNumberForPdf(envResults.equivalencies.treesPlanted, 0) },
+            { key: "Km Driven Avoided", value: `${formatNumberForPdf(envResults.equivalencies.kmDrivenAvoided, 0)} km` },
+            { key: "Short-Haul Flights Avoided", value: formatNumberForPdf(envResults.equivalencies.shortHaulFlightsAvoided, 0) },
+            { key: "Beef Production Avoided", value: `${formatNumberForPdf(envResults.equivalencies.kgBeefProductionAvoided, 0)} kg` },
+        ], yPos, data.currency, reportTitleForHeader);
+         
+         const equivalencyNote = `Equivalency factors (approx): Tree: ${EFFECTIVE_SDG_EQUIVALENCY_FACTORS.kgCO2ePerTreeYear}kgCO2e/yr, Car: ${EFFECTIVE_SDG_EQUIVALENCY_FACTORS.kgCO2ePerKmDriven.toFixed(3)}kgCO2e/km, Flight: ${EFFECTIVE_SDG_EQUIVALENCY_FACTORS.kgCO2ePerShortHaulFlight}kgCO2e/event, Beef: ${EFFECTIVE_SDG_EQUIVALENCY_FACTORS.kgCO2ePerKgBeef}kgCO2e/kg.`;
+         const noteSplitText = doc.splitTextToSize(equivalencyNote, CONTENT_WIDTH);
+         yPos = checkAndAddPage(doc, yPos, noteSplitText.length * 3.5, reportTitleForHeader); 
+         doc.setFontSize(7);
+         doc.setTextColor(TEXT_COLOR_LIGHT);
+         doc.text(noteSplitText, PAGE_MARGIN_LEFT, yPos);
+         yPos += (noteSplitText.length * 3.5) + SECTION_SPACING;
+         doc.setTextColor(TEXT_COLOR_DARK); 
     }
 
     if (!isDryRun) {
-        addPageFooter(doc);
+      addPageFooter(doc); // Add footer to the last page
     }
 
     return yPos;

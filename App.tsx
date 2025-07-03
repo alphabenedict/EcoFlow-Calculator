@@ -1,4 +1,9 @@
 
+
+
+
+
+
 import * as React from 'react';
 import { TabsComponent } from './components/common/TabsComponent';
 import { DirectPurchaseResultsView } from './components/views/DirectPurchaseView';
@@ -27,7 +32,6 @@ import {
   EnvironmentalImpactResults,
   GenerateContentResponseData,
   BuildingType,
-  ProjectState,
 } from './types';
 import {
   ALL_PRODUCTS,
@@ -42,6 +46,7 @@ import {
   DEFAULT_DIRECT_PURCHASE_TARGET_GM,
   DEFAULT_DIRECT_PURCHASE_MATERIAL_DISCOUNT_PERCENTAGE,
   DEFAULT_SUBSCRIPTION_TARGET_GM,
+  DEFAULT_LEASING_TARGET_GM,
   DEFAULT_USE_CUSTOM_INSTALLATION_COST,
   DEFAULT_CUSTOM_INSTALLATION_COST,
   DEFAULT_USE_CUSTOM_AIRGUARD_COST,
@@ -59,15 +64,19 @@ import {
   LEASING_RESIDUAL_VALUE_SCHEDULES,
   DEFAULT_USE_NAFAS_BANK_FINANCING,
   DEFAULT_NAFAS_BANK_INTEREST_RATE,
+  DEFAULT_INCLUDE_SHIPPING_IN_NAFAS_BANK_LOAN,
   BUILDING_TYPE_OPTIONS,
+  EXCHANGE_RATES_FROM_USD,
+  PER_UNIT_INSTALLATION_COST_USD,
+  PER_UNIT_AIRGUARD_SERVICE_COST_ANNUAL_USD,
+  PER_UNIT_UNINSTALLATION_COST_USD,
 } from './constants';
 import {
   calculateDirectPurchaseCosts,
   calculateSubscriptionCosts,
   calculateLeasingCosts,
   calculateTotalCBM,
-  calculateDynamicShippingCost,
-  convertPrice
+  calculateDynamicShippingCost
 } from './services/pricingService';
 import { generatePdfReport } from './services/pdfReportService';
 import { calculateEnvironmentalImpact } from './services/environmentalImpactService';
@@ -75,8 +84,8 @@ import { calculateEnvironmentalImpact } from './services/environmentalImpactServ
 const App: React.FC = () => {
   const pricingModelTabs: Tab[] = [ 
     { id: 'directPurchase', label: 'Direct Purchase' },
+    { id: 'leasing', label: 'Financing Lease' },
     { id: 'subscription', label: 'Subscription' },
-    { id: 'leasing', label: 'In-House Leasing' },
   ];
 
   const resultsTabs: Tab[] = [
@@ -131,6 +140,7 @@ const App: React.FC = () => {
   const [subscriptionPricingDriver, setSubscriptionPricingDriver] = React.useState<'gm' | 'payback'>(DEFAULT_SUBSCRIPTION_PARAMS.pricingDriver || 'payback');
   const [subscriptionTargetPaybackMonths, setSubscriptionTargetPaybackMonths] = React.useState<number>(DEFAULT_SUBSCRIPTION_PARAMS.targetPaybackPeriodMonths || SUBSCRIPTION_PAYBACK_TARGETS[DEFAULT_SUBSCRIPTION_PARAMS.subscriptionPeriodMonths]);
 
+  const [leasingTargetGM, setLeasingTargetGM] = React.useState<number>(DEFAULT_LEASING_TARGET_GM);
   const [leasingSellingPriceDiscount, setLeasingSellingPriceDiscount] = React.useState<number>(DEFAULT_LEASING_PARAMS.sellingPriceDiscountPercentage);
   const [leasingPeriodMonths, setLeasingPeriodMonths] = React.useState<number>(DEFAULT_LEASING_PARAMS.leasingPeriodMonths);
   const [leasingResidualValuePercentage, setLeasingResidualValuePercentage] = React.useState<number>(DEFAULT_LEASING_PARAMS.residualValuePercentage);
@@ -142,7 +152,9 @@ const App: React.FC = () => {
   const [bundleAirGuardInLease, setBundleAirGuardInLease] = React.useState<boolean>(DEFAULT_LEASING_PARAMS.bundleAirGuardInLease !== undefined ? DEFAULT_LEASING_PARAMS.bundleAirGuardInLease : true);
   const [useNafasBankFinancing, setUseNafasBankFinancing] = React.useState<boolean>(DEFAULT_LEASING_PARAMS.useNafasBankFinancing || DEFAULT_USE_NAFAS_BANK_FINANCING);
   const [nafasBankInterestRateAnnual, setNafasBankInterestRateAnnual] = React.useState<number>(DEFAULT_LEASING_PARAMS.nafasBankInterestRateAnnual || DEFAULT_NAFAS_BANK_INTEREST_RATE);
+  const [includeShippingInNafasBankLoan, setIncludeShippingInNafasBankLoan] = React.useState<boolean>(DEFAULT_LEASING_PARAMS.includeShippingInNafasBankLoan || DEFAULT_INCLUDE_SHIPPING_IN_NAFAS_BANK_LOAN);
   const [leasingBuildingType, setLeasingBuildingType] = React.useState<BuildingType>(DEFAULT_LEASING_PARAMS.buildingType || BuildingType.BalancedUse);
+  const [leasingOverrideSellingPrice, setLeasingOverrideSellingPrice] = React.useState<number | null>(null);
 
   const [useCustomInstallationCost, setUseCustomInstallationCost] = React.useState<boolean>(DEFAULT_USE_CUSTOM_INSTALLATION_COST);
   const [customInstallationCost, setCustomInstallationCost] = React.useState<number>(DEFAULT_CUSTOM_INSTALLATION_COST);
@@ -154,6 +166,10 @@ const App: React.FC = () => {
   const [optOutInstallationCost, setOptOutInstallationCost] = React.useState<boolean>(DEFAULT_COMMON_PARAMS_BASE.optOutInstallationCost || false);
   const [optOutUninstallationCost, setOptOutUninstallationCost] = React.useState<boolean>(DEFAULT_COMMON_PARAMS_BASE.optOutUninstallationCost || false);
   const [optOutAirGuardCost, setOptOutAirGuardCost] = React.useState<boolean>(DEFAULT_COMMON_PARAMS_BASE.optOutAirGuardCost || false);
+  
+  const [calculatedInstallationCost, setCalculatedInstallationCost] = React.useState<number>(0);
+  const [calculatedAirGuardCostAnnual, setCalculatedAirGuardCostAnnual] = React.useState<number>(0);
+  const [calculatedUninstallationCost, setCalculatedUninstallationCost] = React.useState<number>(0);
 
   const [directPurchaseCosts, setDirectPurchaseCosts] = React.useState<CalculatedCosts | null>(null);
   const [subscriptionCosts, setSubscriptionCosts] = React.useState<CalculatedCosts | null>(null);
@@ -164,214 +180,6 @@ const App: React.FC = () => {
   const [autoSyncEnvFactors, setAutoSyncEnvFactors] = React.useState<boolean>(true);
   const [isLoadingReport, setIsLoadingReport] = React.useState<boolean>(false);
 
-  // Recent Projects state
-  const [recentProjects, setRecentProjects] = React.useState<ProjectState[]>([]);
-  const [isRecentProjectsOpen, setIsRecentProjectsOpen] = React.useState(false);
-  const recentProjectsRef = React.useRef<HTMLDivElement>(null);
-  
-  // Save status state
-  const [saveStatus, setSaveStatus] = React.useState<'idle' | 'saving' | 'saved'>('idle');
-  const saveDebounceTimer = React.useRef<number | undefined>();
-  const statusResetTimer = React.useRef<number | undefined>();
-
-  React.useEffect(() => {
-    try {
-      const savedProjectsRaw = localStorage.getItem('nafas_recent_projects');
-      if (savedProjectsRaw) {
-        const savedProjects = JSON.parse(savedProjectsRaw) as ProjectState[];
-        setRecentProjects(savedProjects);
-      }
-    } catch (error) {
-      console.error("Failed to load recent projects from localStorage", error);
-      localStorage.removeItem('nafas_recent_projects');
-    }
-  }, []);
-
-  React.useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-        if (recentProjectsRef.current && !recentProjectsRef.current.contains(event.target as Node)) {
-            setIsRecentProjectsOpen(false);
-        }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-        document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [recentProjectsRef]);
-
-  const gatherCurrentState = React.useCallback((): ProjectState => ({
-    id: projectName,
-    lastUpdated: new Date().toISOString(),
-    projectName,
-    productQuantities,
-    currency,
-    shipToDestination,
-    incoterm,
-    useCustomShippingCost,
-    customShippingCost,
-    directPurchaseTargetGM,
-    directPurchaseMaterialDiscountPercentage,
-    directPurchaseSellingPriceDiscount,
-    directPurchaseTaxPercentage,
-    directPurchaseReferralFeePercentage,
-    directPurchaseIncludeShippingInCOGS,
-    directPurchaseIncludeInstallationInCOGS,
-    directPurchaseIncludeFirstYearAirGuardInCOGS,
-    directPurchaseIncludeUninstallationInCOGS,
-    subscriptionTargetGM,
-    subscriptionSellingPriceDiscount,
-    subscriptionPeriodMonths,
-    subscriptionTaxPercentage,
-    subscriptionReferralFeePercentage,
-    subscriptionMaterialDiscountPercentage,
-    subscriptionPricingDriver,
-    subscriptionTargetPaybackMonths,
-    leasingSellingPriceDiscount,
-    leasingPeriodMonths,
-    leasingResidualValuePercentage,
-    leasingInterestRateAnnual,
-    leasingTaxPercentage,
-    leasingReferralFeePercentage,
-    leasingMaterialDiscountPercentage,
-    leasingDownPaymentPercentage,
-    bundleAirGuardInLease,
-    useNafasBankFinancing,
-    nafasBankInterestRateAnnual,
-    leasingBuildingType,
-    useCustomInstallationCost,
-    customInstallationCost,
-    useCustomAirGuardCost,
-    customAirGuardCostAnnual,
-    useCustomUninstallationCost,
-    customUninstallationCost,
-    optOutInstallationCost,
-    optOutUninstallationCost,
-    optOutAirGuardCost,
-    envImpactParams,
-    autoSyncEnvFactors,
-    openSections
-  }), [
-      projectName, productQuantities, currency, shipToDestination, incoterm, useCustomShippingCost, customShippingCost,
-      directPurchaseTargetGM, directPurchaseMaterialDiscountPercentage, directPurchaseSellingPriceDiscount, directPurchaseTaxPercentage, directPurchaseReferralFeePercentage,
-      directPurchaseIncludeShippingInCOGS, directPurchaseIncludeInstallationInCOGS, directPurchaseIncludeFirstYearAirGuardInCOGS, directPurchaseIncludeUninstallationInCOGS,
-      subscriptionTargetGM, subscriptionSellingPriceDiscount, subscriptionPeriodMonths, subscriptionTaxPercentage, subscriptionReferralFeePercentage,
-      subscriptionMaterialDiscountPercentage, subscriptionPricingDriver, subscriptionTargetPaybackMonths,
-      leasingSellingPriceDiscount, leasingPeriodMonths, leasingResidualValuePercentage, leasingInterestRateAnnual,
-      leasingTaxPercentage, leasingReferralFeePercentage, leasingMaterialDiscountPercentage, leasingDownPaymentPercentage,
-      bundleAirGuardInLease, useNafasBankFinancing, nafasBankInterestRateAnnual, leasingBuildingType,
-      useCustomInstallationCost, customInstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, useCustomUninstallationCost,
-      customUninstallationCost, optOutInstallationCost, optOutUninstallationCost, optOutAirGuardCost, envImpactParams, autoSyncEnvFactors, openSections
-  ]);
-
-  const loadProject = (project: ProjectState) => {
-    setProjectName(project.projectName || "");
-    setProductQuantities(project.productQuantities || []);
-    setCurrency(project.currency || DEFAULT_COMMON_PARAMS_BASE.currency);
-    setShipToDestination(project.shipToDestination || DEFAULT_COMMON_PARAMS_BASE.shipToDestination);
-    setIncoterm(project.incoterm || DEFAULT_COMMON_PARAMS_BASE.incoterm);
-    setUseCustomShippingCost(project.useCustomShippingCost ?? DEFAULT_USE_CUSTOM_SHIPPING_COST);
-    setCustomShippingCost(project.customShippingCost ?? DEFAULT_CUSTOM_SHIPPING_COST);
-    
-    setDirectPurchaseTargetGM(project.directPurchaseTargetGM ?? DEFAULT_DIRECT_PURCHASE_TARGET_GM);
-    setDirectPurchaseMaterialDiscountPercentage(project.directPurchaseMaterialDiscountPercentage ?? DEFAULT_DIRECT_PURCHASE_MATERIAL_DISCOUNT_PERCENTAGE);
-    setDirectPurchaseSellingPriceDiscount(project.directPurchaseSellingPriceDiscount ?? DEFAULT_DIRECT_PURCHASE_PARAMS.sellingPriceDiscountPercentage);
-    setDirectPurchaseTaxPercentage(project.directPurchaseTaxPercentage ?? DEFAULT_DIRECT_PURCHASE_PARAMS.taxPercentage);
-    setDirectPurchaseReferralFeePercentage(project.directPurchaseReferralFeePercentage ?? DEFAULT_DIRECT_PURCHASE_PARAMS.referralFeePercentage);
-    setDirectPurchaseIncludeShippingInCOGS(project.directPurchaseIncludeShippingInCOGS ?? DEFAULT_DIRECT_PURCHASE_PARAMS.includeShippingInCOGS);
-    setDirectPurchaseIncludeInstallationInCOGS(project.directPurchaseIncludeInstallationInCOGS ?? DEFAULT_DIRECT_PURCHASE_PARAMS.includeInstallationInCOGS);
-    setDirectPurchaseIncludeFirstYearAirGuardInCOGS(project.directPurchaseIncludeFirstYearAirGuardInCOGS ?? DEFAULT_DIRECT_PURCHASE_PARAMS.includeFirstYearAirGuardInCOGS);
-    setDirectPurchaseIncludeUninstallationInCOGS(project.directPurchaseIncludeUninstallationInCOGS ?? DEFAULT_DIRECT_PURCHASE_PARAMS.includeUninstallationInCOGS);
-
-    const subPeriod = project.subscriptionPeriodMonths ?? DEFAULT_SUBSCRIPTION_PARAMS.subscriptionPeriodMonths;
-    setSubscriptionTargetGM(project.subscriptionTargetGM ?? DEFAULT_SUBSCRIPTION_PARAMS.targetGM);
-    setSubscriptionSellingPriceDiscount(project.subscriptionSellingPriceDiscount ?? DEFAULT_SUBSCRIPTION_PARAMS.sellingPriceDiscountPercentage);
-    setSubscriptionPeriodMonths(subPeriod);
-    setSubscriptionTaxPercentage(project.subscriptionTaxPercentage ?? DEFAULT_SUBSCRIPTION_PARAMS.taxPercentage);
-    setSubscriptionReferralFeePercentage(project.subscriptionReferralFeePercentage ?? DEFAULT_SUBSCRIPTION_PARAMS.referralFeePercentage);
-    setSubscriptionMaterialDiscountPercentage(project.subscriptionMaterialDiscountPercentage ?? DEFAULT_SUBSCRIPTION_PARAMS.discountPercentage);
-    setSubscriptionPricingDriver(project.subscriptionPricingDriver || 'payback');
-    setSubscriptionTargetPaybackMonths(project.subscriptionTargetPaybackMonths ?? SUBSCRIPTION_PAYBACK_TARGETS[subPeriod]);
-
-    setLeasingSellingPriceDiscount(project.leasingSellingPriceDiscount ?? DEFAULT_LEASING_PARAMS.sellingPriceDiscountPercentage);
-    setLeasingPeriodMonths(project.leasingPeriodMonths ?? DEFAULT_LEASING_PARAMS.leasingPeriodMonths);
-    setLeasingResidualValuePercentage(project.leasingResidualValuePercentage ?? DEFAULT_LEASING_PARAMS.residualValuePercentage);
-    setLeasingInterestRateAnnual(project.leasingInterestRateAnnual ?? DEFAULT_LEASING_PARAMS.interestRateAnnual);
-    setLeasingTaxPercentage(project.leasingTaxPercentage ?? DEFAULT_LEASING_PARAMS.taxPercentage);
-    setLeasingReferralFeePercentage(project.leasingReferralFeePercentage ?? DEFAULT_LEASING_PARAMS.referralFeePercentage);
-    setLeasingMaterialDiscountPercentage(project.leasingMaterialDiscountPercentage ?? DEFAULT_LEASING_PARAMS.discountPercentage);
-    setLeasingDownPaymentPercentage(project.leasingDownPaymentPercentage ?? DEFAULT_LEASING_PARAMS.downPaymentPercentage);
-    setBundleAirGuardInLease(project.bundleAirGuardInLease ?? DEFAULT_LEASING_PARAMS.bundleAirGuardInLease);
-    setUseNafasBankFinancing(project.useNafasBankFinancing ?? DEFAULT_LEASING_PARAMS.useNafasBankFinancing);
-    setNafasBankInterestRateAnnual(project.nafasBankInterestRateAnnual ?? DEFAULT_LEASING_PARAMS.nafasBankInterestRateAnnual);
-    setLeasingBuildingType(project.leasingBuildingType || DEFAULT_LEASING_PARAMS.buildingType);
-
-    setUseCustomInstallationCost(project.useCustomInstallationCost ?? DEFAULT_USE_CUSTOM_INSTALLATION_COST);
-    setCustomInstallationCost(project.customInstallationCost ?? DEFAULT_CUSTOM_INSTALLATION_COST);
-    setUseCustomAirGuardCost(project.useCustomAirGuardCost ?? DEFAULT_USE_CUSTOM_AIRGUARD_COST);
-    setCustomAirGuardCostAnnual(project.customAirGuardCostAnnual ?? DEFAULT_CUSTOM_AIRGUARD_COST_ANNUAL);
-    setUseCustomUninstallationCost(project.useCustomUninstallationCost ?? DEFAULT_USE_CUSTOM_UNINSTALLATION_COST);
-    setCustomUninstallationCost(project.customUninstallationCost ?? DEFAULT_CUSTOM_UNINSTALLATION_COST);
-    setOptOutInstallationCost(project.optOutInstallationCost ?? DEFAULT_COMMON_PARAMS_BASE.optOutInstallationCost);
-    setOptOutUninstallationCost(project.optOutUninstallationCost ?? DEFAULT_COMMON_PARAMS_BASE.optOutUninstallationCost);
-    setOptOutAirGuardCost(project.optOutAirGuardCost ?? DEFAULT_COMMON_PARAMS_BASE.optOutAirGuardCost);
-    setEnvImpactParams(project.envImpactParams || DEFAULT_ENVIRONMENTAL_IMPACT_PARAMS);
-    setAutoSyncEnvFactors(project.autoSyncEnvFactors ?? true);
-    setOpenSections(project.openSections || { products: true, financials: true, models: false });
-    setIsRecentProjectsOpen(false);
-  };
-  
-  const clearRecentProjects = () => {
-      setRecentProjects([]);
-      localStorage.removeItem('nafas_recent_projects');
-      setIsRecentProjectsOpen(false);
-  };
-
-  React.useEffect(() => {
-    // Cleanup timers on unmount
-    return () => {
-      if (saveDebounceTimer.current) window.clearTimeout(saveDebounceTimer.current);
-      if (statusResetTimer.current) window.clearTimeout(statusResetTimer.current);
-    };
-  }, []);
-
-  React.useEffect(() => {
-    if (!projectName.trim()) {
-        setSaveStatus('idle');
-        return;
-    }
-
-    if (statusResetTimer.current) window.clearTimeout(statusResetTimer.current);
-    setSaveStatus('saving');
-
-    if (saveDebounceTimer.current) window.clearTimeout(saveDebounceTimer.current);
-
-    saveDebounceTimer.current = window.setTimeout(() => {
-        const currentState = gatherCurrentState();
-
-        setRecentProjects(prevProjects => {
-            const otherProjects = prevProjects.filter(p => p.id !== currentState.id);
-            const updatedList = [currentState, ...otherProjects];
-            const sortedList = updatedList.sort((a, b) => new Date(b.lastUpdated).getTime() - new Date(a.lastUpdated).getTime());
-            const trimmedList = sortedList.slice(0, 5);
-            
-            try {
-                localStorage.setItem('nafas_recent_projects', JSON.stringify(trimmedList));
-            } catch (error) {
-                console.error("Could not save project to localStorage", error);
-            }
-            
-            return trimmedList;
-        });
-        
-        setSaveStatus('saved');
-        
-        statusResetTimer.current = window.setTimeout(() => setSaveStatus('idle'), 2500);
-
-    }, 1500);
-
-  }, [projectName, gatherCurrentState]);
-
-
   const handleNumericChange = (setter: (value: number) => void, event: React.ChangeEvent<HTMLInputElement>) => {
     setter(parseFloat(event.target.value) || 0);
   };
@@ -380,7 +188,7 @@ const App: React.FC = () => {
   };
 
   const currencyDetail = CURRENCY_OPTIONS.find(c => c.value === currency);
-  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'ر.ق' : '$')) : '$';
+  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'р.ق' : '$')) : '$';
 
   const handleProductQuantityChange = React.useCallback((productId: string, quantity: number) => {
     setProductQuantities(prevQuantities => {
@@ -415,6 +223,20 @@ const App: React.FC = () => {
   const handleRemoveProductFromQuote = React.useCallback((productId: string) => {
     setProductQuantities(prevQuantities => prevQuantities.map(pq => pq.productId === productId ? {...pq, quantity: 0} : pq).filter(pq => pq.quantity > 0));
   }, []);
+
+  React.useEffect(() => {
+    const totalUnits = productQuantities.reduce((sum, pq) => sum + pq.quantity, 0);
+
+    const convertFromUSD = (amountUSD: number) => {
+        if (currency === Currency.USD) return amountUSD;
+        const rate = EXCHANGE_RATES_FROM_USD[currency];
+        return rate ? amountUSD * rate : amountUSD;
+    };
+
+    setCalculatedInstallationCost(convertFromUSD(totalUnits * PER_UNIT_INSTALLATION_COST_USD));
+    setCalculatedAirGuardCostAnnual(convertFromUSD(totalUnits * PER_UNIT_AIRGUARD_SERVICE_COST_ANNUAL_USD));
+    setCalculatedUninstallationCost(convertFromUSD(totalUnits * PER_UNIT_UNINSTALLATION_COST_USD));
+  }, [productQuantities, currency]);
 
   React.useEffect(() => {
     const currentTotalCBM = calculateTotalCBM(productQuantities, ALL_PRODUCTS);
@@ -457,15 +279,27 @@ const App: React.FC = () => {
   }), [currency, subscriptionTaxPercentage, subscriptionMaterialDiscountPercentage, subscriptionReferralFeePercentage, finalShippingCost, shipToDestination, incoterm, useCustomInstallationCost, customInstallationCost, optOutInstallationCost, useCustomUninstallationCost, customUninstallationCost, optOutUninstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost, subscriptionSellingPriceDiscount, subscriptionPeriodMonths, subscriptionTargetGM, subscriptionPricingDriver, subscriptionTargetPaybackMonths]);
 
   const leasingFullInputs: LeasingPricingParams = React.useMemo(() => ({
-      currency, cogsPercentage: DEFAULT_COMMON_PARAMS_BASE.cogsPercentage, discountPercentage: leasingMaterialDiscountPercentage, taxPercentage: leasingTaxPercentage, referralFeePercentage: leasingReferralFeePercentage, shippingCost: finalShippingCost, shipToDestination, incoterm, useCustomInstallationCost, customInstallationCost, optOutInstallationCost, useCustomUninstallationCost, customUninstallationCost, optOutUninstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost, sellingPriceDiscountPercentage: leasingSellingPriceDiscount, leasingPeriodMonths, residualValuePercentage: leasingResidualValuePercentage, interestRateAnnual: leasingInterestRateAnnual, downPaymentPercentage: leasingDownPaymentPercentage, bundleAirGuardInLease: bundleAirGuardInLease, useNafasBankFinancing: useNafasBankFinancing, nafasBankInterestRateAnnual: nafasBankInterestRateAnnual, buildingType: leasingBuildingType,
-  }), [currency, leasingMaterialDiscountPercentage, leasingTaxPercentage, leasingReferralFeePercentage, finalShippingCost, shipToDestination, incoterm, useCustomInstallationCost, customInstallationCost, optOutInstallationCost, useCustomUninstallationCost, customUninstallationCost, optOutUninstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost, leasingSellingPriceDiscount, leasingPeriodMonths, leasingResidualValuePercentage, leasingInterestRateAnnual, leasingDownPaymentPercentage, bundleAirGuardInLease, useNafasBankFinancing, nafasBankInterestRateAnnual, leasingBuildingType]);
+      currency, cogsPercentage: DEFAULT_COMMON_PARAMS_BASE.cogsPercentage, discountPercentage: leasingMaterialDiscountPercentage, taxPercentage: leasingTaxPercentage, referralFeePercentage: leasingReferralFeePercentage, shippingCost: finalShippingCost, shipToDestination, incoterm, useCustomInstallationCost, customInstallationCost, optOutInstallationCost, useCustomUninstallationCost, customUninstallationCost, optOutUninstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost, sellingPriceDiscountPercentage: leasingSellingPriceDiscount, leasingPeriodMonths, residualValuePercentage: leasingResidualValuePercentage, interestRateAnnual: leasingInterestRateAnnual, downPaymentPercentage: leasingDownPaymentPercentage, targetGM: leasingTargetGM, bundleAirGuardInLease: bundleAirGuardInLease, useNafasBankFinancing: useNafasBankFinancing, nafasBankInterestRateAnnual: nafasBankInterestRateAnnual, includeShippingInNafasBankLoan: includeShippingInNafasBankLoan, buildingType: leasingBuildingType, overrideSellingPrice: leasingOverrideSellingPrice,
+  }), [currency, leasingMaterialDiscountPercentage, leasingTaxPercentage, leasingReferralFeePercentage, finalShippingCost, shipToDestination, incoterm, useCustomInstallationCost, customInstallationCost, optOutInstallationCost, useCustomUninstallationCost, customUninstallationCost, optOutUninstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost, leasingSellingPriceDiscount, leasingPeriodMonths, leasingResidualValuePercentage, leasingInterestRateAnnual, leasingDownPaymentPercentage, leasingTargetGM, bundleAirGuardInLease, useNafasBankFinancing, nafasBankInterestRateAnnual, includeShippingInNafasBankLoan, leasingBuildingType, leasingOverrideSellingPrice]);
 
   React.useEffect(() => {
     const dpCosts = calculateDirectPurchaseCosts(productQuantities, directPurchaseFullInputs, ALL_PRODUCTS);
     setDirectPurchaseCosts(dpCosts);
-    setSubscriptionCosts(calculateSubscriptionCosts(productQuantities, subscriptionFullInputs, ALL_PRODUCTS));
-    setLeasingCosts(calculateLeasingCosts(productQuantities, leasingFullInputs, ALL_PRODUCTS, dpCosts?.finalSellingPrice || 0));
-  }, [productQuantities, directPurchaseFullInputs, subscriptionFullInputs, leasingFullInputs]);
+    
+    const subCosts = calculateSubscriptionCosts(productQuantities, subscriptionFullInputs, ALL_PRODUCTS);
+    setSubscriptionCosts(subCosts);
+  }, [productQuantities, directPurchaseFullInputs, subscriptionFullInputs]);
+
+  React.useEffect(() => {
+    // Leasing calculation depends on direct purchase, so it gets its own effect.
+    if (directPurchaseCosts) {
+        const leaseCosts = calculateLeasingCosts(productQuantities, leasingFullInputs, ALL_PRODUCTS, directPurchaseCosts);
+        setLeasingCosts(leaseCosts);
+    } else {
+        setLeasingCosts(null); // Clear leasing costs if DP costs are not available
+    }
+  }, [productQuantities, leasingFullInputs, directPurchaseCosts]);
+
 
    React.useEffect(() => {
     setEnvImpactResults(calculateEnvironmentalImpact(envImpactParams));
@@ -475,17 +309,14 @@ const App: React.FC = () => {
     if (autoSyncEnvFactors) {
       const factors = LOCATION_SPECIFIC_ENERGY_FACTORS[shipToDestination];
       if (factors) {
-        // The base energy cost from constants is in USD. Convert it to the selected currency.
-        const convertedEnergyCost = convertPrice(factors.energyCost_per_kWh, Currency.USD, currency);
-
         setEnvImpactParams(prev => ({
           ...prev,
-          energyCost_per_kWh: convertedEnergyCost,
+          energyCost_per_kWh: factors.energyCost_per_kWh,
           energyToCarbonFactor_kgCO2e_per_kWh: factors.energyToCarbonFactor_kgCO2e_per_kWh,
         }));
       }
     }
-  }, [shipToDestination, autoSyncEnvFactors, currency]);
+  }, [shipToDestination, autoSyncEnvFactors]);
 
   const handleEnvImpactParamsChange = React.useCallback(<K extends keyof EnvironmentalImpactParams>(
     paramName: K,
@@ -561,6 +392,7 @@ const App: React.FC = () => {
             <Select label="Building Type" options={BUILDING_TYPE_OPTIONS} value={leasingBuildingType} onChange={e => setLeasingBuildingType(e.target.value as BuildingType)} helperText="Determines asset depreciation and residual value schedule." />
             <Select label="Period" options={LEASING_PERIOD_SELECT_OPTIONS} value={leasingPeriodMonths} onChange={e => handleSelectChangeForNumeric(setLeasingPeriodMonths, e)} helperText="Length of the lease contract in months." />
             <Select label="Down Payment (%)" options={DOWN_PAYMENT_OPTIONS} value={leasingDownPaymentPercentage} onChange={e => handleSelectChangeForNumeric(setLeasingDownPaymentPercentage, e)} helperText="Client's upfront payment, % of asset value." />
+            <Input label="Target GM (%)" type="number" value={leasingTargetGM} onChange={e => handleNumericChange(setLeasingTargetGM, e)} helperText="DEPRECATED: Lease price is now based on DP GM. Kept for reference." disabled />
             <Input label="Nafas Interest to Client (% Ann.)" type="number" value={leasingInterestRateAnnual} onChange={e => handleNumericChange(setLeasingInterestRateAnnual, e)} helperText="Annual interest rate charged to the client on financed amount." />
             <Input label="Residual Value (%)" type="number" value={leasingResidualValuePercentage} onChange={e => handleNumericChange(setLeasingResidualValuePercentage, e)} helperText="Auto-updates on period/type change. Value at lease end."/>
             <Input label="Tax (%)" type="number" value={leasingTaxPercentage} onChange={e => handleNumericChange(setLeasingTaxPercentage, e)} helperText="Tax applied to client's monthly lease payments." />
@@ -568,9 +400,10 @@ const App: React.FC = () => {
             <Input label="Material Discount (%)" type="number" value={leasingMaterialDiscountPercentage} onChange={e => handleNumericChange(setLeasingMaterialDiscountPercentage, e)} helperText="Discount from supplier on material costs." />
             <div className="col-span-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-4 mt-4 border-t border-[color:var(--theme-border-secondary)]">
                 <Checkbox label="Bundle AirGuard in Lease" checked={bundleAirGuardInLease} onChange={e => setBundleAirGuardInLease(e.target.checked)} helperText="Include annual AirGuard service in the lease payments." />
-                <Checkbox label="Use Nafas Bank Financing" checked={useNafasBankFinancing} onChange={e => setUseNafasBankFinancing(e.target.checked)} helperText="Model assumes Nafas secures a bank loan to cover its total hardware COGS." />
+                <Checkbox label="Use Nafas Bank Financing" checked={useNafasBankFinancing} onChange={e => setUseNafasBankFinancing(e.target.checked)} helperText="Model assumes Nafas secures a bank loan to cover hardware costs." />
                 {useNafasBankFinancing && <>
                     <Input label="Nafas Bank Interest (% Ann.)" type="number" value={nafasBankInterestRateAnnual} onChange={e => handleNumericChange(setNafasBankInterestRateAnnual, e)} helperText="Interest rate Nafas pays to its bank for the loan." />
+                    <Checkbox label="Include Shipping in Loan" checked={includeShippingInNafasBankLoan} onChange={e => setIncludeShippingInNafasBankLoan(e.target.checked)} helperText="Include Nafas's shipping cost in the bank loan principal." />
                 </>}
             </div>
           </div>
@@ -593,56 +426,9 @@ const App: React.FC = () => {
                   className="text-sm bg-transparent focus:outline-none w-full text-[color:var(--theme-text-secondary)] mt-1"
               />
             </div>
-            <div className="flex items-center gap-2">
-                <div className="w-28 text-right text-xs">
-                  {saveStatus === 'saving' && <span className="text-slate-500 italic">Saving...</span>}
-                  {saveStatus === 'saved' && <span className="text-[color:var(--theme-success)] font-medium">Project saved ✓</span>}
-                </div>
-                <div className="relative" ref={recentProjectsRef}>
-                    <Button onClick={() => setIsRecentProjectsOpen(prev => !prev)} variant="secondary" size="md">
-                        Recent Projects
-                    </Button>
-                    {isRecentProjectsOpen && (
-                        <div className="absolute right-0 mt-2 w-72 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-10 overflow-hidden">
-                           <div role="menu" aria-orientation="vertical" aria-labelledby="options-menu">
-                                <div className="max-h-80 overflow-y-auto">
-                                    {recentProjects.length > 0 ? (
-                                        recentProjects.map(p => (
-                                            <a
-                                                key={p.id}
-                                                href="#"
-                                                onClick={(e) => { e.preventDefault(); loadProject(p); }}
-                                                className="block px-4 py-3 text-sm text-[color:var(--theme-text-primary)] hover:bg-[color:var(--theme-bg-card-secondary)]"
-                                                role="menuitem"
-                                            >
-                                                <p className="font-medium truncate">{p.projectName}</p>
-                                                <p className="text-xs text-[color:var(--theme-text-tertiary)]">
-                                                    Saved: {new Date(p.lastUpdated).toLocaleString()}
-                                                </p>
-                                            </a>
-                                        ))
-                                    ) : (
-                                        <p className="px-4 py-3 text-sm text-[color:var(--theme-text-secondary)]">No recent projects.</p>
-                                    )}
-                                </div>
-                                <div className="border-t border-[color:var(--theme-border-secondary)] px-4 py-2 bg-slate-50">
-                                    <p className="text-xs text-slate-600 mb-2">
-                                       The 5 most recently edited projects are saved automatically.
-                                    </p>
-                                    {recentProjects.length > 0 && (
-                                        <Button onClick={clearRecentProjects} variant="danger" size="sm" className="w-full">
-                                            Clear All Recent Projects
-                                        </Button>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-                    )}
-                </div>
-                <Button onClick={handleGenerateReport} isLoading={isLoadingReport} variant="primary" size="md" className="flex-shrink-0">
-                  {isLoadingReport ? 'Generating...' : 'Generate Report'}
-                </Button>
-            </div>
+            <Button onClick={handleGenerateReport} isLoading={isLoadingReport} variant="primary" size="md" className="flex-shrink-0">
+              {isLoadingReport ? 'Generating...' : 'Generate Report'}
+            </Button>
         </header>
 
         <div className="space-y-4">
@@ -678,24 +464,72 @@ const App: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 mt-4 border-t border-[color:var(--theme-border-secondary)]">
                     <div>
                         <Checkbox id="opt-out-install" label="Opt-Out Installation" checked={optOutInstallationCost} onChange={e => setOptOutInstallationCost(e.target.checked)} helperText="If unchecked, cost is calculated per unit or set manually below."/>
-                        {!optOutInstallationCost && <>
-                            <Checkbox id="use-custom-install" label="Use Custom Cost" checked={useCustomInstallationCost} onChange={e => setUseCustomInstallationCost(e.target.checked)} labelClassName="mt-2 ml-4 text-xs"/>
-                            {useCustomInstallationCost && <div className="mt-2 pl-10"><Input label="Custom Total Cost" type="number" value={customInstallationCost} onChange={e => handleNumericChange(setCustomInstallationCost, e)} /></div>}
-                        </>}
+                        {!optOutInstallationCost && (
+                            <div className="pl-6 mt-2 space-y-3">
+                                {!useCustomInstallationCost && (
+                                <div>
+                                    <label className="block text-xs font-medium mb-1 text-[color:var(--theme-text-secondary)]">Calculated Total Cost</label>
+                                    <div className="p-2 border border-[color:var(--theme-border-input)] rounded-md bg-[color:var(--theme-bg-card-secondary)]">
+                                        <p className="text-sm font-medium">{currencySymbol}{calculatedInstallationCost.toLocaleString(undefined, { maximumFractionDigits: 0 })}</p>
+                                    </div>
+                                </div>
+                                )}
+                                <div>
+                                    <Checkbox id="use-custom-install" label="Use Custom Cost" checked={useCustomInstallationCost} onChange={e => setUseCustomInstallationCost(e.target.checked)}/>
+                                    {useCustomInstallationCost && (
+                                        <div className="mt-2">
+                                            <Input label="Custom Total Cost" type="number" value={customInstallationCost} onChange={e => handleNumericChange(setCustomInstallationCost, e)} />
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
                     </div>
                      <div>
                         <Checkbox id="opt-out-airguard" label="Opt-Out AirGuard" checked={optOutAirGuardCost} onChange={e => setOptOutAirGuardCost(e.target.checked)} helperText="If unchecked, cost is calculated per unit or set manually below."/>
-                        {!optOutAirGuardCost && <>
-                            <Checkbox id="use-custom-airguard" label="Use Custom Cost" checked={useCustomAirGuardCost} onChange={e => setUseCustomAirGuardCost(e.target.checked)} labelClassName="mt-2 ml-4 text-xs"/>
-                            {useCustomAirGuardCost && <div className="mt-2 pl-10"><Input label="Custom Total Annual Cost" type="number" value={customAirGuardCostAnnual} onChange={e => handleNumericChange(setCustomAirGuardCostAnnual, e)} /></div>}
-                        </>}
+                        {!optOutAirGuardCost && (
+                             <div className="pl-6 mt-2 space-y-3">
+                                {!useCustomAirGuardCost && (
+                                <div>
+                                    <label className="block text-xs font-medium mb-1 text-[color:var(--theme-text-secondary)]">Calculated Total Annual Cost</label>
+                                    <div className="p-2 border border-[color:var(--theme-border-input)] rounded-md bg-[color:var(--theme-bg-card-secondary)]">
+                                        <p className="text-sm font-medium">{currencySymbol}{calculatedAirGuardCostAnnual.toLocaleString(undefined, { maximumFractionDigits: 0 })}</p>
+                                    </div>
+                                </div>
+                                )}
+                                <div>
+                                    <Checkbox id="use-custom-airguard" label="Use Custom Cost" checked={useCustomAirGuardCost} onChange={e => setUseCustomAirGuardCost(e.target.checked)}/>
+                                    {useCustomAirGuardCost && (
+                                        <div className="mt-2">
+                                            <Input label="Custom Total Annual Cost" type="number" value={customAirGuardCostAnnual} onChange={e => handleNumericChange(setCustomAirGuardCostAnnual, e)} />
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
                     </div>
                      <div>
                         <Checkbox id="opt-out-uninstall" label="Opt-Out Uninstallation" checked={optOutUninstallationCost} onChange={e => setOptOutUninstallationCost(e.target.checked)} helperText="If unchecked, cost is calculated per unit or set manually below."/>
-                        {!optOutUninstallationCost && <>
-                            <Checkbox id="use-custom-uninstall" label="Use Custom Cost" checked={useCustomUninstallationCost} onChange={e => setUseCustomUninstallationCost(e.target.checked)} labelClassName="mt-2 ml-4 text-xs"/>
-                            {useCustomUninstallationCost && <div className="mt-2 pl-10"><Input label="Custom Total Cost" type="number" value={customUninstallationCost} onChange={e => handleNumericChange(setCustomUninstallationCost, e)} /></div>}
-                        </>}
+                        {!optOutUninstallationCost && (
+                            <div className="pl-6 mt-2 space-y-3">
+                                {!useCustomUninstallationCost && (
+                                <div>
+                                    <label className="block text-xs font-medium mb-1 text-[color:var(--theme-text-secondary)]">Calculated Total Cost</label>
+                                    <div className="p-2 border border-[color:var(--theme-border-input)] rounded-md bg-[color:var(--theme-bg-card-secondary)]">
+                                        <p className="text-sm font-medium">{currencySymbol}{calculatedUninstallationCost.toLocaleString(undefined, { maximumFractionDigits: 0 })}</p>
+                                    </div>
+                                </div>
+                                )}
+                                <div>
+                                    <Checkbox id="use-custom-uninstall" label="Use Custom Cost" checked={useCustomUninstallationCost} onChange={e => setUseCustomUninstallationCost(e.target.checked)}/>
+                                    {useCustomUninstallationCost && (
+                                        <div className="mt-2">
+                                            <Input label="Custom Total Cost" type="number" value={customUninstallationCost} onChange={e => handleNumericChange(setCustomUninstallationCost, e)} />
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </div>
           </CollapsibleSection>
@@ -716,7 +550,7 @@ const App: React.FC = () => {
             <div className="mt-6">
               {activeResultsTab === 'directPurchase' && <DirectPurchaseResultsView costs={directPurchaseCosts} currency={currency} productQuantities={productQuantities} allProducts={ALL_PRODUCTS} modelType='directPurchase' directPurchaseInputs={directPurchaseFullInputs} />}
               {activeResultsTab === 'subscription' && <SubscriptionResultsView costs={subscriptionCosts} currency={currency} productQuantities={productQuantities} allProducts={ALL_PRODUCTS} modelType='subscription' subscriptionPeriodMonths={subscriptionPeriodMonths} pricingDriver={subscriptionPricingDriver} targetGM={subscriptionTargetGM} targetPaybackPeriodMonths={subscriptionTargetPaybackMonths} />}
-              {activeResultsTab === 'leasing' && <LeasingResultsView costs={leasingCosts} currency={currency} productQuantities={productQuantities} allProducts={ALL_PRODUCTS} modelType='leasing' leasingParams={leasingFullInputs} />}
+              {activeResultsTab === 'leasing' && <LeasingResultsView costs={leasingCosts} currency={currency} productQuantities={productQuantities} allProducts={ALL_PRODUCTS} modelType='leasing' leasingParams={leasingFullInputs} leasingOverrideSellingPrice={leasingOverrideSellingPrice} onSetLeasingOverrideSellingPrice={setLeasingOverrideSellingPrice} />}
               {activeResultsTab === 'environmentalImpact' && (
                 <EnvironmentalImpactView
                   params={envImpactParams}

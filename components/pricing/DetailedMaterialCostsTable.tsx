@@ -1,4 +1,5 @@
 
+
 import * as React from 'react';
 import { Product, ProductQuantity, Currency, CalculatedCosts } from '../../types';
 import { Card } from '../common/Card';
@@ -171,7 +172,7 @@ export const DetailedMaterialCostsTable: React.FC<DetailedMaterialCostsTableProp
     switch(modelType) {
         case 'directPurchase': return "Detailed Costs Breakdown (Direct Purchase)";
         case 'subscription': return "Detailed Upfront Costs & Monthly Price Allocation (Subscription - Nafas Cost)";
-        case 'leasing': return "Detailed Upfront Costs (In-House Leasing - Nafas Cost)";
+        case 'leasing': return "Detailed Upfront Costs (Financing Lease - Nafas Cost)";
         case 'bankLeasing': return "Detailed Costs & Sale Price to Bank (Bank/3rd Party Leasing)";
         default: return "Detailed Material Costs";
     }
@@ -331,7 +332,7 @@ export const DetailedMaterialCostsTable: React.FC<DetailedMaterialCostsTableProp
       </table>
       {(modelType === 'subscription' || modelType === 'leasing') && (
         <p className="text-xs text-[color:var(--theme-text-tertiary)] mt-3">
-          Note: For Subscription and In-House Leasing, 'Nafas Cost' values represent Nafas's upfront investment for materials and associated services like shipping and installation. 
+          Note: For Subscription and Financing Lease, 'Nafas Cost' values represent Nafas's upfront investment for materials and associated services like shipping and installation. 
           The "Line Monthly Price" for Subscription allocates the total monthly charge (excl. tax) to each device based on its share of total upfront material cost.
           AirGuard Cost is an ongoing operational expense, shown annually in the footer for reference, and amortized for profitability in the main breakdown.
         </p>

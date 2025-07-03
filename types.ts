@@ -1,6 +1,5 @@
 
 
-
 export interface PricingTier {
   minQty: number;
   maxQty: number;
@@ -114,11 +113,14 @@ export interface LeasingPricingParams extends CommonPricingParamsBase {
   residualValuePercentage: number;
   interestRateAnnual: number; // Interest rate Nafas charges client
   downPaymentPercentage?: number;
+  targetGM?: number;
   bundleAirGuardInLease?: boolean;
   // AirGuard cost (annual) will be applied from CommonPricingParamsBase
   useNafasBankFinancing?: boolean; // NEW: If Nafas uses a bank loan
   nafasBankInterestRateAnnual?: number; // NEW: Interest rate Nafas pays to its bank
+  includeShippingInNafasBankLoan?: boolean; // NEW: If bank loan covers Nafas's shipping cost
   buildingType: BuildingType; // NEW: To select residual value schedule
+  overrideSellingPrice?: number | null;
 }
 
 // BankLeasingPricingParams removed as it's merged conceptually into enhanced In-House Leasing
@@ -228,6 +230,21 @@ export interface CalculatedCosts {
   totalMonthlyClientOutlayForLease?: number; // (monthlyLeasePayment (HW_inc_tax) + separateMonthlyAirGuardFee_inc_tax). This is the client's total monthly cash out.
   totalClientPaymentInclTax?: number; // NEW: The grand total amount the client pays over the entire lease term, including DP, all payments (with tax), and RVR.
 
+  // New fields for revised leasing breakdown display
+  nafasBankInterestOnCost?: number;
+  nafasCostWithBankInterest?: number;
+  grossMarginForLeasePricing?: number;
+  directPurchaseSellingPriceForLease?: number;
+
+  // New fields for simple interest leasing structure
+  clientAmountToPayNoInterest?: number;
+  monthlyPaymentNoInterest?: number;
+  totalClientInterest?: number;
+  amountFinancedWithInterest?: number;
+  monthlyPaymentWithInterest?: number;
+  totalRevenueWithInterest?: number;
+  gmDifference?: number;
+
 
   breakdown: {
     material: number;
@@ -331,9 +348,11 @@ export interface ReportData {
     taxPercentage: number;
     referralFeePercentage: number;
     downPaymentPercentage?: number;
+    targetGM?: number;
     bundleAirGuardInLease?: boolean;
     useNafasBankFinancing?: boolean;
     nafasBankInterestRateAnnual?: number;
+    includeShippingInNafasBankLoan?: boolean;
     buildingType?: BuildingType; // NEW: For report
   };
   // bankLeasingInputs removed
@@ -421,68 +440,4 @@ export interface SDGEquivalencies {
   kmDrivenAvoided: number;
   shortHaulFlightsAvoided: number;
   kgBeefProductionAvoided: number;
-}
-
-export interface ProjectState {
-  id: string;
-  lastUpdated: string;
-
-  projectName: string;
-  productQuantities: ProductQuantity[];
-  currency: Currency;
-  shipToDestination: ShipToDestination;
-  incoterm: Incoterm;
-  useCustomShippingCost: boolean;
-  customShippingCost: number;
-
-  directPurchaseTargetGM: number;
-  directPurchaseMaterialDiscountPercentage: number;
-  directPurchaseSellingPriceDiscount: number;
-  directPurchaseTaxPercentage: number;
-  directPurchaseReferralFeePercentage: number;
-  directPurchaseIncludeShippingInCOGS: boolean;
-  directPurchaseIncludeInstallationInCOGS: boolean;
-  directPurchaseIncludeFirstYearAirGuardInCOGS: boolean;
-  directPurchaseIncludeUninstallationInCOGS: boolean;
-
-  subscriptionTargetGM: number;
-  subscriptionSellingPriceDiscount: number;
-  subscriptionPeriodMonths: number;
-  subscriptionTaxPercentage: number;
-  subscriptionReferralFeePercentage: number;
-  subscriptionMaterialDiscountPercentage: number;
-  subscriptionPricingDriver: 'gm' | 'payback';
-  subscriptionTargetPaybackMonths: number;
-
-  leasingSellingPriceDiscount: number;
-  leasingPeriodMonths: number;
-  leasingResidualValuePercentage: number;
-  leasingInterestRateAnnual: number;
-  leasingTaxPercentage: number;
-  leasingReferralFeePercentage: number;
-  leasingMaterialDiscountPercentage: number;
-  leasingDownPaymentPercentage: number;
-  bundleAirGuardInLease: boolean;
-  useNafasBankFinancing: boolean;
-  nafasBankInterestRateAnnual: number;
-  leasingBuildingType: BuildingType;
-
-  useCustomInstallationCost: boolean;
-  customInstallationCost: number;
-  useCustomAirGuardCost: boolean;
-  customAirGuardCostAnnual: number;
-  useCustomUninstallationCost: boolean;
-  customUninstallationCost: number;
-  optOutInstallationCost: boolean;
-  optOutUninstallationCost: boolean;
-  optOutAirGuardCost: boolean;
-
-  envImpactParams: EnvironmentalImpactParams;
-  autoSyncEnvFactors: boolean;
-  
-  openSections: {
-    products: boolean;
-    financials: boolean;
-    models: boolean;
-  };
 }
