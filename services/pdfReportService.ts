@@ -1,6 +1,9 @@
 
 
 
+
+
+
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { ReportData, Currency, CalculatedCosts, EnvironmentalImpactParams, EnvironmentalImpactResults, AHUDetail, GroundingChunk, LeasingPricingParams, BuildingType } from '../types';
@@ -76,7 +79,7 @@ const checkAndAddPage = (doc: jsPDF, yPos: number, requiredSpace: number, report
 const formatCurrencyForPdf = (value: number | undefined, currency: Currency, withParenthesesForNegative = true): string => {
     if (value === undefined || isNaN(value)) return 'N/A';
     const currencyDetail = CURRENCY_OPTIONS.find(c => c.value === currency);
-    const symbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'ر.ق' : '$')) : '$';
+    const symbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'р.ق' : '$')) : '$';
 
     const formattedValue = Math.abs(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -126,9 +129,9 @@ const addKeyValuePairs = (doc: jsPDF, pairs: { key: string, value: string | numb
         const lKey = pair.key.toLowerCase().trim();
 
         if (typeof pair.value === 'number') {
-            if (currency && !lKey.includes('percentage') && !lKey.includes('period') && !lKey.includes('cbm') && !lKey.includes('rate') && !lKey.includes('markup') && !lKey.includes('factor') && !lKey.includes('ahu') && !lKey.includes('pressure') && !lKey.includes('efficiency') && !lKey.includes('target gm') && !(lKey.includes('discount') && !lKey.includes('amount')) && !(lKey.includes('tax') && !lKey.includes('amount')) && !lKey.includes('interest rate') && !lKey.includes('residual value') && !lKey.includes('down pmt') && !lKey.includes('quantity') && !lKey.includes("nafas's bank loan interest rate")) {
+            if (currency && !lKey.includes('percentage') && !lKey.includes('period') && !lKey.includes('cbm') && !lKey.includes('rate') && !lKey.includes('markup') && !lKey.includes('factor') && !lKey.includes('ahu') && !lKey.includes('pressure') && !lKey.includes('efficiency') && !lKey.includes('target gm') && !(lKey.includes('discount') && !lKey.includes('amount')) && !(lKey.includes('tax') && !lKey.includes('amount')) && !lKey.includes('interest rate') && !lKey.includes('residual value') && !lKey.includes('down pmt') && !lKey.includes('quantity') && !lKey.includes("nafas's bank loan interest rate") && !lKey.includes("jumlah pokok yang dicicil")) {
                  displayValue = formatCurrencyForPdf(pair.value, currency);
-            } else if (currency && lKey.includes('down pmt')) {
+            } else if (currency && (lKey.includes('down pmt') || lKey.includes("jumlah pokok yang dicicil"))) {
                  displayValue = formatCurrencyForPdf(pair.value, currency);
             } else if (
                 lKey.includes('percentage') || lKey.includes('markup') || lKey.includes('target gm') ||
@@ -424,7 +427,6 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
     const buildingTypeOption = BUILDING_TYPE_OPTIONS.find(o => o.value === data.leasingInputs.buildingType);
     const leasingInputItems: {key: string; value: string | number | boolean | undefined}[] = [
         { key: "Lease - Building Type", value: buildingTypeOption ? buildingTypeOption.label : 'N/A' },
-        { key: "Lease - Target GM (%)", value: data.leasingInputs.targetGM },
         { key: "Lease - Discount (%)", value: data.leasingInputs.sellingPriceDiscountPercentage },
         { key: "Lease - Period (Months)", value: data.leasingInputs.periodMonths },
         { key: "Lease - Client Down Pmt (%)", value: data.leasingInputs.downPaymentPercentage },
@@ -438,7 +440,6 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
     if (data.leasingInputs.useNafasBankFinancing) {
         leasingInputItems.push(
             { key: "  Nafas's Bank Loan Interest Rate (% Ann.)", value: data.leasingInputs.nafasBankInterestRateAnnual },
-            { key: "  Include Nafas Shipping in Bank Loan", value: data.leasingInputs.includeShippingInNafasBankLoan },
         );
     }
     yPos = addKeyValuePairs(doc, leasingInputItems, yPos, data.currency, reportTitleForHeader);
@@ -508,7 +509,7 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
             const leaseInputs = modelInputs as ReportData['leasingInputs'];
             const items = [
                 { key: "Client Down Payment", value: lease.downPaymentAmount},
-                { key: "Net Amount Financed by Client", value: lease.totalLeasedValue },
+                { key: "Jumlah Pokok yang Dicicil", value: lease.totalLeasedValue },
                 { key: "Monthly HW Lease Pmt (Client, incl. HW tax)", value: lease.monthlyLeasePayment },
                 { key: "Total Revenue (excl. client tax)", value: lease.totalLeaseRevenue },
                 { key: "Residual Value Realized", value: lease.realizedResidualValue },
@@ -778,42 +779,10 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
         yPos = (doc as any).lastAutoTable.finalY + 7;
 
         yPos += PARAGRAPH_SPACING;
-
-        yPos = checkAndAddPage(doc, yPos, requiredEnvHeaderSpace, reportTitleForHeader);
-        doc.setFontSize(10);
-        doc.setFont('helvetica', 'bold');
-        doc.setTextColor(FT_TEXT_DARK);
-        doc.text('CO2 Savings Equivalencies (Over 5 Years):', PAGE_MARGIN_LEFT, yPos);
-        yPos += 4;
-        doc.setFont('times', 'normal');
-        doc.setFontSize(9);
-        doc.setTextColor(FT_TEXT_MEDIUM);
-        const co2FiveYearSavingsText = `Total CO2 emissions reduced over 5 years: ${formatNumberForPdf(envResults.fiveYearSavings.co2_kgCO2e, 0)} kg CO2e. This is equivalent to:`;
-        const co2SplitText = doc.splitTextToSize(co2FiveYearSavingsText, CONTENT_WIDTH);
-        yPos = checkAndAddPage(doc, yPos, co2SplitText.length * LINE_HEIGHT_NORMAL_TEXT, reportTitleForHeader);
-        doc.text(co2SplitText, PAGE_MARGIN_LEFT, yPos);
-        yPos += (co2SplitText.length * LINE_HEIGHT_NORMAL_TEXT) + 2;
-        
-        doc.setFont('times', 'normal');
-        yPos = addKeyValuePairs(doc, [
-            { key: "Trees Planted", value: formatNumberForPdf(envResults.equivalencies.treesPlanted, 0) },
-            { key: "Km Driven Avoided", value: `${formatNumberForPdf(envResults.equivalencies.kmDrivenAvoided, 0)} km` },
-            { key: "Short-Haul Flights Avoided", value: formatNumberForPdf(envResults.equivalencies.shortHaulFlightsAvoided, 0) },
-            { key: "Beef Production Avoided", value: `${formatNumberForPdf(envResults.equivalencies.kgBeefProductionAvoided, 0)} kg` },
-        ], yPos, data.currency, reportTitleForHeader);
-         
-         const equivalencyNote = `Equivalency factors (approx): Tree: ${EFFECTIVE_SDG_EQUIVALENCY_FACTORS.kgCO2ePerTreeYear}kgCO2e/yr, Car: ${EFFECTIVE_SDG_EQUIVALENCY_FACTORS.kgCO2ePerKmDriven.toFixed(3)}kgCO2e/km, Flight: ${EFFECTIVE_SDG_EQUIVALENCY_FACTORS.kgCO2ePerShortHaulFlight}kgCO2e/event, Beef: ${EFFECTIVE_SDG_EQUIVALENCY_FACTORS.kgCO2ePerKgBeef}kgCO2e/kg.`;
-         const noteSplitText = doc.splitTextToSize(equivalencyNote, CONTENT_WIDTH);
-         yPos = checkAndAddPage(doc, yPos, noteSplitText.length * 3.5, reportTitleForHeader); 
-         doc.setFontSize(7);
-         doc.setTextColor(FT_TEXT_LIGHT);
-         doc.text(noteSplitText, PAGE_MARGIN_LEFT, yPos);
-         yPos += (noteSplitText.length * 3.5) + SECTION_SPACING;
-         doc.setTextColor(FT_TEXT_DARK); 
     }
 
     if (!isDryRun) {
-      addPageFooter(doc); // Add footer to the last page
+        addPageFooter(doc);
     }
 
     return yPos;

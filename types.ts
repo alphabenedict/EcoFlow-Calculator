@@ -1,4 +1,6 @@
 
+
+
 export interface PricingTier {
   minQty: number;
   maxQty: number;
@@ -112,12 +114,10 @@ export interface LeasingPricingParams extends CommonPricingParamsBase {
   residualValuePercentage: number;
   interestRateAnnual: number; // Interest rate Nafas charges client
   downPaymentPercentage?: number;
-  targetGM?: number;
   bundleAirGuardInLease?: boolean;
   // AirGuard cost (annual) will be applied from CommonPricingParamsBase
   useNafasBankFinancing?: boolean; // NEW: If Nafas uses a bank loan
   nafasBankInterestRateAnnual?: number; // NEW: Interest rate Nafas pays to its bank
-  includeShippingInNafasBankLoan?: boolean; // NEW: If bank loan covers Nafas's shipping cost
   buildingType: BuildingType; // NEW: To select residual value schedule
 }
 
@@ -331,11 +331,9 @@ export interface ReportData {
     taxPercentage: number;
     referralFeePercentage: number;
     downPaymentPercentage?: number;
-    targetGM?: number;
     bundleAirGuardInLease?: boolean;
     useNafasBankFinancing?: boolean;
     nafasBankInterestRateAnnual?: number;
-    includeShippingInNafasBankLoan?: boolean;
     buildingType?: BuildingType; // NEW: For report
   };
   // bankLeasingInputs removed
@@ -456,7 +454,6 @@ export interface ProjectState {
   subscriptionPricingDriver: 'gm' | 'payback';
   subscriptionTargetPaybackMonths: number;
 
-  leasingTargetGM: number;
   leasingSellingPriceDiscount: number;
   leasingPeriodMonths: number;
   leasingResidualValuePercentage: number;
@@ -468,7 +465,6 @@ export interface ProjectState {
   bundleAirGuardInLease: boolean;
   useNafasBankFinancing: boolean;
   nafasBankInterestRateAnnual: number;
-  includeShippingInNafasBankLoan: boolean;
   leasingBuildingType: BuildingType;
 
   useCustomInstallationCost: boolean;

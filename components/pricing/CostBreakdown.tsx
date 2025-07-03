@@ -1,4 +1,5 @@
 
+
 import * as React from 'react';
 import { CalculatedCosts, Currency } from '../../types';
 import { CURRENCY_OPTIONS } from '../../constants';
@@ -88,7 +89,7 @@ export const CostBreakdown: React.FC<CostBreakdownProps> = ({
     );
   }
   const currencyDetail = CURRENCY_OPTIONS.find(c => c.value === currency);
-  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'ر.ق' : '$')) : '$';
+  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'р.ق' : '$')) : '$';
 
   const getLeasingPeriodMonths = () => {
     if (costs.yearlyLeasingClientBreakdown && costs.yearlyLeasingClientBreakdown.length > 0) {
@@ -247,7 +248,7 @@ export const CostBreakdown: React.FC<CostBreakdownProps> = ({
     const monthlyHwLeasePaymentIncTax = costs.monthlyLeasePayment; // This is monthly HW lease component (inc-tax, after discount)
     const separateMonthlyAGFeeExTax = costs.separateMonthlyAirGuardFeeClientExTax;
     const totalMonthlyClientOutlay = costs.totalMonthlyClientOutlayForLease;
-    const totalLeaseAssetValue = (costs.totalLeasedValue || 0) + (costs.downPaymentAmount || 0) + (costs.realizedResidualValue || 0);
+    const totalLeaseAssetValue = costs.priceAfterDiscount;
     const totalMonthlyPaymentsInclTax = (costs.totalClientPaymentInclTax || 0) - (costs.downPaymentAmount || 0) - (costs.realizedResidualValue || 0);
 
     return (
@@ -271,11 +272,11 @@ export const CostBreakdown: React.FC<CostBreakdownProps> = ({
         <div className="pl-2 mt-2 space-y-3">
             <div>
                 <h5 className="text-sm font-semibold mb-1 text-[color:var(--theme-text-primary)]">I. Asset Value Breakdown</h5>
-                <BreakdownItem label="Total Lease Asset Value" value={totalLeaseAssetValue} currencySymbol={currencySymbol} />
-                <p className="text-xs text-right -mt-1 mb-2 pr-1 text-[color:var(--theme-text-tertiary)]">= Down Payment + Net Financed + Residual</p>
+                <BreakdownItem label="Direct Purchase Selling Price" value={totalLeaseAssetValue} currencySymbol={currencySymbol} />
+                <p className="text-xs text-right -mt-1 mb-2 pr-1 text-[color:var(--theme-text-tertiary)]">= Down Payment + Pokok Cicilan + Residual</p>
                 <div className="pl-4 border-l-2 border-[color:var(--theme-border-secondary)]">
                     <BreakdownItem label="Down Payment Portion" value={costs.downPaymentAmount} currencySymbol={currencySymbol} />
-                    <BreakdownItem label="Net Amount Financed for Hardware" value={costs.totalLeasedValue} currencySymbol={currencySymbol} />
+                    <BreakdownItem label="Jumlah Pokok yang Dicicil" value={costs.totalLeasedValue} currencySymbol={currencySymbol} />
                     <BreakdownItem label="Residual Value Portion" value={costs.realizedResidualValue} currencySymbol={currencySymbol} />
                 </div>
             </div>
@@ -303,9 +304,14 @@ export const CostBreakdown: React.FC<CostBreakdownProps> = ({
       { (costs.calculatedUninstallationCost && costs.calculatedUninstallationCost > 0) || costs.uninstallationCostOptedOut ?
         <BreakdownItem label="Uninstallation Cost" value={costs.calculatedUninstallationCost} currencySymbol={currencySymbol} isOptedOut={costs.uninstallationCostOptedOut} /> : null }
       <BreakdownItem label="Total Referral Fee Paid (Period)" value={costs.referralFeeAmount} currencySymbol={currencySymbol} />
-      <BreakdownItem label="Total Lease Costs (Nafas)" value={costs.totalLeaseCost} currencySymbol={currencySymbol} />
-      <BreakdownItem label="Total Lease Profit (Nafas)" value={costs.leaseProfit} currencySymbol={currencySymbol} isEmphasized isNegativeRed />
-      <BreakdownItem label="Calculated Lease GM (Nafas)" value={costs.calculatedLeaseGM} currencySymbol={currencySymbol} isPercentage isEmphasized />
+      
+      <div className="border-t mt-2 pt-2 border-gray-300">
+        <BreakdownItem label="Total Lease Revenue (Nafas)" value={costs.totalLeaseRevenue} currencySymbol={currencySymbol} isEmphasized />
+        <BreakdownItem label="Total Lease Costs (Nafas)" value={costs.totalLeaseCost} currencySymbol={currencySymbol} />
+        <BreakdownItem label="Total Lease Profit (Nafas)" value={costs.leaseProfit} currencySymbol={currencySymbol} isEmphasized isNegativeRed />
+        <BreakdownItem label="Calculated Lease GM (Nafas)" value={costs.calculatedLeaseGM} currencySymbol={currencySymbol} isPercentage isEmphasized />
+        <p className="text-xs text-right -mt-1 mb-2 pr-1 text-[color:var(--theme-text-tertiary)]">(Total Lease Profit / Total Lease Revenue)</p>
+      </div>
     </>
   );
  }

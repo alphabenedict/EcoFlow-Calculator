@@ -1,5 +1,4 @@
 
-
 import * as React from 'react';
 import { TabsComponent } from './components/common/TabsComponent';
 import { DirectPurchaseResultsView } from './components/views/DirectPurchaseView';
@@ -43,7 +42,6 @@ import {
   DEFAULT_DIRECT_PURCHASE_TARGET_GM,
   DEFAULT_DIRECT_PURCHASE_MATERIAL_DISCOUNT_PERCENTAGE,
   DEFAULT_SUBSCRIPTION_TARGET_GM,
-  DEFAULT_LEASING_TARGET_GM,
   DEFAULT_USE_CUSTOM_INSTALLATION_COST,
   DEFAULT_CUSTOM_INSTALLATION_COST,
   DEFAULT_USE_CUSTOM_AIRGUARD_COST,
@@ -61,7 +59,6 @@ import {
   LEASING_RESIDUAL_VALUE_SCHEDULES,
   DEFAULT_USE_NAFAS_BANK_FINANCING,
   DEFAULT_NAFAS_BANK_INTEREST_RATE,
-  DEFAULT_INCLUDE_SHIPPING_IN_NAFAS_BANK_LOAN,
   BUILDING_TYPE_OPTIONS,
 } from './constants';
 import {
@@ -134,7 +131,6 @@ const App: React.FC = () => {
   const [subscriptionPricingDriver, setSubscriptionPricingDriver] = React.useState<'gm' | 'payback'>(DEFAULT_SUBSCRIPTION_PARAMS.pricingDriver || 'payback');
   const [subscriptionTargetPaybackMonths, setSubscriptionTargetPaybackMonths] = React.useState<number>(DEFAULT_SUBSCRIPTION_PARAMS.targetPaybackPeriodMonths || SUBSCRIPTION_PAYBACK_TARGETS[DEFAULT_SUBSCRIPTION_PARAMS.subscriptionPeriodMonths]);
 
-  const [leasingTargetGM, setLeasingTargetGM] = React.useState<number>(DEFAULT_LEASING_TARGET_GM);
   const [leasingSellingPriceDiscount, setLeasingSellingPriceDiscount] = React.useState<number>(DEFAULT_LEASING_PARAMS.sellingPriceDiscountPercentage);
   const [leasingPeriodMonths, setLeasingPeriodMonths] = React.useState<number>(DEFAULT_LEASING_PARAMS.leasingPeriodMonths);
   const [leasingResidualValuePercentage, setLeasingResidualValuePercentage] = React.useState<number>(DEFAULT_LEASING_PARAMS.residualValuePercentage);
@@ -146,7 +142,6 @@ const App: React.FC = () => {
   const [bundleAirGuardInLease, setBundleAirGuardInLease] = React.useState<boolean>(DEFAULT_LEASING_PARAMS.bundleAirGuardInLease !== undefined ? DEFAULT_LEASING_PARAMS.bundleAirGuardInLease : true);
   const [useNafasBankFinancing, setUseNafasBankFinancing] = React.useState<boolean>(DEFAULT_LEASING_PARAMS.useNafasBankFinancing || DEFAULT_USE_NAFAS_BANK_FINANCING);
   const [nafasBankInterestRateAnnual, setNafasBankInterestRateAnnual] = React.useState<number>(DEFAULT_LEASING_PARAMS.nafasBankInterestRateAnnual || DEFAULT_NAFAS_BANK_INTEREST_RATE);
-  const [includeShippingInNafasBankLoan, setIncludeShippingInNafasBankLoan] = React.useState<boolean>(DEFAULT_LEASING_PARAMS.includeShippingInNafasBankLoan || DEFAULT_INCLUDE_SHIPPING_IN_NAFAS_BANK_LOAN);
   const [leasingBuildingType, setLeasingBuildingType] = React.useState<BuildingType>(DEFAULT_LEASING_PARAMS.buildingType || BuildingType.BalancedUse);
 
   const [useCustomInstallationCost, setUseCustomInstallationCost] = React.useState<boolean>(DEFAULT_USE_CUSTOM_INSTALLATION_COST);
@@ -176,8 +171,8 @@ const App: React.FC = () => {
   
   // Save status state
   const [saveStatus, setSaveStatus] = React.useState<'idle' | 'saving' | 'saved'>('idle');
-  const saveDebounceTimer = React.useRef<number>();
-  const statusResetTimer = React.useRef<number>();
+  const saveDebounceTimer = React.useRef<number | undefined>();
+  const statusResetTimer = React.useRef<number | undefined>();
 
   React.useEffect(() => {
     try {
@@ -231,7 +226,6 @@ const App: React.FC = () => {
     subscriptionMaterialDiscountPercentage,
     subscriptionPricingDriver,
     subscriptionTargetPaybackMonths,
-    leasingTargetGM,
     leasingSellingPriceDiscount,
     leasingPeriodMonths,
     leasingResidualValuePercentage,
@@ -243,7 +237,6 @@ const App: React.FC = () => {
     bundleAirGuardInLease,
     useNafasBankFinancing,
     nafasBankInterestRateAnnual,
-    includeShippingInNafasBankLoan,
     leasingBuildingType,
     useCustomInstallationCost,
     customInstallationCost,
@@ -263,9 +256,9 @@ const App: React.FC = () => {
       directPurchaseIncludeShippingInCOGS, directPurchaseIncludeInstallationInCOGS, directPurchaseIncludeFirstYearAirGuardInCOGS, directPurchaseIncludeUninstallationInCOGS,
       subscriptionTargetGM, subscriptionSellingPriceDiscount, subscriptionPeriodMonths, subscriptionTaxPercentage, subscriptionReferralFeePercentage,
       subscriptionMaterialDiscountPercentage, subscriptionPricingDriver, subscriptionTargetPaybackMonths,
-      leasingTargetGM, leasingSellingPriceDiscount, leasingPeriodMonths, leasingResidualValuePercentage, leasingInterestRateAnnual,
+      leasingSellingPriceDiscount, leasingPeriodMonths, leasingResidualValuePercentage, leasingInterestRateAnnual,
       leasingTaxPercentage, leasingReferralFeePercentage, leasingMaterialDiscountPercentage, leasingDownPaymentPercentage,
-      bundleAirGuardInLease, useNafasBankFinancing, nafasBankInterestRateAnnual, includeShippingInNafasBankLoan, leasingBuildingType,
+      bundleAirGuardInLease, useNafasBankFinancing, nafasBankInterestRateAnnual, leasingBuildingType,
       useCustomInstallationCost, customInstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, useCustomUninstallationCost,
       customUninstallationCost, optOutInstallationCost, optOutUninstallationCost, optOutAirGuardCost, envImpactParams, autoSyncEnvFactors, openSections
   ]);
@@ -299,7 +292,6 @@ const App: React.FC = () => {
     setSubscriptionPricingDriver(project.subscriptionPricingDriver || 'payback');
     setSubscriptionTargetPaybackMonths(project.subscriptionTargetPaybackMonths ?? SUBSCRIPTION_PAYBACK_TARGETS[subPeriod]);
 
-    setLeasingTargetGM(project.leasingTargetGM ?? DEFAULT_LEASING_TARGET_GM);
     setLeasingSellingPriceDiscount(project.leasingSellingPriceDiscount ?? DEFAULT_LEASING_PARAMS.sellingPriceDiscountPercentage);
     setLeasingPeriodMonths(project.leasingPeriodMonths ?? DEFAULT_LEASING_PARAMS.leasingPeriodMonths);
     setLeasingResidualValuePercentage(project.leasingResidualValuePercentage ?? DEFAULT_LEASING_PARAMS.residualValuePercentage);
@@ -311,7 +303,6 @@ const App: React.FC = () => {
     setBundleAirGuardInLease(project.bundleAirGuardInLease ?? DEFAULT_LEASING_PARAMS.bundleAirGuardInLease);
     setUseNafasBankFinancing(project.useNafasBankFinancing ?? DEFAULT_LEASING_PARAMS.useNafasBankFinancing);
     setNafasBankInterestRateAnnual(project.nafasBankInterestRateAnnual ?? DEFAULT_LEASING_PARAMS.nafasBankInterestRateAnnual);
-    setIncludeShippingInNafasBankLoan(project.includeShippingInNafasBankLoan ?? DEFAULT_LEASING_PARAMS.includeShippingInNafasBankLoan);
     setLeasingBuildingType(project.leasingBuildingType || DEFAULT_LEASING_PARAMS.buildingType);
 
     setUseCustomInstallationCost(project.useCustomInstallationCost ?? DEFAULT_USE_CUSTOM_INSTALLATION_COST);
@@ -338,8 +329,8 @@ const App: React.FC = () => {
   React.useEffect(() => {
     // Cleanup timers on unmount
     return () => {
-      if (saveDebounceTimer.current) clearTimeout(saveDebounceTimer.current);
-      if (statusResetTimer.current) clearTimeout(statusResetTimer.current);
+      if (saveDebounceTimer.current) window.clearTimeout(saveDebounceTimer.current);
+      if (statusResetTimer.current) window.clearTimeout(statusResetTimer.current);
     };
   }, []);
 
@@ -349,10 +340,10 @@ const App: React.FC = () => {
         return;
     }
 
-    if (statusResetTimer.current) clearTimeout(statusResetTimer.current);
+    if (statusResetTimer.current) window.clearTimeout(statusResetTimer.current);
     setSaveStatus('saving');
 
-    if (saveDebounceTimer.current) clearTimeout(saveDebounceTimer.current);
+    if (saveDebounceTimer.current) window.clearTimeout(saveDebounceTimer.current);
 
     saveDebounceTimer.current = window.setTimeout(() => {
         const currentState = gatherCurrentState();
@@ -466,13 +457,14 @@ const App: React.FC = () => {
   }), [currency, subscriptionTaxPercentage, subscriptionMaterialDiscountPercentage, subscriptionReferralFeePercentage, finalShippingCost, shipToDestination, incoterm, useCustomInstallationCost, customInstallationCost, optOutInstallationCost, useCustomUninstallationCost, customUninstallationCost, optOutUninstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost, subscriptionSellingPriceDiscount, subscriptionPeriodMonths, subscriptionTargetGM, subscriptionPricingDriver, subscriptionTargetPaybackMonths]);
 
   const leasingFullInputs: LeasingPricingParams = React.useMemo(() => ({
-      currency, cogsPercentage: DEFAULT_COMMON_PARAMS_BASE.cogsPercentage, discountPercentage: leasingMaterialDiscountPercentage, taxPercentage: leasingTaxPercentage, referralFeePercentage: leasingReferralFeePercentage, shippingCost: finalShippingCost, shipToDestination, incoterm, useCustomInstallationCost, customInstallationCost, optOutInstallationCost, useCustomUninstallationCost, customUninstallationCost, optOutUninstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost, sellingPriceDiscountPercentage: leasingSellingPriceDiscount, leasingPeriodMonths, residualValuePercentage: leasingResidualValuePercentage, interestRateAnnual: leasingInterestRateAnnual, downPaymentPercentage: leasingDownPaymentPercentage, targetGM: leasingTargetGM, bundleAirGuardInLease: bundleAirGuardInLease, useNafasBankFinancing: useNafasBankFinancing, nafasBankInterestRateAnnual: nafasBankInterestRateAnnual, includeShippingInNafasBankLoan: includeShippingInNafasBankLoan, buildingType: leasingBuildingType,
-  }), [currency, leasingMaterialDiscountPercentage, leasingTaxPercentage, leasingReferralFeePercentage, finalShippingCost, shipToDestination, incoterm, useCustomInstallationCost, customInstallationCost, optOutInstallationCost, useCustomUninstallationCost, customUninstallationCost, optOutUninstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost, leasingSellingPriceDiscount, leasingPeriodMonths, leasingResidualValuePercentage, leasingInterestRateAnnual, leasingDownPaymentPercentage, leasingTargetGM, bundleAirGuardInLease, useNafasBankFinancing, nafasBankInterestRateAnnual, includeShippingInNafasBankLoan, leasingBuildingType]);
+      currency, cogsPercentage: DEFAULT_COMMON_PARAMS_BASE.cogsPercentage, discountPercentage: leasingMaterialDiscountPercentage, taxPercentage: leasingTaxPercentage, referralFeePercentage: leasingReferralFeePercentage, shippingCost: finalShippingCost, shipToDestination, incoterm, useCustomInstallationCost, customInstallationCost, optOutInstallationCost, useCustomUninstallationCost, customUninstallationCost, optOutUninstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost, sellingPriceDiscountPercentage: leasingSellingPriceDiscount, leasingPeriodMonths, residualValuePercentage: leasingResidualValuePercentage, interestRateAnnual: leasingInterestRateAnnual, downPaymentPercentage: leasingDownPaymentPercentage, bundleAirGuardInLease: bundleAirGuardInLease, useNafasBankFinancing: useNafasBankFinancing, nafasBankInterestRateAnnual: nafasBankInterestRateAnnual, buildingType: leasingBuildingType,
+  }), [currency, leasingMaterialDiscountPercentage, leasingTaxPercentage, leasingReferralFeePercentage, finalShippingCost, shipToDestination, incoterm, useCustomInstallationCost, customInstallationCost, optOutInstallationCost, useCustomUninstallationCost, customUninstallationCost, optOutUninstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost, leasingSellingPriceDiscount, leasingPeriodMonths, leasingResidualValuePercentage, leasingInterestRateAnnual, leasingDownPaymentPercentage, bundleAirGuardInLease, useNafasBankFinancing, nafasBankInterestRateAnnual, leasingBuildingType]);
 
   React.useEffect(() => {
-    setDirectPurchaseCosts(calculateDirectPurchaseCosts(productQuantities, directPurchaseFullInputs, ALL_PRODUCTS));
+    const dpCosts = calculateDirectPurchaseCosts(productQuantities, directPurchaseFullInputs, ALL_PRODUCTS);
+    setDirectPurchaseCosts(dpCosts);
     setSubscriptionCosts(calculateSubscriptionCosts(productQuantities, subscriptionFullInputs, ALL_PRODUCTS));
-    setLeasingCosts(calculateLeasingCosts(productQuantities, leasingFullInputs, ALL_PRODUCTS));
+    setLeasingCosts(calculateLeasingCosts(productQuantities, leasingFullInputs, ALL_PRODUCTS, dpCosts?.finalSellingPrice || 0));
   }, [productQuantities, directPurchaseFullInputs, subscriptionFullInputs, leasingFullInputs]);
 
    React.useEffect(() => {
@@ -569,7 +561,6 @@ const App: React.FC = () => {
             <Select label="Building Type" options={BUILDING_TYPE_OPTIONS} value={leasingBuildingType} onChange={e => setLeasingBuildingType(e.target.value as BuildingType)} helperText="Determines asset depreciation and residual value schedule." />
             <Select label="Period" options={LEASING_PERIOD_SELECT_OPTIONS} value={leasingPeriodMonths} onChange={e => handleSelectChangeForNumeric(setLeasingPeriodMonths, e)} helperText="Length of the lease contract in months." />
             <Select label="Down Payment (%)" options={DOWN_PAYMENT_OPTIONS} value={leasingDownPaymentPercentage} onChange={e => handleSelectChangeForNumeric(setLeasingDownPaymentPercentage, e)} helperText="Client's upfront payment, % of asset value." />
-            <Input label="Target GM (%)" type="number" value={leasingTargetGM} onChange={e => handleNumericChange(setLeasingTargetGM, e)} helperText="Nafas's desired profit margin over the lease term." />
             <Input label="Nafas Interest to Client (% Ann.)" type="number" value={leasingInterestRateAnnual} onChange={e => handleNumericChange(setLeasingInterestRateAnnual, e)} helperText="Annual interest rate charged to the client on financed amount." />
             <Input label="Residual Value (%)" type="number" value={leasingResidualValuePercentage} onChange={e => handleNumericChange(setLeasingResidualValuePercentage, e)} helperText="Auto-updates on period/type change. Value at lease end."/>
             <Input label="Tax (%)" type="number" value={leasingTaxPercentage} onChange={e => handleNumericChange(setLeasingTaxPercentage, e)} helperText="Tax applied to client's monthly lease payments." />
@@ -577,10 +568,9 @@ const App: React.FC = () => {
             <Input label="Material Discount (%)" type="number" value={leasingMaterialDiscountPercentage} onChange={e => handleNumericChange(setLeasingMaterialDiscountPercentage, e)} helperText="Discount from supplier on material costs." />
             <div className="col-span-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-4 mt-4 border-t border-[color:var(--theme-border-secondary)]">
                 <Checkbox label="Bundle AirGuard in Lease" checked={bundleAirGuardInLease} onChange={e => setBundleAirGuardInLease(e.target.checked)} helperText="Include annual AirGuard service in the lease payments." />
-                <Checkbox label="Use Nafas Bank Financing" checked={useNafasBankFinancing} onChange={e => setUseNafasBankFinancing(e.target.checked)} helperText="Model assumes Nafas secures a bank loan to cover hardware costs." />
+                <Checkbox label="Use Nafas Bank Financing" checked={useNafasBankFinancing} onChange={e => setUseNafasBankFinancing(e.target.checked)} helperText="Model assumes Nafas secures a bank loan to cover its total hardware COGS." />
                 {useNafasBankFinancing && <>
                     <Input label="Nafas Bank Interest (% Ann.)" type="number" value={nafasBankInterestRateAnnual} onChange={e => handleNumericChange(setNafasBankInterestRateAnnual, e)} helperText="Interest rate Nafas pays to its bank for the loan." />
-                    <Checkbox label="Include Shipping in Loan" checked={includeShippingInNafasBankLoan} onChange={e => setIncludeShippingInNafasBankLoan(e.target.checked)} helperText="Include Nafas's shipping cost in the bank loan principal." />
                 </>}
             </div>
           </div>
