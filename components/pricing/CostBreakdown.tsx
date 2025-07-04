@@ -4,6 +4,10 @@
 
 
 
+
+
+
+
 import * as React from 'react';
 import { CalculatedCosts, Currency, LeasingPricingParams } from '../../types';
 import { CURRENCY_OPTIONS } from '../../constants';
@@ -272,8 +276,69 @@ export const CostBreakdown: React.FC<CostBreakdownProps> = ({
         <h4 className="text-md font-medium mb-3 text-[color:var(--theme-text-primary)]">Lease Financial Structure</h4>
         
         <BreakdownItem label="Total Lease Asset Value" value={costs.directPurchaseSellingPriceForLease} currencySymbol={currencySymbol} />
-        <BreakdownItem label="Cost" value={costs.costOfGoodsSold} currencySymbol={currencySymbol} />
+        <BreakdownItem label="Cost (Hardware + Install + Ship)" value={costs.costOfGoodsSold} currencySymbol={currencySymbol} />
+        {costs.bundleAirGuardInLease && leasingParams && (
+            <BreakdownItem label={`Bundled AirGuard Cost (${leasingParams.leasingPeriodMonths} mos)`} value={costs.totalAirGuardCostForLease} currencySymbol={currencySymbol} />
+        )}
         <BreakdownItem label="Bank Interest on Cost" value={costs.nafasBankInterestOnCost} currencySymbol={currencySymbol} />
+        
+        {leasingParams?.useNafasBankFinancing && (
+            <div className="text-xs text-[color:var(--theme-text-tertiary)] px-2 py-3 my-1 leading-relaxed border-y border-dashed border-[color:var(--theme-border-secondary)] bg-sky-50">
+                <strong className="text-[color:var(--theme-text-secondary)] block mb-2 text-sm">Calculation Details for "Bank Interest on Cost"</strong>
+                <p className="mb-3">This is an internal financing cost for Nafas, calculated using standard loan amortization on the declining balance (not simple interest).</p>
+                <table className="w-full text-left text-xs">
+                    <thead className="border-b border-dashed border-sky-300">
+                        <tr>
+                            <th className="pb-1 font-medium text-[color:var(--theme-text-secondary)]">Description</th>
+                            <th className="pb-1 font-medium text-[color:var(--theme-text-secondary)] text-right">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr className="font-semibold text-sky-800">
+                            <td colSpan={2} className="pt-2 pb-1">Loan Principal Components</td>
+                        </tr>
+                        <tr>
+                            <td className="py-0.5 pl-2">Net Hardware & Install Cost</td>
+                            <td className="py-0.5 text-right">{currencySymbol}{(costs.breakdown.material + costs.breakdown.installation).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                        </tr>
+                        {leasingParams.includeShippingInNafasBankLoan && (
+                            <tr>
+                                <td className="py-0.5 pl-2">Shipping Cost</td>
+                                <td className="py-0.5 text-right">{currencySymbol}{costs.breakdown.shipping.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            </tr>
+                        )}
+                        {leasingParams.bundleAirGuardInLease && costs.totalAirGuardCostForLease && (
+                             <tr>
+                                <td className="py-0.5 pl-2">Bundled AirGuard Cost (for term)</td>
+                                <td className="py-0.5 text-right">{currencySymbol}{costs.totalAirGuardCostForLease.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            </tr>
+                        )}
+                        <tr className="font-semibold border-t border-dashed border-sky-300">
+                            <td className="py-1 pl-2 text-[color:var(--theme-text-primary)]">Total Loan Principal</td>
+                            <td className="py-1 text-right text-[color:var(--theme-text-primary)]">{currencySymbol}{(costs.nafasBankLoanPrincipal || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                        </tr>
+
+                        <tr className="font-semibold text-sky-800">
+                            <td colSpan={2} className="pt-2 pb-1">Financing Terms</td>
+                        </tr>
+                         <tr>
+                            <td className="py-0.5 pl-2">Annual Interest Rate (Nafas's Cost)</td>
+                            <td className="py-0.5 text-right">{(leasingParams.nafasBankInterestRateAnnual || 0).toLocaleString()}%</td>
+                        </tr>
+                         <tr>
+                            <td className="py-0.5 pl-2">Loan Period</td>
+                            <td className="py-0.5 text-right">{leasingParams.leasingPeriodMonths} months</td>
+                        </tr>
+
+                         <tr className="font-semibold border-t border-dashed border-sky-300">
+                            <td className="py-1 pl-2 text-[color:var(--theme-text-primary)]">Total Interest Paid by Nafas</td>
+                            <td className="py-1 text-right text-[color:var(--theme-text-primary)]">{currencySymbol}{(costs.nafasBankInterestOnCost || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        )}
+
         <BreakdownItem label="NEW Cost with Bank Interest" value={costs.nafasCostWithBankInterest} currencySymbol={currencySymbol} />
         <BreakdownItem label={gmLabel} value={costs.grossMarginForLeasePricing} currencySymbol={currencySymbol} isPercentage />
         <BreakdownItem label="Tenor (Lease Period)" value={leasingParams?.leasingPeriodMonths} currencySymbol={currencySymbol} unit="months" />

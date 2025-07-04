@@ -235,6 +235,7 @@ export interface CalculatedCosts {
   nafasCostWithBankInterest?: number;
   grossMarginForLeasePricing?: number;
   directPurchaseSellingPriceForLease?: number;
+  totalAirGuardCostForLease?: number;
 
   // New fields for simple interest leasing structure
   clientAmountToPayNoInterest?: number;

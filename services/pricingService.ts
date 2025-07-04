@@ -525,6 +525,8 @@ export const calculateLeasingCosts = (
 
   const nafasActualHardwareCOGS = ecoflowNetMaterialCostAfterDiscount + dynamicShippingCost + dynamicInstallationCost;
   const leasingPeriodYears = params.leasingPeriodMonths / 12;
+  const bundleAirGuard = params.bundleAirGuardInLease !== undefined ? params.bundleAirGuardInLease : DEFAULT_LEASING_PARAMS.bundleAirGuardInLease;
+  const totalAirGuardCostForNafasOverTerm = dynamicAirGuardCostAnnual * leasingPeriodYears;
 
   // 2. Calculate Nafas's internal bank loan details if applicable
   let nafasBankLoanPrincipal = 0;
@@ -535,6 +537,9 @@ export const calculateLeasingCosts = (
       nafasBankLoanPrincipal = ecoflowNetMaterialCostAfterDiscount + dynamicInstallationCost;
       if (params.includeShippingInNafasBankLoan) {
           nafasBankLoanPrincipal += dynamicShippingCost;
+      }
+      if (bundleAirGuard) {
+          nafasBankLoanPrincipal += totalAirGuardCostForNafasOverTerm;
       }
       
       const nafasBankInterestRateAnnual = params.nafasBankInterestRateAnnual || 0;
@@ -571,7 +576,7 @@ export const calculateLeasingCosts = (
   }
 
   // 3. Determine Client Asset Value (handle goal-seeking override)
-  const costBaseForPricing = nafasActualHardwareCOGS + totalInterestPaidToBankByNafas;
+  const costBaseForPricing = nafasActualHardwareCOGS + totalInterestPaidToBankByNafas + (bundleAirGuard ? totalAirGuardCostForNafasOverTerm : 0);
   let clientAssetValue = 0;
   let grossMarginForLeasePricing = dpCosts.grossMarginPercentage;
 
@@ -610,9 +615,6 @@ export const calculateLeasingCosts = (
   const totalClientInterestPaid = Math.max(0, totalClientPaymentsForFinancedPortion - amountFinancedByClient);
 
   // 5. Calculate total revenue, costs, and profit for Nafas
-  const bundleAirGuard = params.bundleAirGuardInLease !== undefined ? params.bundleAirGuardInLease : DEFAULT_LEASING_PARAMS.bundleAirGuardInLease;
-  const totalAirGuardCostForNafasOverTerm = dynamicAirGuardCostAnnual * leasingPeriodYears;
-
   let totalLeaseRevenueForNafas = downPaymentAmount + totalClientPaymentsForFinancedPortion + realizedResidualValue;
   if (!bundleAirGuard) {
       // If AG is not bundled, it's a separate revenue stream for Nafas (assuming it's charged at cost)
@@ -713,6 +715,7 @@ export const calculateLeasingCosts = (
     nafasBankInterestOnCost: totalInterestPaidToBankByNafas,
     nafasCostWithBankInterest: costBaseForPricing,
     grossMarginForLeasePricing: grossMarginForLeasePricing,
+    totalAirGuardCostForLease: bundleAirGuard ? totalAirGuardCostForNafasOverTerm : 0,
     clientAmountToPayNoInterest: amountFinancedByClient,
     monthlyPaymentNoInterest: params.leasingPeriodMonths > 0 ? amountFinancedByClient / params.leasingPeriodMonths : 0,
     totalClientInterest: totalClientInterestPaid,
