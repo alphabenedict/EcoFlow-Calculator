@@ -1,8 +1,9 @@
+
 import * as React from 'react';
 import { CalculatedCosts, Currency, Product, ProductQuantity, DirectPurchasePricingParams } from '../../types';
 import { CostBreakdown } from '../pricing/CostBreakdown';
 import { DetailedMaterialCostsTable } from '../pricing/DetailedMaterialCostsTable';
-import { DEFAULT_DIRECT_PURCHASE_TARGET_GM, CURRENCY_OPTIONS } from '../../constants';
+import { CURRENCY_OPTIONS } from '../../constants';
 
 interface DirectPurchaseResultsViewProps {
   costs: CalculatedCosts | null;
@@ -13,7 +14,7 @@ interface DirectPurchaseResultsViewProps {
   directPurchaseInputs: DirectPurchasePricingParams;
 }
 
-export const DirectPurchaseResultsView: React.FC<DirectPurchaseResultsViewProps> = ({
+export const DirectPurchaseResultsView: React.FC<DirectPurchaseResultsViewProps> = React.memo(({
   costs,
   currency,
   productQuantities,
@@ -30,8 +31,16 @@ export const DirectPurchaseResultsView: React.FC<DirectPurchaseResultsViewProps>
     );
   }
 
-  const currencyDetail = CURRENCY_OPTIONS.find(c => c.value === currency);
-  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'ر.ق' : '$')) : '$';
+  const getCurrencySymbol = (c: Currency) => {
+    switch (c) {
+      case 'USD': return '$';
+      case 'IDR': return 'Rp';
+      case 'QAR': return 'QAR';
+      case 'SGD': return 'S$';
+      default: return '$';
+    }
+  };
+  const currencySymbol = getCurrencySymbol(currency);
 
   const finalSellingPriceFormatted = costs.finalSellingPrice !== undefined
     ? `${currencySymbol}${costs.finalSellingPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -74,4 +83,4 @@ export const DirectPurchaseResultsView: React.FC<DirectPurchaseResultsViewProps>
       />
     </div>
   );
-};
+});

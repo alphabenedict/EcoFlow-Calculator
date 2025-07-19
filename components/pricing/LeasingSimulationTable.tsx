@@ -1,5 +1,4 @@
 
-
 import * as React from 'react';
 import { CalculatedCosts, Currency, LeasingPricingParams } from '../../types';
 import { Card } from '../common/Card';
@@ -13,122 +12,114 @@ interface LeasingSimulationTableProps {
 
 interface SimulationRow {
     tenor: number;
-    downPayment: number;
+    downPaymentPercentage: number;
+    downPaymentAmount: number;
     monthlyInstallment: number;
     totalPayment: number;
+    residualValue: number;
 }
 
-export const LeasingSimulationTable: React.FC<LeasingSimulationTableProps> = ({ costs, leasingParams, currency }) => {
-    const currencyDetail = CURRENCY_OPTIONS.find(c => c.value === currency);
-    const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'р.ق' : '$')) : '$';
-    
+export const LeasingSimulationTable: React.FC<LeasingSimulationTableProps> = React.memo(({ costs, leasingParams, currency }) => {
+    const getCurrencySymbol = (c: Currency) => {
+        switch (c) {
+          case 'USD': return '$';
+          case 'IDR': return 'Rp';
+          case 'QAR': return 'QAR';
+          case 'SGD': return 'S$';
+          default: return '$';
+        }
+    };
+    const currencySymbol = getCurrencySymbol(currency);
+
     const formatCurrency = (value: number | undefined) => {
         if (value === undefined || isNaN(value)) return 'N/A';
-        return `${currencySymbol}${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        return `${currencySymbol}${value.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
     };
 
-    const simulatedTenors = [12, 24, 36, 48, 60];
+    const simulationData = React.useMemo(() => {
+        const { finalSellingPrice } = costs;
+        if (!finalSellingPrice) return [];
 
-    // Use the definitive final selling price as the asset value for the simulation.
-    const totalAssetValue = costs.finalSellingPrice;
-
-    const calculateSimulationData = (interestRate: number): SimulationRow[] => {
-        if (totalAssetValue === 0) return [];
+        const tenors = [24, 36, 48, 60];
+        const downPaymentPercentages = [0, 10, 20];
+        const buildingType = leasingParams.buildingType;
+        const interestRateAnnual = leasingParams.interestRateAnnual;
+        const schedule = LEASING_RESIDUAL_VALUE_SCHEDULES[buildingType];
         
-        const downPaymentPercentage = leasingParams.downPaymentPercentage || 0;
-        const downPaymentAmount = totalAssetValue * (downPaymentPercentage / 100);
+        const simulations: SimulationRow[] = [];
 
-        return simulatedTenors.map(tenor => {
-            const year = Math.ceil(tenor / 12);
-            const schedule = LEASING_RESIDUAL_VALUE_SCHEDULES[leasingParams.buildingType];
+        tenors.forEach(tenor => {
+            downPaymentPercentages.forEach(dpPercent => {
+                const year = Math.ceil(tenor / 12);
+                const maxYearForSchedule = schedule ? Math.max(...Object.keys(schedule).map(Number)) : 0;
+                const residualValuePercentage = (year > maxYearForSchedule || !schedule) ? 0 : (schedule[year] ?? 0);
 
-            const maxYearForSchedule = schedule ? Math.max(...Object.keys(schedule).map(Number)) : 0;
-            let residualValuePercentage = 0;
-            if (year <= maxYearForSchedule) {
-                 residualValuePercentage = schedule && schedule[year] !== undefined ? schedule[year] : 0;
-            } else {
-                 residualValuePercentage = 0; // Default to 0 if tenor exceeds schedule
-            }
-            
-            const residualValueAmount = totalAssetValue * (residualValuePercentage / 100);
+                const downPaymentAmount = finalSellingPrice * (dpPercent / 100);
+                const residualValueAmount = finalSellingPrice * (residualValuePercentage / 100);
+                const amountToFinance = finalSellingPrice - downPaymentAmount - residualValueAmount;
 
-            const amountToFinance = totalAssetValue - downPaymentAmount - residualValueAmount;
-
-            let monthlyInstallment = 0;
-            const monthlyInterestRate = interestRate / 100 / 12;
-
-            if (tenor > 0) {
-                if (monthlyInterestRate > 0 && amountToFinance > 0) {
-                    monthlyInstallment = (amountToFinance * monthlyInterestRate) / (1 - Math.pow(1 + monthlyInterestRate, -tenor));
-                } else if (amountToFinance >= 0) {
-                    monthlyInstallment = amountToFinance / tenor;
+                const monthlyInterestRate = interestRateAnnual / 100 / 12;
+                let monthlyInstallment = 0;
+                if (tenor > 0 && amountToFinance > 0) {
+                     if (monthlyInterestRate > 0) {
+                        const numerator = amountToFinance * monthlyInterestRate * Math.pow(1 + monthlyInterestRate, tenor);
+                        const denominator = Math.pow(1 + monthlyInterestRate, tenor) - 1;
+                        monthlyInstallment = denominator > 0 ? numerator / denominator : amountToFinance / tenor;
+                    } else {
+                        monthlyInstallment = amountToFinance / tenor;
+                    }
                 }
-            } else {
-                monthlyInstallment = amountToFinance;
-            }
+                
+                const totalPayment = downPaymentAmount + (monthlyInstallment * tenor) + residualValueAmount;
 
-            const totalPayment = downPaymentAmount + (monthlyInstallment * tenor) + residualValueAmount;
-
-            return {
-                tenor,
-                downPayment: downPaymentAmount,
-                monthlyInstallment,
-                totalPayment
-            };
+                simulations.push({
+                    tenor,
+                    downPaymentPercentage: dpPercent,
+                    downPaymentAmount,
+                    monthlyInstallment,
+                    totalPayment,
+                    residualValue: residualValueAmount
+                });
+            });
         });
-    };
-
-    const dataNoInterest = calculateSimulationData(0);
-    const dataWithInterest = calculateSimulationData(leasingParams.interestRateAnnual);
-
-    const renderTable = (title: string, data: SimulationRow[], showInterestInfo: boolean = false) => {
-        // Find the first valid row to display interest info, as different tenors might have different total payments.
-        const firstValidRow = data.find(d => d.totalPayment > 0);
         
-        return (
-            <div>
-                <h4 className="text-md font-medium mb-3 text-[color:var(--theme-text-primary)]">{title}</h4>
-                {showInterestInfo && firstValidRow && (
-                    <div className="text-sm text-[color:var(--theme-text-secondary)] mb-3 p-2 bg-blue-50 border-l-4 border-blue-400">
-                        <p>For a {firstValidRow.tenor}-month tenor, Total Client Payment becomes <strong>{formatCurrency(firstValidRow.totalPayment)}</strong> (vs. Asset Value of {formatCurrency(totalAssetValue)})</p>
-                        <p>The extra <strong>{formatCurrency((firstValidRow.totalPayment) - (totalAssetValue))}</strong> is the total interest paid by the client for that term.</p>
-                    </div>
-                )}
-                 <div className="overflow-x-auto border border-[color:var(--theme-border-primary)] rounded-md">
-                    <table className="min-w-full text-sm">
-                        <thead className="bg-[color:var(--theme-bg-card-secondary)]">
-                            <tr>
-                                <th className="py-2 px-3 text-left font-semibold text-[color:var(--theme-text-secondary)]">Tenor</th>
-                                <th className="py-2 px-3 text-right font-semibold text-[color:var(--theme-text-secondary)]">Down Payment</th>
-                                <th className="py-2 px-3 text-right font-semibold text-[color:var(--theme-text-secondary)]">Monthly Installment</th>
-                                <th className="py-2 px-3 text-right font-semibold text-[color:var(--theme-text-secondary)]">Total Payment</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[color:var(--theme-border-secondary)]">
-                            {data.map(row => (
-                                <tr key={row.tenor}>
-                                    <td className="py-2 px-3">{row.tenor} Months</td>
-                                    <td className="py-2 px-3 text-right">{formatCurrency(row.downPayment)}</td>
-                                    <td className="py-2 px-3 text-right">{formatCurrency(row.monthlyInstallment)}</td>
-                                    <td className="py-2 px-3 text-right font-medium text-[color:var(--theme-text-primary)]">{formatCurrency(row.totalPayment)}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        );
+        return simulations;
+
+    }, [costs, leasingParams]);
+
+    if (!simulationData.length) {
+        return null;
     }
 
     return (
-        <Card title="Client Installment Simulation">
-            <div className="space-y-6">
-                {renderTable("Simulation (0% Interest to Client)", dataNoInterest)}
-                {renderTable(`Simulation (with ${leasingParams.interestRateAnnual}% interest to client)`, dataWithInterest, leasingParams.interestRateAnnual > 0)}
-            </div>
-             <p className="text-xs text-[color:var(--theme-text-tertiary)] mt-4">
-                This simulation shows the client's payment structure for various tenors based on the calculated Total Lease Asset Value. Each tenor has a corresponding residual value which affects the financed amount. The 'with interest' table uses standard loan amortization formulas.
+        <Card title="Leasing Payment Simulation" className="overflow-x-auto">
+            <p className="text-xs text-[color:var(--theme-text-tertiary)] mb-4">
+                This table shows potential client payments based on different tenors and down payment percentages, using the calculated asset selling price.
             </p>
+            <table className="min-w-full divide-y text-sm" style={{borderColor: 'var(--theme-border-secondary)'}}>
+                <thead style={{backgroundColor: 'var(--theme-bg-card-secondary)'}}>
+                    <tr>
+                        <th className="py-2.5 px-3 text-left text-xs font-semibold text-[color:var(--theme-text-tertiary)] uppercase tracking-wider">Tenor (Months)</th>
+                        <th className="py-2.5 px-3 text-right text-xs font-semibold text-[color:var(--theme-text-tertiary)] uppercase tracking-wider">Down Payment (%)</th>
+                        <th className="py-2.5 px-3 text-right text-xs font-semibold text-[color:var(--theme-text-tertiary)] uppercase tracking-wider">Down Payment Amount</th>
+                        <th className="py-2.5 px-3 text-right text-xs font-semibold text-[color:var(--theme-text-tertiary)] uppercase tracking-wider">Monthly Installment</th>
+                        <th className="py-2.5 px-3 text-right text-xs font-semibold text-[color:var(--theme-text-tertiary)] uppercase tracking-wider">Residual Value</th>
+                        <th className="py-2.5 px-3 text-right text-xs font-semibold text-[color:var(--theme-text-tertiary)] uppercase tracking-wider">Total Client Payment</th>
+                    </tr>
+                </thead>
+                <tbody className="divide-y" style={{backgroundColor: 'var(--theme-bg-card)', borderColor: 'var(--theme-border-secondary)'}}>
+                    {simulationData.map((row, index) => (
+                        <tr key={index}>
+                            <td className="py-2 px-3 text-[color:var(--theme-text-secondary)]">{row.tenor}</td>
+                            <td className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">{row.downPaymentPercentage}%</td>
+                            <td className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">{formatCurrency(row.downPaymentAmount)}</td>
+                            <td className="py-2 px-3 text-right font-medium text-[color:var(--theme-text-primary)]">{formatCurrency(row.monthlyInstallment)}</td>
+                            <td className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">{formatCurrency(row.residualValue)}</td>
+                            <td className="py-2 px-3 text-right font-bold text-[color:var(--theme-primary-blue)]">{formatCurrency(row.totalPayment)}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
         </Card>
     );
-};
+});

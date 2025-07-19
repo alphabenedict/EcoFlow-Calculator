@@ -1,3 +1,4 @@
+
 import * as React from 'react';
 
 interface CollapsibleSectionProps {
@@ -8,7 +9,7 @@ interface CollapsibleSectionProps {
   titleClassName?: string;
 }
 
-export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
+export const CollapsibleSection: React.FC<CollapsibleSectionProps> = React.memo(({
   title,
   isExpanded,
   onToggle,
@@ -22,16 +23,13 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
       <button
         type="button"
         onClick={onToggle}
-        className="w-full flex justify-between items-center p-4 text-left focus:outline-none"
+        className="w-full flex items-center p-4 text-left focus:outline-none"
         aria-expanded={isExpanded}
         aria-controls={`collapsible-content-${title.replace(/\s+/g, '-')}`}
       >
         <h2 className={`${titleClassName} text-[color:var(--theme-text-headline)] font-medium`}>
           {title}
         </h2>
-        <svg xmlns="http://www.w3.org/2000/svg" className={`h-6 w-6 text-[color:var(--theme-text-secondary)] transform transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-        </svg>
       </button>
       <div
         ref={contentRef}
@@ -45,4 +43,4 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
       </div>
     </div>
   );
-};
+});

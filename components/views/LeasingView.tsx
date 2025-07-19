@@ -1,6 +1,4 @@
 
-
-
 import * as React from 'react';
 import { CalculatedCosts, Currency, Product, ProductQuantity, LeasingPricingParams } from '../../types'; 
 import { CostBreakdown } from '../pricing/CostBreakdown';
@@ -18,19 +16,15 @@ interface LeasingResultsViewProps {
   allProducts: Product[];
   modelType: 'leasing';
   leasingParams: LeasingPricingParams; 
-  leasingOverrideSellingPrice: number | null;
-  onSetLeasingOverrideSellingPrice: (value: number | null) => void;
 }
 
-export const LeasingResultsView: React.FC<LeasingResultsViewProps> = ({ 
+export const LeasingResultsView: React.FC<LeasingResultsViewProps> = React.memo(({ 
     costs, 
     currency,
     productQuantities, 
     allProducts,       
     modelType,
-    leasingParams,
-    leasingOverrideSellingPrice,
-    onSetLeasingOverrideSellingPrice
+    leasingParams
 }) => {
   if (!costs) {
      return (
@@ -51,8 +45,6 @@ export const LeasingResultsView: React.FC<LeasingResultsViewProps> = ({
         currency={currency} 
         modelType={modelType}
         leasingParams={leasingParams}
-        leasingOverrideSellingPrice={leasingOverrideSellingPrice}
-        onSetLeasingOverrideSellingPrice={onSetLeasingOverrideSellingPrice}
       />
       
       <DetailedMaterialCostsTable
@@ -82,4 +74,4 @@ export const LeasingResultsView: React.FC<LeasingResultsViewProps> = ({
       )}
     </div>
   );
-};
+});

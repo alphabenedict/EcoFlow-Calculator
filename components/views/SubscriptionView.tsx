@@ -1,4 +1,3 @@
-
 import * as React from 'react';
 import { CalculatedCosts, Currency, Product, ProductQuantity } from '../../types'; 
 import { CostBreakdown } from '../pricing/CostBreakdown';
@@ -19,7 +18,7 @@ interface SubscriptionResultsViewProps {
   subscriptionPeriodMonths: number;
 }
 
-export const SubscriptionResultsView: React.FC<SubscriptionResultsViewProps> = ({ 
+export const SubscriptionResultsView: React.FC<SubscriptionResultsViewProps> = React.memo(({ 
     costs, 
     currency, 
     productQuantities, 
@@ -66,4 +65,4 @@ export const SubscriptionResultsView: React.FC<SubscriptionResultsViewProps> = (
       )}
     </div>
   );
-};
+});

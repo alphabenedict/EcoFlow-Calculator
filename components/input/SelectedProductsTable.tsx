@@ -1,3 +1,4 @@
+
 import * as React from 'react';
 import { Product, ProductQuantity, Currency } from '../../types';
 import { Input } from '../common/Input';
@@ -5,15 +6,70 @@ import { Button } from '../common/Button';
 import { CURRENCY_OPTIONS, ALL_PRODUCTS } from '../../constants';
 import { getPriceForQuantity } from '../../services/pricingService';
 
+interface ProductRowProps {
+  product: Product;
+  quantity: number;
+  currency: Currency;
+  currencySymbol: string;
+  onQuantityChange: (productId: string, quantity: number) => void;
+  onRemoveProduct: (productId: string) => void;
+}
+
+const ProductRow: React.FC<ProductRowProps> = React.memo(({
+  product,
+  quantity,
+  currency,
+  currencySymbol,
+  onQuantityChange,
+  onRemoveProduct
+}) => {
+  const unitPrice = getPriceForQuantity(product, quantity, currency);
+  const totalProductPrice = unitPrice * quantity;
+
+  return (
+    <tr key={product.id}>
+      <td className="py-3 px-4 text-sm text-[color:var(--theme-text-primary)]">{product.name}</td>
+      <td className="py-3 px-4">
+        <Input
+          type="number"
+          value={quantity}
+          onChange={(e) => onQuantityChange(product.id, Math.max(0, parseInt(e.target.value, 10) || 0))}
+          min="0"
+          className="w-20 text-center"
+          aria-label={`Quantity for ${product.name}`}
+        />
+      </td>
+      <td className="py-3 px-4 text-sm text-right text-[color:var(--theme-text-secondary)]">
+        {currencySymbol}{unitPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+      </td>
+      <td className="py-3 px-4 text-sm font-medium text-right text-[color:var(--theme-text-primary)]">
+        {currencySymbol}{totalProductPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+      </td>
+      <td className="py-3 px-4 text-center">
+        <Button
+          onClick={() => onRemoveProduct(product.id)}
+          variant="link"
+          size="sm"
+          className="hover:text-red-700"
+          aria-label={`Remove ${product.name} from quote`}
+        >
+          ✕
+        </Button>
+      </td>
+    </tr>
+  );
+});
+
+
 interface SelectedProductsTableProps {
   productQuantities: ProductQuantity[];
-  allProducts: Product[]; 
+  allProducts: Product[];
   currency: Currency;
   onQuantityChange: (productId: string, quantity: number) => void;
   onRemoveProduct: (productId: string) => void;
 }
 
-export const SelectedProductsTable: React.FC<SelectedProductsTableProps> = ({
+export const SelectedProductsTable: React.FC<SelectedProductsTableProps> = React.memo(({
   productQuantities,
   allProducts,
   currency,
@@ -30,8 +86,16 @@ export const SelectedProductsTable: React.FC<SelectedProductsTableProps> = ({
     );
   }
 
-  const currencyDetail = CURRENCY_OPTIONS.find(c => c.value === currency);
-  const currencySymbol = currencyDetail ? currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'р.ق' : '$') : '$';
+  const getCurrencySymbol = (c: Currency) => {
+    switch (c) {
+      case 'USD': return '$';
+      case 'IDR': return 'Rp';
+      case 'QAR': return 'QAR';
+      case 'SGD': return 'S$';
+      default: return '$';
+    }
+  };
+  const currencySymbol = getCurrencySymbol(currency);
 
   let totalItemsQuantity = 0;
   let grandTotalPrice = 0;
@@ -61,41 +125,16 @@ export const SelectedProductsTable: React.FC<SelectedProductsTableProps> = ({
           {selectedItems.map(pq => {
             const product = allProducts.find(p => p.id === pq.productId);
             if (!product) return null;
-
-            const unitPrice = getPriceForQuantity(product, pq.quantity, currency);
-            const totalProductPrice = unitPrice * pq.quantity;
-
             return (
-              <tr key={product.id}>
-                <td className="py-3 px-4 text-sm text-[color:var(--theme-text-primary)]">{product.name}</td>
-                <td className="py-3 px-4">
-                  <Input
-                    type="number"
-                    value={pq.quantity}
-                    onChange={(e) => onQuantityChange(product.id, Math.max(0, parseInt(e.target.value, 10) || 0))}
-                    min="0"
-                    className="w-20 text-center" 
-                    aria-label={`Quantity for ${product.name}`}
-                  />
-                </td>
-                <td className="py-3 px-4 text-sm text-right text-[color:var(--theme-text-secondary)]">
-                  {currencySymbol}{unitPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </td>
-                <td className="py-3 px-4 text-sm font-medium text-right text-[color:var(--theme-text-primary)]">
-                  {currencySymbol}{totalProductPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </td>
-                <td className="py-3 px-4 text-center">
-                  <Button
-                    onClick={() => onRemoveProduct(product.id)}
-                    variant="link"
-                    size="sm"
-                    className="hover:text-red-700"
-                    aria-label={`Remove ${product.name} from quote`}
-                  >
-                    ✕
-                  </Button>
-                </td>
-              </tr>
+              <ProductRow
+                key={product.id}
+                product={product}
+                quantity={pq.quantity}
+                currency={currency}
+                currencySymbol={currencySymbol}
+                onQuantityChange={onQuantityChange}
+                onRemoveProduct={onRemoveProduct}
+              />
             );
           })}
         </tbody>
@@ -113,4 +152,4 @@ export const SelectedProductsTable: React.FC<SelectedProductsTableProps> = ({
       </table>
     </div>
   );
-};
+});

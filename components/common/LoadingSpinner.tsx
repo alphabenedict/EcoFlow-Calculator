@@ -5,7 +5,7 @@ interface LoadingSpinnerProps {
   text?: string;
 }
 
-export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({ size = 'md', text }) => {
+export const LoadingSpinner: React.FC<LoadingSpinnerProps> = React.memo(({ size = 'md', text }) => {
   const sizeClasses = {
     sm: 'h-6 w-6',
     md: 'h-12 w-12',
@@ -31,4 +31,4 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({ size = 'md', tex
       {text && <p style={{ color: 'var(--theme-text-tertiary)', fontFamily: 'var(--font-primary)'}}>{text}</p>}
     </div>
   );
-};
+});

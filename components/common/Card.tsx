@@ -7,7 +7,7 @@ interface CardProps {
   titleClassName?: string;
 }
 
-export const Card: React.FC<CardProps> = ({ title, children, className, titleClassName }) => {
+export const Card: React.FC<CardProps> = React.memo(({ title, children, className, titleClassName }) => {
   return (
     <div 
       style={{ borderColor: 'var(--theme-border-primary)', backgroundColor: 'var(--theme-bg-card)' }} 
@@ -26,4 +26,4 @@ export const Card: React.FC<CardProps> = ({ title, children, className, titleCla
       </div>
     </div>
   );
-};
+});

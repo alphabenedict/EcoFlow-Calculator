@@ -8,13 +8,13 @@ interface YearlySubscriptionBreakdownTableProps {
   currency: Currency;
 }
 
-export const YearlySubscriptionBreakdownTable: React.FC<YearlySubscriptionBreakdownTableProps> = ({ yearlyData, currency }) => {
+export const YearlySubscriptionBreakdownTable: React.FC<YearlySubscriptionBreakdownTableProps> = React.memo(({ yearlyData, currency }) => {
   if (!yearlyData || yearlyData.length === 0) {
     return null;
   }
 
   const currencyDetail = CURRENCY_OPTIONS.find(c => c.value === currency);
-  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'ر.ق' : '$')) : '$';
+  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'р.ق' : '$')) : '$';
 
   const formatCurrencyValue = (value: number) => {
     if (value < 0) {
@@ -68,4 +68,4 @@ export const YearlySubscriptionBreakdownTable: React.FC<YearlySubscriptionBreakd
       </p>
     </Card>
   );
-};
+});

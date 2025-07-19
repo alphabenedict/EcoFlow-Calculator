@@ -6,7 +6,7 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   helperText?: string; 
 }
 
-export const Input: React.FC<InputProps> = ({ label, id, icon, helperText, ...props }) => {
+export const Input: React.FC<InputProps> = React.memo(({ label, id, icon, helperText, ...props }) => {
   return (
     <div className="w-full">
       {label && (
@@ -44,4 +44,4 @@ export const Input: React.FC<InputProps> = ({ label, id, icon, helperText, ...pr
       )}
     </div>
   );
-};
+});

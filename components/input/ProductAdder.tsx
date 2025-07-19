@@ -9,7 +9,7 @@ interface ProductAdderProps {
   onProductAdd: (productId: string, quantity: number) => void;
 }
 
-export const ProductAdder: React.FC<ProductAdderProps> = ({ categorizedProducts, onProductAdd }) => {
+export const ProductAdder: React.FC<ProductAdderProps> = React.memo(({ categorizedProducts, onProductAdd }) => {
   const [selectedCategoryName, setSelectedCategoryName] = React.useState<string>('');
   const [selectedProductId, setSelectedProductId] = React.useState<string>('');
   const [quantity, setQuantity] = React.useState<number>(1);
@@ -80,4 +80,4 @@ export const ProductAdder: React.FC<ProductAdderProps> = ({ categorizedProducts,
         </Button>
     </div>
   );
-};
+});

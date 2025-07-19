@@ -1,15 +1,14 @@
 
-
-
-
-
-
 import * as React from 'react';
+import { useReducer, useEffect, useMemo, useCallback } from 'react';
+import { appReducer } from './state/reducer';
+import { initialState } from './state/initialState';
 import { TabsComponent } from './components/common/TabsComponent';
 import { DirectPurchaseResultsView } from './components/views/DirectPurchaseView';
 import { SubscriptionResultsView } from './components/views/SubscriptionView';
 import { LeasingResultsView } from './components/views/LeasingView';
 import { EnvironmentalImpactView } from './components/views/EnvironmentalImpactView';
+import { AirGuardOnlyView } from './components/views/AirGuardOnlyView';
 import { Button } from './components/common/Button';
 import { Input } from './components/common/Input';
 import { Select } from './components/common/Select';
@@ -17,55 +16,31 @@ import { Checkbox } from './components/common/Checkbox';
 import { ProductAdder } from './components/input/ProductAdder';
 import { SelectedProductsTable } from './components/input/SelectedProductsTable';
 import { CollapsibleSection } from './components/common/CollapsibleSection';
+import { DirectPurchaseInputs } from './components/input/DirectPurchaseInputs';
+import { SubscriptionInputs } from './components/input/SubscriptionInputs';
+import { LeasingInputs } from './components/input/LeasingInputs';
+import { AirGuardOnlyInputs } from './components/input/AirGuardOnlyInputs';
+
 import {
   Tab,
-  ProductQuantity,
   Currency,
-  CalculatedCosts,
+  ReportData,
+  EnvironmentalImpactParams,
   DirectPurchasePricingParams,
   SubscriptionPricingParams,
   LeasingPricingParams,
-  ShipToDestination,
-  Incoterm,
-  ReportData,
-  EnvironmentalImpactParams,
-  EnvironmentalImpactResults,
-  GenerateContentResponseData,
-  BuildingType,
+  AirGuardOnlyPricingParams
 } from './types';
 import {
   ALL_PRODUCTS,
   PRODUCT_CATEGORIES_DATA,
   DEFAULT_COMMON_PARAMS_BASE,
-  DEFAULT_DIRECT_PURCHASE_PARAMS,
-  DEFAULT_SUBSCRIPTION_PARAMS,
-  DEFAULT_LEASING_PARAMS,
   CURRENCY_OPTIONS,
-  DEFAULT_ENVIRONMENTAL_IMPACT_PARAMS,
   LOCATION_SPECIFIC_ENERGY_FACTORS,
-  DEFAULT_DIRECT_PURCHASE_TARGET_GM,
-  DEFAULT_DIRECT_PURCHASE_MATERIAL_DISCOUNT_PERCENTAGE,
-  DEFAULT_SUBSCRIPTION_TARGET_GM,
-  DEFAULT_LEASING_TARGET_GM,
-  DEFAULT_USE_CUSTOM_INSTALLATION_COST,
-  DEFAULT_CUSTOM_INSTALLATION_COST,
-  DEFAULT_USE_CUSTOM_AIRGUARD_COST,
-  DEFAULT_CUSTOM_AIRGUARD_COST_ANNUAL,
-  DEFAULT_USE_CUSTOM_UNINSTALLATION_COST,
-  DEFAULT_CUSTOM_UNINSTALLATION_COST,
-  DEFAULT_USE_CUSTOM_SHIPPING_COST,
-  DEFAULT_CUSTOM_SHIPPING_COST,
   SHIP_TO_OPTIONS,
   INCOTERM_OPTIONS,
-  SUBSCRIPTION_PERIOD_SELECT_OPTIONS,
-  LEASING_PERIOD_SELECT_OPTIONS,
-  DOWN_PAYMENT_OPTIONS,
   SUBSCRIPTION_PAYBACK_TARGETS,
   LEASING_RESIDUAL_VALUE_SCHEDULES,
-  DEFAULT_USE_NAFAS_BANK_FINANCING,
-  DEFAULT_NAFAS_BANK_INTEREST_RATE,
-  DEFAULT_INCLUDE_SHIPPING_IN_NAFAS_BANK_LOAN,
-  BUILDING_TYPE_OPTIONS,
   EXCHANGE_RATES_FROM_USD,
   PER_UNIT_INSTALLATION_COST_USD,
   PER_UNIT_AIRGUARD_SERVICE_COST_ANNUAL_USD,
@@ -75,6 +50,7 @@ import {
   calculateDirectPurchaseCosts,
   calculateSubscriptionCosts,
   calculateLeasingCosts,
+  calculateAirGuardOnlyCosts,
   calculateTotalCBM,
   calculateDynamicShippingCost
 } from './services/pricingService';
@@ -82,9 +58,34 @@ import { generatePdfReport } from './services/pdfReportService';
 import { calculateEnvironmentalImpact } from './services/environmentalImpactService';
 
 const App: React.FC = () => {
-  const pricingModelTabs: Tab[] = [ 
+  const [state, dispatch] = useReducer(appReducer, initialState);
+
+  const {
+    // Destructure all state properties
+    projectName, productQuantities, currency,
+    shipToDestination, incoterm, globalTargetGM, useCustomShippingCost, customShippingCost,
+    directPurchaseMaterialDiscountPercentage, directPurchaseSellingPriceDiscount, directPurchaseReferralFeePercentage, directPurchaseIncludeShippingInCOGS,
+    directPurchaseIncludeInstallationInCOGS, directPurchaseIncludeFirstYearAirGuardInCOGS,
+    directPurchaseIncludeUninstallationInCOGS, subscriptionSellingPriceDiscount, subscriptionPeriodMonths, subscriptionReferralFeePercentage, subscriptionMaterialDiscountPercentage, subscriptionPricingDriver, subscriptionTargetPaybackMonths,
+    leasingSellingPriceDiscount, leasingPeriodMonths, leasingResidualValuePercentage, leasingInterestRateAnnual, leasingReferralFeePercentage,
+    leasingMaterialDiscountPercentage, leasingDownPaymentPercentage, bundleAirGuardInLease,
+    useNafasBankFinancing, nafasBankInterestRateAnnual, nafasBankLoanPeriodMonths, includeShippingInNafasBankLoan,
+    leasingBuildingType, leasingUseOverrideSellingPrice, leasingOverrideSellingPrice, airguardOnlyPeriodYears,
+    airguardOnlyDiscountPercentage, airguardOnlyReferralFeePercentage,
+    useCustomInstallationCost, customInstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual,
+    useCustomUninstallationCost, customUninstallationCost, optOutInstallationCost,
+    optOutUninstallationCost, optOutAirGuardCost, directPurchaseCosts,
+    subscriptionCosts, leasingCosts, airguardOnlyCosts, envImpactParams,
+    envImpactResults, autoSyncEnvFactors, isLoadingReport, activeInputTab, activeResultsTab, openSections,
+    // Derived costs from state
+    finalShippingCost, selectedShippingRateUSD, calculatedInstallationCost,
+    calculatedAirGuardCostAnnual, calculatedUninstallationCost
+  } = state;
+
+  const pricingModelTabs: Tab[] = [
     { id: 'directPurchase', label: 'Direct Purchase' },
     { id: 'leasing', label: 'Financing Lease' },
+    { id: 'airguardOnly', label: 'AirGuard Service Only' },
     { id: 'subscription', label: 'Subscription' },
   ];
 
@@ -93,248 +94,157 @@ const App: React.FC = () => {
     { id: 'environmentalImpact', label: 'Environmental Impact' }
   ];
 
-  const [openSections, setOpenSections] = React.useState({
-    products: true,
-    financials: true,
-    models: false,
-  });
-
-  const toggleSection = (section: keyof typeof openSections) => {
-    setOpenSections(prev => ({ ...prev, [section]: !prev[section] }));
-  };
-  
-  const [activeResultsTab, setActiveResultsTab] = React.useState<string>(pricingModelTabs[0].id);
-
-
-  const [projectName, setProjectName] = React.useState<string>("");
-  const [productQuantities, setProductQuantities] = React.useState<ProductQuantity[]>(
-    ALL_PRODUCTS.map(p => ({ productId: p.id, quantity: 0 }))
-  );
-
-  const [currency, setCurrency] = React.useState<Currency>(DEFAULT_COMMON_PARAMS_BASE.currency);
-  const [shipToDestination, setShipToDestination] = React.useState<ShipToDestination>(DEFAULT_COMMON_PARAMS_BASE.shipToDestination);
-  const [incoterm, setIncoterm] = React.useState<Incoterm>(DEFAULT_COMMON_PARAMS_BASE.incoterm);
-
-  const [totalCalculatedCBM, setTotalCalculatedCBM] = React.useState<number>(0);
-  const [finalShippingCost, setFinalShippingCost] = React.useState<number>(0);
-  const [selectedShippingRateUSD, setSelectedShippingRateUSD] = React.useState<number>(0);
-  const [useCustomShippingCost, setUseCustomShippingCost] = React.useState<boolean>(DEFAULT_USE_CUSTOM_SHIPPING_COST);
-  const [customShippingCost, setCustomShippingCost] = React.useState<number>(DEFAULT_CUSTOM_SHIPPING_COST);
-
-  const [directPurchaseTargetGM, setDirectPurchaseTargetGM] = React.useState<number>(DEFAULT_DIRECT_PURCHASE_TARGET_GM);
-  const [directPurchaseMaterialDiscountPercentage, setDirectPurchaseMaterialDiscountPercentage] = React.useState<number>(DEFAULT_DIRECT_PURCHASE_MATERIAL_DISCOUNT_PERCENTAGE);
-  const [directPurchaseSellingPriceDiscount, setDirectPurchaseSellingPriceDiscount] = React.useState<number>(DEFAULT_DIRECT_PURCHASE_PARAMS.sellingPriceDiscountPercentage);
-  const [directPurchaseTaxPercentage, setDirectPurchaseTaxPercentage] = React.useState<number>(DEFAULT_DIRECT_PURCHASE_PARAMS.taxPercentage);
-  const [directPurchaseReferralFeePercentage, setDirectPurchaseReferralFeePercentage] = React.useState<number>(DEFAULT_DIRECT_PURCHASE_PARAMS.referralFeePercentage);
-  const [directPurchaseIncludeShippingInCOGS, setDirectPurchaseIncludeShippingInCOGS] = React.useState<boolean>(DEFAULT_DIRECT_PURCHASE_PARAMS.includeShippingInCOGS || false);
-  const [directPurchaseIncludeInstallationInCOGS, setDirectPurchaseIncludeInstallationInCOGS] = React.useState<boolean>(DEFAULT_DIRECT_PURCHASE_PARAMS.includeInstallationInCOGS || true);
-  const [directPurchaseIncludeFirstYearAirGuardInCOGS, setDirectPurchaseIncludeFirstYearAirGuardInCOGS] = React.useState<boolean>(DEFAULT_DIRECT_PURCHASE_PARAMS.includeFirstYearAirGuardInCOGS || false);
-  const [directPurchaseIncludeUninstallationInCOGS, setDirectPurchaseIncludeUninstallationInCOGS] = React.useState<boolean>(DEFAULT_DIRECT_PURCHASE_PARAMS.includeUninstallationInCOGS || true);
-
-  const [subscriptionTargetGM, setSubscriptionTargetGM] = React.useState<number>(DEFAULT_SUBSCRIPTION_PARAMS.targetGM || 0);
-  const [subscriptionSellingPriceDiscount, setSubscriptionSellingPriceDiscount] = React.useState<number>(DEFAULT_SUBSCRIPTION_PARAMS.sellingPriceDiscountPercentage);
-  const [subscriptionPeriodMonths, setSubscriptionPeriodMonths] = React.useState<number>(DEFAULT_SUBSCRIPTION_PARAMS.subscriptionPeriodMonths);
-  const [subscriptionTaxPercentage, setSubscriptionTaxPercentage] = React.useState<number>(DEFAULT_SUBSCRIPTION_PARAMS.taxPercentage);
-  const [subscriptionReferralFeePercentage, setSubscriptionReferralFeePercentage] = React.useState<number>(DEFAULT_SUBSCRIPTION_PARAMS.referralFeePercentage);
-  const [subscriptionMaterialDiscountPercentage, setSubscriptionMaterialDiscountPercentage] = React.useState<number>(DEFAULT_SUBSCRIPTION_PARAMS.discountPercentage);
-  const [subscriptionPricingDriver, setSubscriptionPricingDriver] = React.useState<'gm' | 'payback'>(DEFAULT_SUBSCRIPTION_PARAMS.pricingDriver || 'payback');
-  const [subscriptionTargetPaybackMonths, setSubscriptionTargetPaybackMonths] = React.useState<number>(DEFAULT_SUBSCRIPTION_PARAMS.targetPaybackPeriodMonths || SUBSCRIPTION_PAYBACK_TARGETS[DEFAULT_SUBSCRIPTION_PARAMS.subscriptionPeriodMonths]);
-
-  const [leasingTargetGM, setLeasingTargetGM] = React.useState<number>(DEFAULT_LEASING_TARGET_GM);
-  const [leasingSellingPriceDiscount, setLeasingSellingPriceDiscount] = React.useState<number>(DEFAULT_LEASING_PARAMS.sellingPriceDiscountPercentage);
-  const [leasingPeriodMonths, setLeasingPeriodMonths] = React.useState<number>(DEFAULT_LEASING_PARAMS.leasingPeriodMonths);
-  const [leasingResidualValuePercentage, setLeasingResidualValuePercentage] = React.useState<number>(DEFAULT_LEASING_PARAMS.residualValuePercentage);
-  const [leasingInterestRateAnnual, setLeasingInterestRateAnnual] = React.useState<number>(DEFAULT_LEASING_PARAMS.interestRateAnnual);
-  const [leasingTaxPercentage, setLeasingTaxPercentage] = React.useState<number>(DEFAULT_LEASING_PARAMS.taxPercentage);
-  const [leasingReferralFeePercentage, setLeasingReferralFeePercentage] = React.useState<number>(DEFAULT_LEASING_PARAMS.referralFeePercentage);
-  const [leasingMaterialDiscountPercentage, setLeasingMaterialDiscountPercentage] = React.useState<number>(DEFAULT_LEASING_PARAMS.discountPercentage);
-  const [leasingDownPaymentPercentage, setLeasingDownPaymentPercentage] = React.useState<number>(DEFAULT_LEASING_PARAMS.downPaymentPercentage || 0);
-  const [bundleAirGuardInLease, setBundleAirGuardInLease] = React.useState<boolean>(DEFAULT_LEASING_PARAMS.bundleAirGuardInLease !== undefined ? DEFAULT_LEASING_PARAMS.bundleAirGuardInLease : true);
-  const [useNafasBankFinancing, setUseNafasBankFinancing] = React.useState<boolean>(DEFAULT_LEASING_PARAMS.useNafasBankFinancing || DEFAULT_USE_NAFAS_BANK_FINANCING);
-  const [nafasBankInterestRateAnnual, setNafasBankInterestRateAnnual] = React.useState<number>(DEFAULT_LEASING_PARAMS.nafasBankInterestRateAnnual || DEFAULT_NAFAS_BANK_INTEREST_RATE);
-  const [includeShippingInNafasBankLoan, setIncludeShippingInNafasBankLoan] = React.useState<boolean>(DEFAULT_LEASING_PARAMS.includeShippingInNafasBankLoan || DEFAULT_INCLUDE_SHIPPING_IN_NAFAS_BANK_LOAN);
-  const [leasingBuildingType, setLeasingBuildingType] = React.useState<BuildingType>(DEFAULT_LEASING_PARAMS.buildingType || BuildingType.BalancedUse);
-  const [leasingOverrideSellingPrice, setLeasingOverrideSellingPrice] = React.useState<number | null>(null);
-
-  const [useCustomInstallationCost, setUseCustomInstallationCost] = React.useState<boolean>(DEFAULT_USE_CUSTOM_INSTALLATION_COST);
-  const [customInstallationCost, setCustomInstallationCost] = React.useState<number>(DEFAULT_CUSTOM_INSTALLATION_COST);
-  const [useCustomAirGuardCost, setUseCustomAirGuardCost] = React.useState<boolean>(DEFAULT_USE_CUSTOM_AIRGUARD_COST);
-  const [customAirGuardCostAnnual, setCustomAirGuardCostAnnual] = React.useState<number>(DEFAULT_CUSTOM_AIRGUARD_COST_ANNUAL);
-  const [useCustomUninstallationCost, setUseCustomUninstallationCost] = React.useState<boolean>(DEFAULT_USE_CUSTOM_UNINSTALLATION_COST);
-  const [customUninstallationCost, setCustomUninstallationCost] = React.useState<number>(DEFAULT_CUSTOM_UNINSTALLATION_COST);
-
-  const [optOutInstallationCost, setOptOutInstallationCost] = React.useState<boolean>(DEFAULT_COMMON_PARAMS_BASE.optOutInstallationCost || false);
-  const [optOutUninstallationCost, setOptOutUninstallationCost] = React.useState<boolean>(DEFAULT_COMMON_PARAMS_BASE.optOutUninstallationCost || false);
-  const [optOutAirGuardCost, setOptOutAirGuardCost] = React.useState<boolean>(DEFAULT_COMMON_PARAMS_BASE.optOutAirGuardCost || false);
-  
-  const [calculatedInstallationCost, setCalculatedInstallationCost] = React.useState<number>(0);
-  const [calculatedAirGuardCostAnnual, setCalculatedAirGuardCostAnnual] = React.useState<number>(0);
-  const [calculatedUninstallationCost, setCalculatedUninstallationCost] = React.useState<number>(0);
-
-  const [directPurchaseCosts, setDirectPurchaseCosts] = React.useState<CalculatedCosts | null>(null);
-  const [subscriptionCosts, setSubscriptionCosts] = React.useState<CalculatedCosts | null>(null);
-  const [leasingCosts, setLeasingCosts] = React.useState<CalculatedCosts | null>(null);
-
-  const [envImpactParams, setEnvImpactParams] = React.useState<EnvironmentalImpactParams>(DEFAULT_ENVIRONMENTAL_IMPACT_PARAMS);
-  const [envImpactResults, setEnvImpactResults] = React.useState<EnvironmentalImpactResults | null>(null);
-  const [autoSyncEnvFactors, setAutoSyncEnvFactors] = React.useState<boolean>(true);
-  const [isLoadingReport, setIsLoadingReport] = React.useState<boolean>(false);
-
-  const handleNumericChange = (setter: (value: number) => void, event: React.ChangeEvent<HTMLInputElement>) => {
-    setter(parseFloat(event.target.value) || 0);
-  };
-  const handleSelectChangeForNumeric = (setter: (value: number) => void, event: React.ChangeEvent<HTMLSelectElement>) => {
-    setter(parseInt(event.target.value, 10));
-  };
-
-  const currencyDetail = CURRENCY_OPTIONS.find(c => c.value === currency);
-  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'р.ق' : '$')) : '$';
-
-  const handleProductQuantityChange = React.useCallback((productId: string, quantity: number) => {
-    setProductQuantities(prevQuantities => {
-      const existingProduct = prevQuantities.find(pq => pq.productId === productId);
-      if (existingProduct) {
-        return prevQuantities.map(pq =>
-          pq.productId === productId ? { ...pq, quantity: Math.max(0, quantity) } : pq
-        );
-      } else {
-        if (quantity > 0) {
-            const productExistsInAll = ALL_PRODUCTS.find(p => p.id === productId);
-            if (productExistsInAll) {
-                 return [...prevQuantities, { productId, quantity: Math.max(0, quantity) }];
-            }
-        }
-        return prevQuantities;
-      }
-    });
+  const toggleSection = useCallback((section: keyof typeof openSections) => {
+    dispatch({ type: 'TOGGLE_SECTION', payload: section });
   }, []);
 
-  const handleAddProductToQuote = React.useCallback((productId: string, quantity: number) => {
+  const handleStateChange = useCallback((key: keyof typeof initialState, value: any) => {
+    dispatch({ type: 'SET_STATE_VALUE', payload: { key, value } });
+  }, []);
+  
+  const getCurrencySymbol = (c: Currency) => {
+    switch (c) {
+      case 'USD': return '$';
+      case 'IDR': return 'Rp';
+      case 'QAR': return 'QAR';
+      case 'SGD': return 'S$';
+      default: return '$';
+    }
+  };
+  const currencySymbol = getCurrencySymbol(currency);
+
+  const handleProductQuantityChange = useCallback((productId: string, quantity: number) => {
+    dispatch({ type: 'SET_PRODUCT_QUANTITY', payload: { productId, quantity } });
+  }, []);
+
+  const handleAddProductToQuote = useCallback((productId: string, quantity: number) => {
     if (!productId || quantity <= 0) return;
-    setProductQuantities(prevQuantities => {
-        const existing = prevQuantities.find(pq => pq.productId === productId);
-        if (existing) {
-            return prevQuantities.map(pq => pq.productId === productId ? { ...pq, quantity: pq.quantity + quantity } : pq);
-        }
-        return [...prevQuantities, { productId, quantity }];
-    });
+    dispatch({ type: 'ADD_PRODUCT_TO_QUOTE', payload: { productId, quantity } });
   }, []);
 
-  const handleRemoveProductFromQuote = React.useCallback((productId: string) => {
-    setProductQuantities(prevQuantities => prevQuantities.map(pq => pq.productId === productId ? {...pq, quantity: 0} : pq).filter(pq => pq.quantity > 0));
+  const handleRemoveProductFromQuote = useCallback((productId: string) => {
+    dispatch({ type: 'REMOVE_PRODUCT_FROM_QUOTE', payload: productId });
   }, []);
 
-  React.useEffect(() => {
+  useEffect(() => {
     const totalUnits = productQuantities.reduce((sum, pq) => sum + pq.quantity, 0);
-
     const convertFromUSD = (amountUSD: number) => {
         if (currency === Currency.USD) return amountUSD;
         const rate = EXCHANGE_RATES_FROM_USD[currency];
         return rate ? amountUSD * rate : amountUSD;
     };
-
-    setCalculatedInstallationCost(convertFromUSD(totalUnits * PER_UNIT_INSTALLATION_COST_USD));
-    setCalculatedAirGuardCostAnnual(convertFromUSD(totalUnits * PER_UNIT_AIRGUARD_SERVICE_COST_ANNUAL_USD));
-    setCalculatedUninstallationCost(convertFromUSD(totalUnits * PER_UNIT_UNINSTALLATION_COST_USD));
+    dispatch({ type: 'SET_DERIVED_COSTS', payload: {
+      calculatedInstallationCost: convertFromUSD(totalUnits * PER_UNIT_INSTALLATION_COST_USD),
+      calculatedAirGuardCostAnnual: convertFromUSD(totalUnits * PER_UNIT_AIRGUARD_SERVICE_COST_ANNUAL_USD),
+      calculatedUninstallationCost: convertFromUSD(totalUnits * PER_UNIT_UNINSTALLATION_COST_USD)
+    }});
   }, [productQuantities, currency]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     const currentTotalCBM = calculateTotalCBM(productQuantities, ALL_PRODUCTS);
-    setTotalCalculatedCBM(currentTotalCBM);
-
     if (useCustomShippingCost) {
-      setFinalShippingCost(customShippingCost);
       const dynamicRateInfo = calculateDynamicShippingCost(currentTotalCBM, shipToDestination, incoterm, currency);
-      setSelectedShippingRateUSD(dynamicRateInfo.rateUSD);
+      dispatch({ type: 'SET_DERIVED_COSTS', payload: {
+        finalShippingCost: customShippingCost,
+        selectedShippingRateUSD: dynamicRateInfo.rateUSD
+      }});
     } else {
       const { cost: shippingCostValue, rateUSD } = calculateDynamicShippingCost(currentTotalCBM, shipToDestination, incoterm, currency);
-      setFinalShippingCost(shippingCostValue);
-      setSelectedShippingRateUSD(rateUSD);
+      dispatch({ type: 'SET_DERIVED_COSTS', payload: {
+        finalShippingCost: shippingCostValue,
+        selectedShippingRateUSD: rateUSD
+      }});
     }
   }, [productQuantities, shipToDestination, incoterm, currency, useCustomShippingCost, customShippingCost]);
 
-  React.useEffect(() => {
-    setSubscriptionTargetPaybackMonths(SUBSCRIPTION_PAYBACK_TARGETS[subscriptionPeriodMonths] || 12);
+  useEffect(() => {
+    dispatch({ type: 'SET_SUBSCRIPTION_PAYBACK_TARGET', payload: SUBSCRIPTION_PAYBACK_TARGETS[subscriptionPeriodMonths] || 12 });
   }, [subscriptionPeriodMonths]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     const year = Math.ceil(leasingPeriodMonths / 12);
     const schedule = LEASING_RESIDUAL_VALUE_SCHEDULES[leasingBuildingType];
-    const residualValue = schedule && schedule[year] !== undefined ? schedule[year] : 0;
-    
     const maxYearForSchedule = schedule ? Math.max(...Object.keys(schedule).map(Number)) : 0;
-    if (year > maxYearForSchedule) {
-      setLeasingResidualValuePercentage(0);
-    } else {
-      setLeasingResidualValuePercentage(residualValue);
-    }
+    const residualValue = (year > maxYearForSchedule || !schedule) ? 0 : (schedule[year] ?? 0);
+    dispatch({ type: 'SET_LEASING_RESIDUAL_VALUE', payload: residualValue });
   }, [leasingPeriodMonths, leasingBuildingType]);
+  
+  const directPurchaseFullInputs: DirectPurchasePricingParams = useMemo(() => ({
+      currency, cogsPercentage: DEFAULT_COMMON_PARAMS_BASE.cogsPercentage, discountPercentage: 0, referralFeePercentage: directPurchaseReferralFeePercentage, shipToDestination, incoterm, shippingCost: finalShippingCost, useCustomInstallationCost, customInstallationCost, optOutInstallationCost, useCustomUninstallationCost, customUninstallationCost, optOutUninstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost, sellingPriceDiscountPercentage: directPurchaseSellingPriceDiscount, targetGM: globalTargetGM, materialDiscountPercentage: directPurchaseMaterialDiscountPercentage, includeShippingInCOGS: directPurchaseIncludeShippingInCOGS, includeInstallationInCOGS: directPurchaseIncludeInstallationInCOGS, includeFirstYearAirGuardInCOGS: directPurchaseIncludeFirstYearAirGuardInCOGS, includeUninstallationInCOGS: directPurchaseIncludeUninstallationInCOGS,
+  }), [currency, directPurchaseReferralFeePercentage, shipToDestination, incoterm, finalShippingCost, useCustomInstallationCost, customInstallationCost, optOutInstallationCost, useCustomUninstallationCost, customUninstallationCost, optOutUninstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost, directPurchaseSellingPriceDiscount, globalTargetGM, directPurchaseMaterialDiscountPercentage, directPurchaseIncludeShippingInCOGS, directPurchaseIncludeInstallationInCOGS, directPurchaseIncludeFirstYearAirGuardInCOGS, directPurchaseIncludeUninstallationInCOGS]);
 
-  const directPurchaseFullInputs: DirectPurchasePricingParams = React.useMemo(() => ({
-      currency, cogsPercentage: DEFAULT_COMMON_PARAMS_BASE.cogsPercentage, discountPercentage: 0, taxPercentage: directPurchaseTaxPercentage, referralFeePercentage: directPurchaseReferralFeePercentage, shipToDestination, incoterm, shippingCost: finalShippingCost, useCustomInstallationCost, customInstallationCost, optOutInstallationCost, useCustomUninstallationCost, customUninstallationCost, optOutUninstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost, sellingPriceDiscountPercentage: directPurchaseSellingPriceDiscount, targetGM: directPurchaseTargetGM, materialDiscountPercentage: directPurchaseMaterialDiscountPercentage, includeShippingInCOGS: directPurchaseIncludeShippingInCOGS, includeInstallationInCOGS: directPurchaseIncludeInstallationInCOGS, includeFirstYearAirGuardInCOGS: directPurchaseIncludeFirstYearAirGuardInCOGS, includeUninstallationInCOGS: directPurchaseIncludeUninstallationInCOGS,
-  }), [currency, directPurchaseTaxPercentage, directPurchaseReferralFeePercentage, shipToDestination, incoterm, finalShippingCost, useCustomInstallationCost, customInstallationCost, optOutInstallationCost, useCustomUninstallationCost, customUninstallationCost, optOutUninstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost, directPurchaseSellingPriceDiscount, directPurchaseTargetGM, directPurchaseMaterialDiscountPercentage, directPurchaseIncludeShippingInCOGS, directPurchaseIncludeInstallationInCOGS, directPurchaseIncludeFirstYearAirGuardInCOGS, directPurchaseIncludeUninstallationInCOGS]);
+  const subscriptionFullInputs: SubscriptionPricingParams = useMemo(() => ({
+      currency, cogsPercentage: DEFAULT_COMMON_PARAMS_BASE.cogsPercentage, discountPercentage: subscriptionMaterialDiscountPercentage, referralFeePercentage: subscriptionReferralFeePercentage, shippingCost: finalShippingCost, shipToDestination, incoterm, useCustomInstallationCost, customInstallationCost, optOutInstallationCost, useCustomUninstallationCost, customUninstallationCost, optOutUninstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost, sellingPriceDiscountPercentage: subscriptionSellingPriceDiscount, subscriptionPeriodMonths, targetGM: globalTargetGM, pricingDriver: subscriptionPricingDriver, targetPaybackPeriodMonths: subscriptionTargetPaybackMonths,
+  }), [currency, subscriptionMaterialDiscountPercentage, subscriptionReferralFeePercentage, finalShippingCost, shipToDestination, incoterm, useCustomInstallationCost, customInstallationCost, optOutInstallationCost, useCustomUninstallationCost, customUninstallationCost, optOutUninstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost, subscriptionSellingPriceDiscount, subscriptionPeriodMonths, globalTargetGM, subscriptionPricingDriver, subscriptionTargetPaybackMonths]);
 
-  const subscriptionFullInputs: SubscriptionPricingParams = React.useMemo(() => ({
-      currency, cogsPercentage: DEFAULT_COMMON_PARAMS_BASE.cogsPercentage, taxPercentage: subscriptionTaxPercentage, discountPercentage: subscriptionMaterialDiscountPercentage, referralFeePercentage: subscriptionReferralFeePercentage, shippingCost: finalShippingCost, shipToDestination, incoterm, useCustomInstallationCost, customInstallationCost, optOutInstallationCost, useCustomUninstallationCost, customUninstallationCost, optOutUninstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost, sellingPriceDiscountPercentage: subscriptionSellingPriceDiscount, subscriptionPeriodMonths, targetGM: subscriptionTargetGM, pricingDriver: subscriptionPricingDriver, targetPaybackPeriodMonths: subscriptionTargetPaybackMonths,
-  }), [currency, subscriptionTaxPercentage, subscriptionMaterialDiscountPercentage, subscriptionReferralFeePercentage, finalShippingCost, shipToDestination, incoterm, useCustomInstallationCost, customInstallationCost, optOutInstallationCost, useCustomUninstallationCost, customUninstallationCost, optOutUninstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost, subscriptionSellingPriceDiscount, subscriptionPeriodMonths, subscriptionTargetGM, subscriptionPricingDriver, subscriptionTargetPaybackMonths]);
+  const leasingFullInputs: LeasingPricingParams = useMemo(() => ({
+      currency, cogsPercentage: DEFAULT_COMMON_PARAMS_BASE.cogsPercentage, discountPercentage: leasingMaterialDiscountPercentage, referralFeePercentage: leasingReferralFeePercentage, shippingCost: finalShippingCost, shipToDestination, incoterm, useCustomInstallationCost, customInstallationCost, optOutInstallationCost, useCustomUninstallationCost, customUninstallationCost, optOutUninstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost, sellingPriceDiscountPercentage: leasingSellingPriceDiscount, leasingPeriodMonths, residualValuePercentage: leasingResidualValuePercentage, interestRateAnnual: leasingInterestRateAnnual, downPaymentPercentage: leasingDownPaymentPercentage, bundleAirGuardInLease: bundleAirGuardInLease, useNafasBankFinancing: useNafasBankFinancing, nafasBankInterestRateAnnual: nafasBankInterestRateAnnual, nafasBankLoanPeriodMonths: nafasBankLoanPeriodMonths, includeShippingInNafasBankLoan: includeShippingInNafasBankLoan, buildingType: leasingBuildingType, useOverrideSellingPrice: leasingUseOverrideSellingPrice, overrideSellingPrice: leasingOverrideSellingPrice,
+  }), [currency, leasingMaterialDiscountPercentage, leasingReferralFeePercentage, finalShippingCost, shipToDestination, incoterm, useCustomInstallationCost, customInstallationCost, optOutInstallationCost, useCustomUninstallationCost, customUninstallationCost, optOutUninstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost, leasingSellingPriceDiscount, leasingPeriodMonths, leasingResidualValuePercentage, leasingInterestRateAnnual, leasingDownPaymentPercentage, bundleAirGuardInLease, useNafasBankFinancing, nafasBankInterestRateAnnual, nafasBankLoanPeriodMonths, includeShippingInNafasBankLoan, leasingBuildingType, leasingUseOverrideSellingPrice, leasingOverrideSellingPrice]);
+  
+  const airguardOnlyFullInputs: AirGuardOnlyPricingParams = useMemo(() => ({
+    currency, periodYears: airguardOnlyPeriodYears, sellingPriceDiscountPercentage: airguardOnlyDiscountPercentage, referralFeePercentage: airguardOnlyReferralFeePercentage, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost,
+  }), [currency, airguardOnlyPeriodYears, airguardOnlyDiscountPercentage, airguardOnlyReferralFeePercentage, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost]);
 
-  const leasingFullInputs: LeasingPricingParams = React.useMemo(() => ({
-      currency, cogsPercentage: DEFAULT_COMMON_PARAMS_BASE.cogsPercentage, discountPercentage: leasingMaterialDiscountPercentage, taxPercentage: leasingTaxPercentage, referralFeePercentage: leasingReferralFeePercentage, shippingCost: finalShippingCost, shipToDestination, incoterm, useCustomInstallationCost, customInstallationCost, optOutInstallationCost, useCustomUninstallationCost, customUninstallationCost, optOutUninstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost, sellingPriceDiscountPercentage: leasingSellingPriceDiscount, leasingPeriodMonths, residualValuePercentage: leasingResidualValuePercentage, interestRateAnnual: leasingInterestRateAnnual, downPaymentPercentage: leasingDownPaymentPercentage, targetGM: leasingTargetGM, bundleAirGuardInLease: bundleAirGuardInLease, useNafasBankFinancing: useNafasBankFinancing, nafasBankInterestRateAnnual: nafasBankInterestRateAnnual, includeShippingInNafasBankLoan: includeShippingInNafasBankLoan, buildingType: leasingBuildingType, overrideSellingPrice: leasingOverrideSellingPrice,
-  }), [currency, leasingMaterialDiscountPercentage, leasingTaxPercentage, leasingReferralFeePercentage, finalShippingCost, shipToDestination, incoterm, useCustomInstallationCost, customInstallationCost, optOutInstallationCost, useCustomUninstallationCost, customUninstallationCost, optOutUninstallationCost, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost, leasingSellingPriceDiscount, leasingPeriodMonths, leasingResidualValuePercentage, leasingInterestRateAnnual, leasingDownPaymentPercentage, leasingTargetGM, bundleAirGuardInLease, useNafasBankFinancing, nafasBankInterestRateAnnual, includeShippingInNafasBankLoan, leasingBuildingType, leasingOverrideSellingPrice]);
-
-  React.useEffect(() => {
+  useEffect(() => {
     const dpCosts = calculateDirectPurchaseCosts(productQuantities, directPurchaseFullInputs, ALL_PRODUCTS);
-    setDirectPurchaseCosts(dpCosts);
+    dispatch({ type: 'SET_DIRECT_PURCHASE_COSTS', payload: dpCosts });
     
     const subCosts = calculateSubscriptionCosts(productQuantities, subscriptionFullInputs, ALL_PRODUCTS);
-    setSubscriptionCosts(subCosts);
-  }, [productQuantities, directPurchaseFullInputs, subscriptionFullInputs]);
+    dispatch({ type: 'SET_SUBSCRIPTION_COSTS', payload: subCosts });
+    
+    const agCosts = calculateAirGuardOnlyCosts(productQuantities, airguardOnlyFullInputs, ALL_PRODUCTS);
+    dispatch({ type: 'SET_AIRGUARD_ONLY_COSTS', payload: agCosts });
 
-  React.useEffect(() => {
-    // Leasing calculation depends on direct purchase, so it gets its own effect.
+  }, [productQuantities, directPurchaseFullInputs, subscriptionFullInputs, airguardOnlyFullInputs]);
+
+  useEffect(() => {
     if (directPurchaseCosts) {
         const leaseCosts = calculateLeasingCosts(productQuantities, leasingFullInputs, ALL_PRODUCTS, directPurchaseCosts);
-        setLeasingCosts(leaseCosts);
+        dispatch({ type: 'SET_LEASING_COSTS', payload: leaseCosts });
     } else {
-        setLeasingCosts(null); // Clear leasing costs if DP costs are not available
+        dispatch({ type: 'SET_LEASING_COSTS', payload: null });
     }
   }, [productQuantities, leasingFullInputs, directPurchaseCosts]);
 
-
-   React.useEffect(() => {
-    setEnvImpactResults(calculateEnvironmentalImpact(envImpactParams));
+  useEffect(() => {
+    const results = calculateEnvironmentalImpact(envImpactParams);
+    dispatch({ type: 'SET_ENV_IMPACT_RESULTS', payload: results });
   }, [envImpactParams]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (autoSyncEnvFactors) {
       const factors = LOCATION_SPECIFIC_ENERGY_FACTORS[shipToDestination];
       if (factors) {
-        setEnvImpactParams(prev => ({
-          ...prev,
+        dispatch({ type: 'SET_ENV_IMPACT_PARAMS', payload: {
+          ...envImpactParams,
           energyCost_per_kWh: factors.energyCost_per_kWh,
           energyToCarbonFactor_kgCO2e_per_kWh: factors.energyToCarbonFactor_kgCO2e_per_kWh,
-        }));
+        }});
       }
     }
   }, [shipToDestination, autoSyncEnvFactors]);
 
-  const handleEnvImpactParamsChange = React.useCallback(<K extends keyof EnvironmentalImpactParams>(
+  const handleEnvImpactParamsChange = useCallback(<K extends keyof EnvironmentalImpactParams>(
     paramName: K,
     value: EnvironmentalImpactParams[K]
   ) => {
-    setEnvImpactParams(prev => ({ ...prev, [paramName]: value }));
-  }, []);
+    dispatch({type: 'SET_ENV_IMPACT_PARAMS', payload: { ...envImpactParams, [paramName]: value }});
+  }, [envImpactParams]);
 
-  const handleGenerateReport = React.useCallback(async () => {
-    setIsLoadingReport(true);
+  const handleGenerateReport = useCallback(async () => {
+    handleStateChange('isLoadingReport', true);
     const reportData: ReportData = {
       projectName, generationDate: new Date().toLocaleDateString('en-CA'), currency, productQuantities: productQuantities.filter(pq => pq.quantity > 0), allProducts: ALL_PRODUCTS,
       commonFinancialParams: { currency, shipToDestination, incoterm, optOutInstallationCost, optOutUninstallationCost, optOutAirGuardCost },
-      calculatedShippingDetails: { totalCBM: totalCalculatedCBM, selectedRateUSD: selectedShippingRateUSD, finalShippingCost, wasCustomShippingCost: useCustomShippingCost },
+      calculatedShippingDetails: { totalCBM: calculateTotalCBM(productQuantities, ALL_PRODUCTS), selectedRateUSD: selectedShippingRateUSD, finalShippingCost, wasCustomShippingCost: useCustomShippingCost },
       directPurchaseInputs: directPurchaseFullInputs,
       subscriptionInputs: { ...subscriptionFullInputs, periodMonths: subscriptionPeriodMonths, targetPaybackPeriod: subscriptionPricingDriver === 'payback' ? subscriptionTargetPaybackMonths : 'N/A' },
-      leasingInputs: { ...leasingFullInputs, periodMonths: leasingPeriodMonths },
-      directPurchaseResults: directPurchaseCosts, subscriptionResults: subscriptionCosts, leasingResults: leasingCosts,
+      leasingInputs: { ...leasingFullInputs, periodMonths: leasingPeriodMonths, useOverrideSellingPrice: leasingUseOverrideSellingPrice, overrideSellingPrice: leasingOverrideSellingPrice, nafasBankLoanPeriodMonths: nafasBankLoanPeriodMonths },
+      airguardOnlyInputs: { periodYears: airguardOnlyPeriodYears, sellingPriceDiscountPercentage: airguardOnlyDiscountPercentage, referralFeePercentage: airguardOnlyReferralFeePercentage },
+      directPurchaseResults: directPurchaseCosts, 
+      subscriptionResults: subscriptionCosts, 
+      leasingResults: leasingCosts,
+      airguardOnlyResults: airguardOnlyCosts,
       aiRecommendationContent: null, aiRecommendationGroundingSources: [], environmentalImpactParams: envImpactParams, environmentalImpactResults: envImpactResults,
     };
     try {
@@ -343,74 +253,26 @@ const App: React.FC = () => {
       console.error("PDF generation failed:", error);
       alert("Failed to generate PDF. Check the console for details.");
     } finally {
-      setIsLoadingReport(false);
+      handleStateChange('isLoadingReport', false);
     }
   }, [
-    projectName, currency, productQuantities, shipToDestination, incoterm, optOutInstallationCost, optOutUninstallationCost, optOutAirGuardCost, totalCalculatedCBM,
-    selectedShippingRateUSD, finalShippingCost, useCustomShippingCost, directPurchaseFullInputs, subscriptionFullInputs, leasingFullInputs, directPurchaseCosts,
-    subscriptionCosts, leasingCosts, envImpactParams, envImpactResults, subscriptionPeriodMonths, leasingPeriodMonths, subscriptionPricingDriver, subscriptionTargetPaybackMonths
+    state, finalShippingCost, selectedShippingRateUSD, directPurchaseFullInputs, 
+    subscriptionFullInputs, leasingFullInputs, airguardOnlyFullInputs
   ]);
-  
-  const [activeInputTab, setActiveInputTab] = React.useState('directPurchase');
 
-  const renderInputsForModel = (modelId: string) => {
+  const renderInputsForModel = useCallback((modelId: string) => {
     switch(modelId) {
       case 'directPurchase':
-        return (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-4 pt-2">
-            <Input label="Target GM (%)" type="number" value={directPurchaseTargetGM} onChange={e => handleNumericChange(setDirectPurchaseTargetGM, e)} helperText="Set target gross margin. Use 0 to calculate from standard market price." />
-            <Input label="Material Discount (%)" type="number" value={directPurchaseMaterialDiscountPercentage} onChange={e => handleNumericChange(setDirectPurchaseMaterialDiscountPercentage, e)} helperText="Discount from supplier on material costs." />
-            <Input label="Selling Price Discount (%)" type="number" value={directPurchaseSellingPriceDiscount} onChange={e => handleNumericChange(setDirectPurchaseSellingPriceDiscount, e)} helperText="Discount for the end customer on the final selling price." />
-            <Input label="Tax (%)" type="number" value={directPurchaseTaxPercentage} onChange={e => handleNumericChange(setDirectPurchaseTaxPercentage, e)} helperText="Sales tax or VAT applied to the final price." />
-            <Input label="Referral Fee (%)" type="number" value={directPurchaseReferralFeePercentage} onChange={e => handleNumericChange(setDirectPurchaseReferralFeePercentage, e)} helperText="Commission paid to partners, calculated on selling price." />
-            <div className="col-span-full grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 mt-4 border-t border-[color:var(--theme-border-secondary)]">
-                <Checkbox id="dp-ship-cogs" label="Include Shipping in COGS" checked={directPurchaseIncludeShippingInCOGS} onChange={e => setDirectPurchaseIncludeShippingInCOGS(e.target.checked)} helperText="Adds shipping to cost of goods sold for GM calculation." />
-                <Checkbox id="dp-install-cogs" label="Include Installation in COGS" checked={directPurchaseIncludeInstallationInCOGS} onChange={e => setDirectPurchaseIncludeInstallationInCOGS(e.target.checked)} helperText="Adds installation to cost of goods sold for GM calculation." />
-                <Checkbox id="dp-airguard-cogs" label="Include 1yr AirGuard in COGS" checked={directPurchaseIncludeFirstYearAirGuardInCOGS} onChange={e => setDirectPurchaseIncludeFirstYearAirGuardInCOGS(e.target.checked)} helperText="Adds 1yr AirGuard service to COGS for GM calculation." />
-                <Checkbox id="dp-uninstall-cogs" label="Include Uninstallation in COGS" checked={directPurchaseIncludeUninstallationInCOGS} onChange={e => setDirectPurchaseIncludeUninstallationInCOGS(e.target.checked)} helperText="Adds uninstallation to cost of goods sold for GM calculation." />
-            </div>
-          </div>
-        );
+        return <DirectPurchaseInputs state={state} dispatch={dispatch} />;
       case 'subscription':
-        return (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-4 pt-2">
-             <Select label="Pricing Driver" options={[{value: 'payback', label: 'Target Payback'}, {value: 'gm', label: 'Target GM'}]} value={subscriptionPricingDriver} onChange={e => setSubscriptionPricingDriver(e.target.value as 'gm' | 'payback')} helperText="Price based on payback period or target gross margin." />
-            {subscriptionPricingDriver === 'gm' ? 
-              <Input label="Target GM (%)" type="number" value={subscriptionTargetGM} onChange={e => handleNumericChange(setSubscriptionTargetGM, e)} helperText="Desired profit margin over the subscription term." /> :
-              <Input label="Target Payback (Months)" type="number" value={subscriptionTargetPaybackMonths} onChange={e => handleNumericChange(setSubscriptionTargetPaybackMonths, e)} helperText="Months to recoup upfront hardware & setup costs." />
-            }
-            <Select label="Period" options={SUBSCRIPTION_PERIOD_SELECT_OPTIONS} value={subscriptionPeriodMonths} onChange={e => handleSelectChangeForNumeric(setSubscriptionPeriodMonths, e)} helperText="Length of the subscription contract." />
-            <Input label="Material Discount (%)" type="number" value={subscriptionMaterialDiscountPercentage} onChange={e => handleNumericChange(setSubscriptionMaterialDiscountPercentage, e)} helperText="Discount from supplier on material costs." />
-            <Input label="Selling Price Discount (%)" type="number" value={subscriptionSellingPriceDiscount} onChange={e => handleNumericChange(setSubscriptionSellingPriceDiscount, e)} helperText="Discount on the monthly subscription price." />
-            <Input label="Tax (%)" type="number" value={subscriptionTaxPercentage} onChange={e => handleNumericChange(setSubscriptionTaxPercentage, e)} helperText="Tax applied to the monthly subscription price." />
-            <Input label="Referral Fee (%)" type="number" value={subscriptionReferralFeePercentage} onChange={e => handleNumericChange(setSubscriptionReferralFeePercentage, e)} helperText="Commission on the subscription price, paid over the term." />
-          </div>
-        );
+        return <SubscriptionInputs state={state} dispatch={dispatch} />;
       case 'leasing':
-        return (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-4 pt-2">
-            <Select label="Building Type" options={BUILDING_TYPE_OPTIONS} value={leasingBuildingType} onChange={e => setLeasingBuildingType(e.target.value as BuildingType)} helperText="Determines asset depreciation and residual value schedule." />
-            <Select label="Period" options={LEASING_PERIOD_SELECT_OPTIONS} value={leasingPeriodMonths} onChange={e => handleSelectChangeForNumeric(setLeasingPeriodMonths, e)} helperText="Length of the lease contract in months." />
-            <Select label="Down Payment (%)" options={DOWN_PAYMENT_OPTIONS} value={leasingDownPaymentPercentage} onChange={e => handleSelectChangeForNumeric(setLeasingDownPaymentPercentage, e)} helperText="Client's upfront payment, % of asset value." />
-            <Input label="Target GM (%)" type="number" value={leasingTargetGM} onChange={e => handleNumericChange(setLeasingTargetGM, e)} helperText="DEPRECATED: Lease price is now based on DP GM. Kept for reference." disabled />
-            <Input label="Nafas Interest to Client (% Ann.)" type="number" value={leasingInterestRateAnnual} onChange={e => handleNumericChange(setLeasingInterestRateAnnual, e)} helperText="Annual interest rate charged to the client on financed amount." />
-            <Input label="Residual Value (%)" type="number" value={leasingResidualValuePercentage} onChange={e => handleNumericChange(setLeasingResidualValuePercentage, e)} helperText="Auto-updates on period/type change. Value at lease end."/>
-            <Input label="Tax (%)" type="number" value={leasingTaxPercentage} onChange={e => handleNumericChange(setLeasingTaxPercentage, e)} helperText="Tax applied to client's monthly lease payments." />
-            <Input label="Referral Fee (%)" type="number" value={leasingReferralFeePercentage} onChange={e => handleNumericChange(setLeasingReferralFeePercentage, e)} helperText="Commission paid on the lease value." />
-            <Input label="Material Discount (%)" type="number" value={leasingMaterialDiscountPercentage} onChange={e => handleNumericChange(setLeasingMaterialDiscountPercentage, e)} helperText="Discount from supplier on material costs." />
-            <div className="col-span-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-4 mt-4 border-t border-[color:var(--theme-border-secondary)]">
-                <Checkbox label="Bundle AirGuard in Lease" checked={bundleAirGuardInLease} onChange={e => setBundleAirGuardInLease(e.target.checked)} helperText="Include annual AirGuard service in the lease payments." />
-                <Checkbox label="Use Nafas Bank Financing" checked={useNafasBankFinancing} onChange={e => setUseNafasBankFinancing(e.target.checked)} helperText="Model assumes Nafas secures a bank loan to cover hardware costs." />
-                {useNafasBankFinancing && <>
-                    <Input label="Nafas Bank Interest (% Ann.)" type="number" value={nafasBankInterestRateAnnual} onChange={e => handleNumericChange(setNafasBankInterestRateAnnual, e)} helperText="Interest rate Nafas pays to its bank for the loan." />
-                    <Checkbox label="Include Shipping in Loan" checked={includeShippingInNafasBankLoan} onChange={e => setIncludeShippingInNafasBankLoan(e.target.checked)} helperText="Include Nafas's shipping cost in the bank loan principal." />
-                </>}
-            </div>
-          </div>
-        );
+        return <LeasingInputs state={state} dispatch={dispatch} />;
+      case 'airguardOnly':
+        return <AirGuardOnlyInputs state={state} dispatch={dispatch} />;
       default: return null;
     }
-  };
+  }, [state]);
 
   return (
     <div className="min-h-screen w-full bg-[color:var(--theme-bg-main)]">
@@ -421,7 +283,7 @@ const App: React.FC = () => {
               <input 
                   type="text" 
                   value={projectName}
-                  onChange={(e) => setProjectName(e.target.value)}
+                  onChange={(e) => dispatch({ type: 'SET_PROJECT_NAME', payload: e.target.value })}
                   placeholder="Enter Project Name..."
                   className="text-sm bg-transparent focus:outline-none w-full text-[color:var(--theme-text-secondary)] mt-1"
               />
@@ -447,9 +309,10 @@ const App: React.FC = () => {
                   Define project-wide financial settings. These parameters, such as currency, shipping, and service costs, apply globally across all pricing models.
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                  <Select label="Currency" id="currency-select" options={CURRENCY_OPTIONS} value={currency} onChange={(e) => setCurrency(e.target.value as Currency)}/>
-                  <Select label="Ship To" id="ship-to-select" options={SHIP_TO_OPTIONS} value={shipToDestination} onChange={(e) => setShipToDestination(e.target.value as ShipToDestination)}/>
-                  <Select label="Incoterm" id="incoterm-select" options={INCOTERM_OPTIONS} value={incoterm} onChange={(e) => setIncoterm(e.target.value as Incoterm)}/>
+                  <Select label="Currency" id="currency-select" options={CURRENCY_OPTIONS} value={currency} onChange={(e) => handleStateChange('currency', e.target.value)}/>
+                  <Input label="Global Target GM (%)" type="number" value={globalTargetGM} onChange={e => handleStateChange('globalTargetGM', parseFloat(e.target.value) || 0)} helperText="Global target gross margin for all models. Use 0 to calculate from standard market price." />
+                  <Select label="Ship To" id="ship-to-select" options={SHIP_TO_OPTIONS} value={shipToDestination} onChange={(e) => handleStateChange('shipToDestination', e.target.value)}/>
+                  <Select label="Incoterm" id="incoterm-select" options={INCOTERM_OPTIONS} value={incoterm} onChange={(e) => handleStateChange('incoterm', e.target.value)}/>
                   <div>
                     <label className="block text-sm font-medium mb-1 text-[color:var(--theme-text-secondary)]">Calculated Shipping Cost</label>
                     <div className="p-2 border border-[color:var(--theme-border-input)] rounded-md bg-[color:var(--theme-bg-card-secondary)]">
@@ -458,12 +321,12 @@ const App: React.FC = () => {
                   </div>
                 </div>
                 <div className="pt-4 mt-4 border-t border-[color:var(--theme-border-secondary)]">
-                  <Checkbox id="use-custom-shipping" label="Override calculated shipping cost" checked={useCustomShippingCost} onChange={e => setUseCustomShippingCost(e.target.checked)} />
-                  {useCustomShippingCost && <div className="mt-2 pl-6"><Input id="custom-shipping-cost" label="Custom Shipping Cost" type="number" value={customShippingCost} onChange={e => handleNumericChange(setCustomShippingCost, e)} helperText="Enter a total fixed shipping cost." /></div>}
+                  <Checkbox id="use-custom-shipping" label="Override calculated shipping cost" checked={useCustomShippingCost} onChange={e => handleStateChange('useCustomShippingCost', e.target.checked)} />
+                  {useCustomShippingCost && <div className="mt-2 pl-6"><Input id="custom-shipping-cost" label="Custom Shipping Cost" type="number" value={customShippingCost} onChange={e => handleStateChange('customShippingCost', parseFloat(e.target.value) || 0)} helperText="Enter a total fixed shipping cost." /></div>}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 mt-4 border-t border-[color:var(--theme-border-secondary)]">
                     <div>
-                        <Checkbox id="opt-out-install" label="Opt-Out Installation" checked={optOutInstallationCost} onChange={e => setOptOutInstallationCost(e.target.checked)} helperText="If unchecked, cost is calculated per unit or set manually below."/>
+                        <Checkbox id="opt-out-install" label="Opt-Out Installation" checked={optOutInstallationCost} onChange={e => handleStateChange('optOutInstallationCost', e.target.checked)} helperText="If unchecked, cost is calculated per unit or set manually below."/>
                         {!optOutInstallationCost && (
                             <div className="pl-6 mt-2 space-y-3">
                                 {!useCustomInstallationCost && (
@@ -475,10 +338,10 @@ const App: React.FC = () => {
                                 </div>
                                 )}
                                 <div>
-                                    <Checkbox id="use-custom-install" label="Use Custom Cost" checked={useCustomInstallationCost} onChange={e => setUseCustomInstallationCost(e.target.checked)}/>
+                                    <Checkbox id="use-custom-install" label="Use Custom Cost" checked={useCustomInstallationCost} onChange={e => handleStateChange('useCustomInstallationCost', e.target.checked)}/>
                                     {useCustomInstallationCost && (
                                         <div className="mt-2">
-                                            <Input label="Custom Total Cost" type="number" value={customInstallationCost} onChange={e => handleNumericChange(setCustomInstallationCost, e)} />
+                                            <Input label="Custom Total Cost" type="number" value={customInstallationCost} onChange={e => handleStateChange('customInstallationCost', parseFloat(e.target.value) || 0)} />
                                         </div>
                                     )}
                                 </div>
@@ -486,7 +349,7 @@ const App: React.FC = () => {
                         )}
                     </div>
                      <div>
-                        <Checkbox id="opt-out-airguard" label="Opt-Out AirGuard" checked={optOutAirGuardCost} onChange={e => setOptOutAirGuardCost(e.target.checked)} helperText="If unchecked, cost is calculated per unit or set manually below."/>
+                        <Checkbox id="opt-out-airguard" label="Opt-Out AirGuard" checked={optOutAirGuardCost} onChange={e => handleStateChange('optOutAirGuardCost', e.target.checked)} helperText="If unchecked, cost is calculated per unit or set manually below."/>
                         {!optOutAirGuardCost && (
                              <div className="pl-6 mt-2 space-y-3">
                                 {!useCustomAirGuardCost && (
@@ -498,10 +361,10 @@ const App: React.FC = () => {
                                 </div>
                                 )}
                                 <div>
-                                    <Checkbox id="use-custom-airguard" label="Use Custom Cost" checked={useCustomAirGuardCost} onChange={e => setUseCustomAirGuardCost(e.target.checked)}/>
+                                    <Checkbox id="use-custom-airguard" label="Use Custom Cost" checked={useCustomAirGuardCost} onChange={e => handleStateChange('useCustomAirGuardCost', e.target.checked)}/>
                                     {useCustomAirGuardCost && (
                                         <div className="mt-2">
-                                            <Input label="Custom Total Annual Cost" type="number" value={customAirGuardCostAnnual} onChange={e => handleNumericChange(setCustomAirGuardCostAnnual, e)} />
+                                            <Input label="Custom Total Annual Cost" type="number" value={customAirGuardCostAnnual} onChange={e => handleStateChange('customAirGuardCostAnnual', parseFloat(e.target.value) || 0)} />
                                         </div>
                                     )}
                                 </div>
@@ -509,7 +372,7 @@ const App: React.FC = () => {
                         )}
                     </div>
                      <div>
-                        <Checkbox id="opt-out-uninstall" label="Opt-Out Uninstallation" checked={optOutUninstallationCost} onChange={e => setOptOutUninstallationCost(e.target.checked)} helperText="If unchecked, cost is calculated per unit or set manually below."/>
+                        <Checkbox id="opt-out-uninstall" label="Opt-Out Uninstallation" checked={optOutUninstallationCost} onChange={e => handleStateChange('optOutUninstallationCost', e.target.checked)} helperText="If unchecked, cost is calculated per unit or set manually below."/>
                         {!optOutUninstallationCost && (
                             <div className="pl-6 mt-2 space-y-3">
                                 {!useCustomUninstallationCost && (
@@ -521,10 +384,10 @@ const App: React.FC = () => {
                                 </div>
                                 )}
                                 <div>
-                                    <Checkbox id="use-custom-uninstall" label="Use Custom Cost" checked={useCustomUninstallationCost} onChange={e => setUseCustomUninstallationCost(e.target.checked)}/>
+                                    <Checkbox id="use-custom-uninstall" label="Use Custom Cost" checked={useCustomUninstallationCost} onChange={e => handleStateChange('useCustomUninstallationCost', e.target.checked)}/>
                                     {useCustomUninstallationCost && (
                                         <div className="mt-2">
-                                            <Input label="Custom Total Cost" type="number" value={customUninstallationCost} onChange={e => handleNumericChange(setCustomUninstallationCost, e)} />
+                                            <Input label="Custom Total Cost" type="number" value={customUninstallationCost} onChange={e => handleStateChange('customUninstallationCost', parseFloat(e.target.value) || 0)} />
                                         </div>
                                     )}
                                 </div>
@@ -538,29 +401,33 @@ const App: React.FC = () => {
             <p className="text-sm text-[color:var(--theme-text-secondary)] mb-6 -mt-2">
                 Adjust the specific variables for each pricing model. Select a model tab to fine-tune its parameters, like target margins, discounts, and financing options.
             </p>
-            <TabsComponent tabs={pricingModelTabs} activeTab={activeInputTab} onTabClick={setActiveInputTab} className="mb-4"/>
+            <TabsComponent tabs={pricingModelTabs} activeTab={activeInputTab} onTabClick={(tabId) => handleStateChange('activeInputTab', tabId)} className="mb-4"/>
             {renderInputsForModel(activeInputTab)}
           </CollapsibleSection>
         </div>
 
         <div className="mt-12 pt-8 border-t border-[color:var(--theme-border-primary)]">
             <h2 className="text-2xl font-medium mb-6 text-center">Financial & Impact Analysis</h2>
-            <TabsComponent tabs={resultsTabs} activeTab={activeResultsTab} onTabClick={setActiveResultsTab} className="mb-6"/>
+            <TabsComponent tabs={resultsTabs} activeTab={activeResultsTab} onTabClick={(tabId) => handleStateChange('activeResultsTab', tabId)} className="mb-6"/>
             
             <div className="mt-6">
               {activeResultsTab === 'directPurchase' && <DirectPurchaseResultsView costs={directPurchaseCosts} currency={currency} productQuantities={productQuantities} allProducts={ALL_PRODUCTS} modelType='directPurchase' directPurchaseInputs={directPurchaseFullInputs} />}
-              {activeResultsTab === 'subscription' && <SubscriptionResultsView costs={subscriptionCosts} currency={currency} productQuantities={productQuantities} allProducts={ALL_PRODUCTS} modelType='subscription' subscriptionPeriodMonths={subscriptionPeriodMonths} pricingDriver={subscriptionPricingDriver} targetGM={subscriptionTargetGM} targetPaybackPeriodMonths={subscriptionTargetPaybackMonths} />}
-              {activeResultsTab === 'leasing' && <LeasingResultsView costs={leasingCosts} currency={currency} productQuantities={productQuantities} allProducts={ALL_PRODUCTS} modelType='leasing' leasingParams={leasingFullInputs} leasingOverrideSellingPrice={leasingOverrideSellingPrice} onSetLeasingOverrideSellingPrice={setLeasingOverrideSellingPrice} />}
+              {activeResultsTab === 'subscription' && <SubscriptionResultsView costs={subscriptionCosts} currency={currency} productQuantities={productQuantities} allProducts={ALL_PRODUCTS} modelType='subscription' subscriptionPeriodMonths={subscriptionPeriodMonths} pricingDriver={subscriptionPricingDriver} targetGM={globalTargetGM} targetPaybackPeriodMonths={subscriptionTargetPaybackMonths} />}
+              {activeResultsTab === 'leasing' && <LeasingResultsView costs={leasingCosts} currency={currency} productQuantities={productQuantities} allProducts={ALL_PRODUCTS} modelType='leasing' leasingParams={leasingFullInputs} />}
+              {activeResultsTab === 'airguardOnly' && <AirGuardOnlyView costs={airguardOnlyCosts} currency={currency} />}
               {activeResultsTab === 'environmentalImpact' && (
                 <EnvironmentalImpactView
                   params={envImpactParams}
                   results={envImpactResults}
                   onParamsChange={handleEnvImpactParamsChange}
                   currency={currency}
+                  directPurchaseCosts={directPurchaseCosts}
                   subscriptionCosts={subscriptionCosts}
+                  leasingCosts={leasingCosts}
                   shipToDestination={shipToDestination}
                   autoSyncEnvFactors={autoSyncEnvFactors}
-                  setAutoSyncEnvFactors={setAutoSyncEnvFactors}
+                  setAutoSyncEnvFactors={(value) => handleStateChange('autoSyncEnvFactors', value)}
+                  leasingPeriodMonths={leasingPeriodMonths}
                 />
               )}
             </div>

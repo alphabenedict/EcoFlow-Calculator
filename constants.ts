@@ -1,15 +1,9 @@
 
-
-import { Product, Currency, DirectPurchasePricingParams, SubscriptionPricingParams, LeasingPricingParams, ShipToDestination, Incoterm, ShippingRate, ExistingFilterType, EnvironmentalImpactParams, SDGEquivalencyFactors, SubscriptionPricePoint, ProductCategory, CommonPricingParamsBase, AHUDetail, BuildingType } from './types';
+import { Product, Currency, DirectPurchasePricingParams, SubscriptionPricingParams, LeasingPricingParams, AirGuardOnlyPricingParams, ShipToDestination, Incoterm, ShippingRate, ExistingFilterType, EnvironmentalImpactParams, SDGEquivalencyFactors, SubscriptionPricePoint, ProductCategory, CommonPricingParamsBase, AHUDetail, BuildingType, TcoParamsSet, ExistingFilter } from './types';
 
 // Standard Ecoflow markup percentage used to derive base cost from a retail price
 const ECOFLOW_STANDARD_MARKUP_PERCENTAGE = 45;
 const IDR_TO_USD_EXCHANGE_RATE = 15500; // Define this for clarity
-
-const deriveBaseCostUSD = (retailPriceIDR: number): number => {
-  const retailPriceUSD = retailPriceIDR / IDR_TO_USD_EXCHANGE_RATE;
-  return retailPriceUSD / (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100);
-};
 
 const calculateCBMFromName = (name: string): number | null => {
   const regex = /(\d+)\s*x\s*(\d+)\s*x\s*(\d+)\s*mm/i; // Matches WxDxHmm
@@ -22,7 +16,7 @@ const calculateCBMFromName = (name: string): number | null => {
 
     if (w > 0 && d > 0 && h > 0) {
         // Convert mm to meters and calculate CBM
-        const cbm = (w / 1000) * (d / 1000) * (h / 1000);
+        const cbm = (w / 100) * (d / 100) * (h / 1000);
         return parseFloat(cbm.toFixed(5)); // Round to 5 decimal places for precision
     }
   }
@@ -356,122 +350,146 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
     products: [
       {
         id: 'b2-airtest-pm25-wireless-w', name: 'AirTest PM2.5 Wireless (W)', unit: 'unit(s)', packingCBM: 0.01,
-        tiers: [{ minQty: 0, maxQty: 99999, price: deriveBaseCostUSD(2490000) }],
-        marketSpecificDirectPurchasePrice: { amount: 2490000, currency: Currency.IDR },
+        tiers: [{ minQty: 0, maxQty: 99999, price: 1296490 / IDR_TO_USD_EXCHANGE_RATE }],
+        marketSpecificDirectPurchasePrice: { amount: 1296490 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
         subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 4.7, monthlyPriceIDR: 76000 },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 5.0, monthlyPriceIDR: 81000 },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 5.7, monthlyPriceIDR: 92000 },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 7.2, monthlyPriceIDR: 115000 },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 8.2, monthlyPriceIDR: 131000 },
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceIDR: 52950, monthlyPriceUSD: 52950 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceIDR: 58350, monthlyPriceUSD: 58350 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceIDR: 67350, monthlyPriceUSD: 67350 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceIDR: 85400, monthlyPriceUSD: 85400 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceIDR: 139400, monthlyPriceUSD: 139400 / IDR_TO_USD_EXCHANGE_RATE },
+        ]
+      },
+      {
+        id: 'b2-airtest-pm25-co2-wireless-w', name: 'AirTest PM2.5 Wireless + CO₂ (W)', unit: 'unit(s)', packingCBM: 0.01,
+        tiers: [{ minQty: 0, maxQty: 99999, price: 1616490 / IDR_TO_USD_EXCHANGE_RATE }],
+        marketSpecificDirectPurchasePrice: { amount: 1616490 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
+        subscriptionOptions: [
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceIDR: 66010, monthlyPriceUSD: 66010 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceIDR: 72740, monthlyPriceUSD: 72740 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceIDR: 83970, monthlyPriceUSD: 83970 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceIDR: 106400, monthlyPriceUSD: 106400 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceIDR: 173800, monthlyPriceUSD: 173800 / IDR_TO_USD_EXCHANGE_RATE },
         ]
       },
       {
         id: 'b2-airtest-pm25-directplug-w', name: 'AirTest PM2.5 Direct Plug (W)', unit: 'unit(s)', packingCBM: 0.01,
-        tiers: [{ minQty: 0, maxQty: 99999, price: deriveBaseCostUSD(2290000) }],
-        marketSpecificDirectPurchasePrice: { amount: 2290000, currency: Currency.IDR },
+        tiers: [{ minQty: 0, maxQty: 99999, price: 1112066 / IDR_TO_USD_EXCHANGE_RATE }],
+        marketSpecificDirectPurchasePrice: { amount: 1112066 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
         subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 4.0, monthlyPriceIDR: 65000 },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 4.3, monthlyPriceIDR: 69000 },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 4.9, monthlyPriceIDR: 79000 },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 6.2, monthlyPriceIDR: 99000 },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 7.0, monthlyPriceIDR: 113000 },
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceIDR: 45410, monthlyPriceUSD: 45410 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceIDR: 50040, monthlyPriceUSD: 50040 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceIDR: 57770, monthlyPriceUSD: 57770 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceIDR: 73210, monthlyPriceUSD: 73210 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceIDR: 119550, monthlyPriceUSD: 119550 / IDR_TO_USD_EXCHANGE_RATE },
         ]
       },
       {
-        id: 'b2-airtest-pm25-co2-directplug-w', name: 'AirTest PM2.5 + CO2 Direct Plug (W)', unit: 'unit(s)', packingCBM: 0.01,
-        tiers: [{ minQty: 0, maxQty: 99999, price: deriveBaseCostUSD(2890000) }],
-        marketSpecificDirectPurchasePrice: { amount: 2890000, currency: Currency.IDR },
+        id: 'b2-airtest-pm25-co2-directplug-w', name: 'AirTest PM2.5 + CO₂ Direct Plug (W)', unit: 'unit(s)', packingCBM: 0.01,
+        tiers: [{ minQty: 0, maxQty: 99999, price: 1432066 / IDR_TO_USD_EXCHANGE_RATE }],
+        marketSpecificDirectPurchasePrice: { amount: 1432066 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
         subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 5.2, monthlyPriceIDR: 84000 },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 5.5, monthlyPriceIDR: 89000 },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 6.3, monthlyPriceIDR: 101000 },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 7.9, monthlyPriceIDR: 127000 },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 9.0, monthlyPriceIDR: 145000 },
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceIDR: 58480, monthlyPriceUSD: 58480 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceIDR: 64450, monthlyPriceUSD: 64450 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceIDR: 74340, monthlyPriceUSD: 74340 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceIDR: 94280, monthlyPriceUSD: 94280 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceIDR: 153950, monthlyPriceUSD: 153950 / IDR_TO_USD_EXCHANGE_RATE },
         ]
       },
       {
-        id: 'b2-airtest-pm25-co2-wallmount-w', name: 'AirTest PM2.5 + CO2 + Wall Mount Direct Plug (W)', unit: 'unit(s)', packingCBM: 0.01,
-        tiers: [{ minQty: 0, maxQty: 99999, price: deriveBaseCostUSD(2890000) }],
-        marketSpecificDirectPurchasePrice: { amount: 2890000, currency: Currency.IDR },
+        id: 'b2-airtest-pm25-co2-wallmount-w', name: 'AirTest PM2.5 + CO₂ + Wall Mount Direct Plug (W)', unit: 'unit(s)', packingCBM: 0.01,
+        tiers: [{ minQty: 0, maxQty: 99999, price: 1452066 / IDR_TO_USD_EXCHANGE_RATE }],
+        marketSpecificDirectPurchasePrice: { amount: 1452066 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
         subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 5.3, monthlyPriceIDR: 85000 },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 5.6, monthlyPriceIDR: 90000 },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 6.4, monthlyPriceIDR: 103000 },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 8.0, monthlyPriceIDR: 129000 },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 9.2, monthlyPriceIDR: 147000 },
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceIDR: 59300, monthlyPriceUSD: 59300 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceIDR: 65340, monthlyPriceUSD: 65340 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceIDR: 75430, monthlyPriceUSD: 75430 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceIDR: 95600, monthlyPriceUSD: 95600 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceIDR: 156100, monthlyPriceUSD: 156100 / IDR_TO_USD_EXCHANGE_RATE },
         ]
       },
       {
         id: 'b2-airtest-pm25-wireless-mb', name: 'AirTest PM2.5 Wireless (MB)', unit: 'unit(s)', packingCBM: 0.01,
-        tiers: [{ minQty: 0, maxQty: 99999, price: deriveBaseCostUSD(2490000) }],
-        marketSpecificDirectPurchasePrice: { amount: 2490000, currency: Currency.IDR },
+        tiers: [{ minQty: 0, maxQty: 99999, price: 1452782 / IDR_TO_USD_EXCHANGE_RATE }],
+        marketSpecificDirectPurchasePrice: { amount: 1452782 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
         subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 5.3, monthlyPriceIDR: 85000 },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 5.6, monthlyPriceIDR: 90000 },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 6.4, monthlyPriceIDR: 103000 },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 8.0, monthlyPriceIDR: 129000 },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 9.2, monthlyPriceIDR: 147000 },
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceIDR: 59320, monthlyPriceUSD: 59320 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceIDR: 65380, monthlyPriceUSD: 65380 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceIDR: 75460, monthlyPriceUSD: 75460 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceIDR: 95640, monthlyPriceUSD: 95640 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceIDR: 156200, monthlyPriceUSD: 156200 / IDR_TO_USD_EXCHANGE_RATE },
+        ]
+      },
+      {
+        id: 'b2-airtest-pm25-co2-wireless-mb', name: 'AirTest PM2.5 Wireless + CO₂ (MB)', unit: 'unit(s)', packingCBM: 0.01,
+        tiers: [{ minQty: 0, maxQty: 99999, price: 1772782 / IDR_TO_USD_EXCHANGE_RATE }],
+        marketSpecificDirectPurchasePrice: { amount: 1772782 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
+        subscriptionOptions: [
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceIDR: 72390, monthlyPriceUSD: 72390 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceIDR: 79780, monthlyPriceUSD: 79780 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceIDR: 92090, monthlyPriceUSD: 92090 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceIDR: 116700, monthlyPriceUSD: 116700 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceIDR: 190600, monthlyPriceUSD: 190600 / IDR_TO_USD_EXCHANGE_RATE },
         ]
       },
       {
         id: 'b2-airtest-pm25-directplug-mb', name: 'AirTest PM2.5 Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01,
-        tiers: [{ minQty: 0, maxQty: 99999, price: deriveBaseCostUSD(2290000) }],
-        marketSpecificDirectPurchasePrice: { amount: 2290000, currency: Currency.IDR },
+        tiers: [{ minQty: 0, maxQty: 99999, price: 1182140 / IDR_TO_USD_EXCHANGE_RATE }],
+        marketSpecificDirectPurchasePrice: { amount: 1182140 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
         subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 4.3, monthlyPriceIDR: 69000 },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 4.6, monthlyPriceIDR: 74000 },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 5.2, monthlyPriceIDR: 84000 },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 6.5, monthlyPriceIDR: 105000 },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 7.5, monthlyPriceIDR: 120000 },
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceIDR: 48270, monthlyPriceUSD: 48270 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceIDR: 53200, monthlyPriceUSD: 53200 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceIDR: 61410, monthlyPriceUSD: 61410 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceIDR: 77820, monthlyPriceUSD: 77820 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceIDR: 127080, monthlyPriceUSD: 127080 / IDR_TO_USD_EXCHANGE_RATE },
         ]
       },
       {
-        id: 'b2-airtest-pm25-co2-directplug-mb', name: 'AirTest PM2.5 + CO2 Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01,
-        tiers: [{ minQty: 0, maxQty: 99999, price: deriveBaseCostUSD(2890000) }],
-        marketSpecificDirectPurchasePrice: { amount: 2890000, currency: Currency.IDR },
+        id: 'b2-airtest-pm25-co2-directplug-mb', name: 'AirTest PM2.5 + CO₂ Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01,
+        tiers: [{ minQty: 0, maxQty: 99999, price: 1502140 / IDR_TO_USD_EXCHANGE_RATE }],
+        marketSpecificDirectPurchasePrice: { amount: 1502140 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
         subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 5.5, monthlyPriceIDR: 88000 },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 5.8, monthlyPriceIDR: 93000 },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 6.6, monthlyPriceIDR: 106000 },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 8.3, monthlyPriceIDR: 133000 },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 9.5, monthlyPriceIDR: 152000 },
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceIDR: 61340, monthlyPriceUSD: 61340 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceIDR: 67600, monthlyPriceUSD: 67600 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceIDR: 78030, monthlyPriceUSD: 78030 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceIDR: 98890, monthlyPriceUSD: 98890 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceIDR: 161480, monthlyPriceUSD: 161480 / IDR_TO_USD_EXCHANGE_RATE },
         ]
       },
       {
-        id: 'b2-airtest-pm25-co2-wallmount-mb', name: 'AirTest PM2.5 + CO2 + Wall Mount Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01,
-        tiers: [{ minQty: 0, maxQty: 99999, price: deriveBaseCostUSD(2890000) }],
-        marketSpecificDirectPurchasePrice: { amount: 2890000, currency: Currency.IDR },
+        id: 'b2-airtest-pm25-co2-wallmount-mb', name: 'AirTest PM2.5 + CO₂ + Wall Mount Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01,
+        tiers: [{ minQty: 0, maxQty: 99999, price: 1522140 / IDR_TO_USD_EXCHANGE_RATE }],
+        marketSpecificDirectPurchasePrice: { amount: 1522140 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
         subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 5.5, monthlyPriceIDR: 89000 },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 5.9, monthlyPriceIDR: 95000 },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 6.7, monthlyPriceIDR: 107000 },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 8.4, monthlyPriceIDR: 135000 },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 9.6, monthlyPriceIDR: 154000 },
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceIDR: 62150, monthlyPriceUSD: 62150 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceIDR: 68500, monthlyPriceUSD: 68500 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceIDR: 79070, monthlyPriceUSD: 79070 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceIDR: 100210, monthlyPriceUSD: 100210 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceIDR: 163630, monthlyPriceUSD: 163630 / IDR_TO_USD_EXCHANGE_RATE },
         ]
       },
       {
-        id: 'b2-airtest-pm25-co2-standtablet-mb', name: 'AirTest PM2.5 + CO2 + Stand Tablet Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01,
-        tiers: [{ minQty: 0, maxQty: 99999, price: deriveBaseCostUSD(3490000) }],
-        marketSpecificDirectPurchasePrice: { amount: 3490000, currency: Currency.IDR },
+        id: 'b2-airtest-pm25-co2-stand-directplug-mb', name: 'AirTest PM2.5 + CO₂ + Stand Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01,
+        tiers: [{ minQty: 0, maxQty: 99999, price: 1877590 / IDR_TO_USD_EXCHANGE_RATE }],
+        marketSpecificDirectPurchasePrice: { amount: 1877590 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
         subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 6.8, monthlyPriceIDR: 110000 },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 7.3, monthlyPriceIDR: 117000 },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 8.2, monthlyPriceIDR: 132000 },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 10.4, monthlyPriceIDR: 167000 },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 11.8, monthlyPriceIDR: 190000 },
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceIDR: 76670, monthlyPriceUSD: 76670 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceIDR: 84490, monthlyPriceUSD: 84490 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceIDR: 97530, monthlyPriceUSD: 97530 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceIDR: 123610, monthlyPriceUSD: 123610 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceIDR: 201840, monthlyPriceUSD: 201840 / IDR_TO_USD_EXCHANGE_RATE },
         ]
       },
-       {
-        id: 'b2-airtest-pm25-co2-standtablet-mb-large', name: 'AirTest PM2.5 + CO2 + Stand Tablet Direct Plug (MB) - Full System Example', unit: 'unit(s)', packingCBM: 0.01,
-        tiers: [{ minQty: 0, maxQty: 99999, price: deriveBaseCostUSD(7890000) }],
-        marketSpecificDirectPurchasePrice: { amount: 7890000, currency: Currency.IDR },
+      {
+        id: 'b2-airtest-pm25-co2-standtablet-mb', name: 'AirTest PM2.5 + CO₂ + Stand Tablet Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01,
+        tiers: [{ minQty: 0, maxQty: 99999, price: 4188348 / IDR_TO_USD_EXCHANGE_RATE }],
+        marketSpecificDirectPurchasePrice: { amount: 4188348 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
         subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 15.2, monthlyPriceIDR: 244000 },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 16.2, monthlyPriceIDR: 260000 },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 18.4, monthlyPriceIDR: 295000 },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 23.2, monthlyPriceIDR: 372000 },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 26.4, monthlyPriceIDR: 423000 },
+          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceIDR: 171070, monthlyPriceUSD: 171070 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceIDR: 188560, monthlyPriceUSD: 188560 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceIDR: 217600, monthlyPriceUSD: 217600 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceIDR: 275770, monthlyPriceUSD: 275770 / IDR_TO_USD_EXCHANGE_RATE },
+          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceIDR: 450290, monthlyPriceUSD: 450290 / IDR_TO_USD_EXCHANGE_RATE },
         ]
       },
     ]
@@ -545,11 +563,7 @@ export const EXISTING_FILTER_LABOR_COST_PER_CHANGE_PER_AHU_USD = 60;
 export const EXISTING_SYSTEM_ANNUAL_FIXED_MAINTENANCE_PER_AHU_USD = 300;
 
 
-export const DEFAULT_DIRECT_PURCHASE_TARGET_GM = 0;
 export const DEFAULT_DIRECT_PURCHASE_MATERIAL_DISCOUNT_PERCENTAGE = 0;
-export const DEFAULT_SUBSCRIPTION_TARGET_GM = 0; // Set to 0 as Payback Period is now default driver
-export const DEFAULT_LEASING_TARGET_GM = 0;
-// export const DEFAULT_BANK_LEASING_TARGET_GM = 20; // Removed
 
 
 export const DEFAULT_USE_CUSTOM_INSTALLATION_COST = false;
@@ -569,7 +583,6 @@ export const DEFAULT_INCLUDE_SHIPPING_IN_NAFAS_BANK_LOAN = false;
 export const DEFAULT_COMMON_PARAMS_BASE: CommonPricingParamsBase = {
   currency: Currency.USD,
   cogsPercentage: 40,
-  taxPercentage: 10,
   discountPercentage: 0,
   referralFeePercentage: 5,
   shippingCost: 0,
@@ -586,10 +599,9 @@ export const DEFAULT_COMMON_PARAMS_BASE: CommonPricingParamsBase = {
   optOutAirGuardCost: false,
 };
 
-export const DEFAULT_DIRECT_PURCHASE_PARAMS: DirectPurchasePricingParams = {
+export const DEFAULT_DIRECT_PURCHASE_PARAMS: Omit<DirectPurchasePricingParams, 'targetGM'> = {
   ...DEFAULT_COMMON_PARAMS_BASE,
   sellingPriceDiscountPercentage: 0,
-  targetGM: DEFAULT_DIRECT_PURCHASE_TARGET_GM,
   materialDiscountPercentage: DEFAULT_DIRECT_PURCHASE_MATERIAL_DISCOUNT_PERCENTAGE,
   includeShippingInCOGS: false, 
   includeInstallationInCOGS: true,
@@ -598,25 +610,28 @@ export const DEFAULT_DIRECT_PURCHASE_PARAMS: DirectPurchasePricingParams = {
 };
 
 export const SUBSCRIPTION_PAYBACK_TARGETS: { [key: number]: number } = {
-  12: 8,
-  24: 9,
-  36: 12,
-  48: 15,
-  60: 18,
+  12: 11,
+  24: 13,
+  36: 17,
+  48: 20,
+  60: 22,
+  72: 24,
+  84: 26,
+  96: 28,
+  108: 30,
+  120: 32,
 };
 
-export const DEFAULT_SUBSCRIPTION_PARAMS: SubscriptionPricingParams = {
+export const DEFAULT_SUBSCRIPTION_PARAMS: Omit<SubscriptionPricingParams, 'targetGM'> = {
   ...DEFAULT_COMMON_PARAMS_BASE,
   discountPercentage: 10,
   sellingPriceDiscountPercentage: 0,
   subscriptionPeriodMonths: 12,
-  targetGM: DEFAULT_SUBSCRIPTION_TARGET_GM,
   pricingDriver: 'payback',
   targetPaybackPeriodMonths: SUBSCRIPTION_PAYBACK_TARGETS[12],
 };
 
 export const DEFAULT_LEASING_DOWN_PAYMENT_PERCENTAGE = 0;
-// export const DEFAULT_BANK_LEASING_DOWN_PAYMENT_PERCENTAGE = 0; // Removed
 
 export const BUILDING_TYPE_OPTIONS = [
   { value: BuildingType.HeavyUse, label: 'Heavy Use Industrial (5yr)' },
@@ -630,7 +645,7 @@ export const LEASING_RESIDUAL_VALUE_SCHEDULES: { [key in BuildingType]: { [year:
   [BuildingType.LongLifespan]: { 1: 75, 2: 62, 3: 50, 4: 39, 5: 29, 6: 20, 7: 13, 8: 7, 9: 3, 10: 0 },
 };
 
-export const DEFAULT_LEASING_PARAMS: LeasingPricingParams = {
+export const DEFAULT_LEASING_PARAMS: Omit<LeasingPricingParams, 'targetGM'> = {
   ...DEFAULT_COMMON_PARAMS_BASE,
   discountPercentage: 10,
   sellingPriceDiscountPercentage: 0,
@@ -638,7 +653,6 @@ export const DEFAULT_LEASING_PARAMS: LeasingPricingParams = {
   residualValuePercentage: LEASING_RESIDUAL_VALUE_SCHEDULES[BuildingType.BalancedUse][2], 
   interestRateAnnual: 5, // This is Nafas's rate to client
   downPaymentPercentage: DEFAULT_LEASING_DOWN_PAYMENT_PERCENTAGE,
-  targetGM: DEFAULT_LEASING_TARGET_GM,
   bundleAirGuardInLease: true, 
   useNafasBankFinancing: DEFAULT_USE_NAFAS_BANK_FINANCING,
   nafasBankInterestRateAnnual: DEFAULT_NAFAS_BANK_INTEREST_RATE,
@@ -646,13 +660,18 @@ export const DEFAULT_LEASING_PARAMS: LeasingPricingParams = {
   buildingType: BuildingType.BalancedUse,
 };
 
-// DEFAULT_BANK_LEASING_PARAMS removed
+export const DEFAULT_AIRGUARD_ONLY_PARAMS: AirGuardOnlyPricingParams = {
+  currency: DEFAULT_COMMON_PARAMS_BASE.currency,
+  referralFeePercentage: DEFAULT_COMMON_PARAMS_BASE.referralFeePercentage,
+  periodYears: 1,
+  sellingPriceDiscountPercentage: 0,
+};
 
 
 export const CURRENCY_OPTIONS = [
   { value: Currency.USD, label: 'USD ($)' },
   { value: Currency.IDR, label: 'IDR (Rp)' },
-  { value: Currency.QAR, label: 'QAR (ر.ق)' },
+  { value: Currency.QAR, label: 'QAR' },
   { value: Currency.SGD, label: 'SGD (S$)' },
 ];
 
@@ -689,6 +708,11 @@ export const SUBSCRIPTION_PERIOD_SELECT_OPTIONS = [
   { value: 36, label: '36 Months (3 Years)' },
   { value: 48, label: '48 Months (4 Years)' },
   { value: 60, label: '60 Months (5 Years)' },
+  { value: 72, label: '72 Months (6 Years)' },
+  { value: 84, label: '84 Months (7 Years)' },
+  { value: 96, label: '96 Months (8 Years)' },
+  { value: 108, label: '108 Months (9 Years)' },
+  { value: 120, label: '120 Months (10 Years)' },
 ];
 
 export const LEASING_PERIOD_SELECT_OPTIONS = [
@@ -703,6 +727,11 @@ export const LEASING_PERIOD_SELECT_OPTIONS = [
   { value: 108, label: '108 Months (9 Years)' },
   { value: 120, label: '120 Months (10 Years)' },
 ];
+
+export const AIRGUARD_PERIOD_SELECT_OPTIONS = Array.from({ length: 10 }, (_, i) => ({
+  value: i + 1,
+  label: `${i + 1} Year${i > 0 ? 's' : ''}`,
+}));
 
 export const DOWN_PAYMENT_OPTIONS = [
   { value: 0, label: '0% (None)'},
@@ -749,9 +778,8 @@ export const DEFAULT_ENVIRONMENTAL_IMPACT_PARAMS: EnvironmentalImpactParams = {
   ecoflowFilterPressureDrop_Pa: DEFAULT_ECOFLOW_PRESSURE_DROP_PA,
   energyCost_per_kWh: LOCATION_SPECIFIC_ENERGY_FACTORS[ShipToDestination.Indonesia].energyCost_per_kWh,
   energyToCarbonFactor_kgCO2e_per_kWh: LOCATION_SPECIFIC_ENERGY_FACTORS[ShipToDestination.Indonesia].energyToCarbonFactor_kgCO2e_per_kWh,
-  hepaModulesPerAHU: 4,
-  hepaModuleWeight_kg: 3.5,
   co2ePerKgMaterial: 7.0,
+  co2ePerKgDisposal: 1.5,
   replacementsPerYear: 2,
 };
 
@@ -773,3 +801,67 @@ export const FILTER_COST_COMPARISON_DATA: { name: string; filterType?: ExistingF
 
 
 export const PRODUCTS = ALL_PRODUCTS; // For backward compatibility if any component still uses this.
+
+
+export const FILTER_ARRANGEMENTS: { [key in ExistingFilterType]?: { name: string; filters: ExistingFilter[] } } = {
+  [ExistingFilterType.MERV8]: {
+    name: 'Standard MERV 8 Arrangement',
+    filters: [
+      { id: 101, type: 'G4', dimensions: '592x592x48mm', unitPrice: 12.00, unitsPerAHU: 1, weight_kg: 1.5 },
+    ]
+  },
+  [ExistingFilterType.MERV11]: {
+    name: 'Standard MERV 11 Arrangement',
+    filters: [
+      { id: 101, type: 'G4', dimensions: '592x592x48mm', unitPrice: 12.00, unitsPerAHU: 1, weight_kg: 1.5 },
+      { id: 102, type: 'F5', dimensions: '592x592x300mm', unitPrice: 25.00, unitsPerAHU: 1, weight_kg: 2.5 },
+    ]
+  },
+  [ExistingFilterType.MERV13]: {
+    name: 'Standard MERV 13 Arrangement',
+    filters: [
+      { id: 101, type: 'G4', dimensions: '592x592x48mm', unitPrice: 12.00, unitsPerAHU: 1, weight_kg: 1.5 },
+      { id: 103, type: 'F7', dimensions: '592x592x534mm', unitPrice: 45.00, unitsPerAHU: 1, weight_kg: 3.0 },
+    ]
+  },
+  [ExistingFilterType.MERV15]: {
+    name: 'Standard MERV 15 Arrangement',
+    filters: [
+      { id: 101, type: 'G4', dimensions: '592x592x48mm', unitPrice: 12.00, unitsPerAHU: 1, weight_kg: 1.5 },
+      { id: 104, type: 'F9', dimensions: '592x592x534mm', unitPrice: 78.00, unitsPerAHU: 1, weight_kg: 3.5 },
+    ]
+  },
+  [ExistingFilterType.HEPA]: {
+    name: 'Standard HEPA Arrangement',
+    filters: [
+      { id: 103, type: 'F7', dimensions: '592x592x534mm', unitPrice: 45.00, unitsPerAHU: 1, weight_kg: 3.0 },
+      { id: 105, type: 'H13', dimensions: '592x592x292mm', unitPrice: 150.00, unitsPerAHU: 1, weight_kg: 5.0 },
+    ]
+  }
+};
+
+
+export const TCO_PRESETS: { [key in ShipToDestination]: TcoParamsSet } = {
+  [ShipToDestination.Qatar]: {
+    maintParams: {
+      cleaningVisits: 10,
+      cleaningHours: 0.75,
+      changeVisits: 4, 
+      changeHours: 1.5,
+      hvacRate: 20.60,
+    },
+    disposalReplacementsPerYear: 4,
+    inflationRate: 2,
+  },
+  [ShipToDestination.Indonesia]: {
+    maintParams: {
+      cleaningVisits: 12,
+      cleaningHours: 0.75,
+      changeVisits: 6, 
+      changeHours: 1,
+      hvacRate: 10.00,
+    },
+    disposalReplacementsPerYear: 6,
+    inflationRate: 5,
+  }
+};

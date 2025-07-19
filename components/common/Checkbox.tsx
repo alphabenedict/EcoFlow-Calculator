@@ -6,7 +6,7 @@ interface CheckboxProps extends React.InputHTMLAttributes<HTMLInputElement> {
   labelClassName?: string;
 }
 
-export const Checkbox: React.FC<CheckboxProps> = ({ label, id, helperText, labelClassName, ...props }) => {
+export const Checkbox: React.FC<CheckboxProps> = React.memo(({ label, id, helperText, labelClassName, ...props }) => {
   return (
     <div className="w-full">
       <label htmlFor={id} className={`flex items-center ${labelClassName || ''}`} style={{ color: 'var(--theme-text-primary)'}}>
@@ -30,4 +30,4 @@ export const Checkbox: React.FC<CheckboxProps> = ({ label, id, helperText, label
       )}
     </div>
   );
-};
+});

@@ -11,7 +11,7 @@ interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   helperText?: string;
 }
 
-export const Select: React.FC<SelectProps> = ({ label, id, options, helperText, ...props }) => {
+export const Select: React.FC<SelectProps> = React.memo(({ label, id, options, helperText, ...props }) => {
   return (
     <div className="w-full">
       {label && (
@@ -47,4 +47,4 @@ export const Select: React.FC<SelectProps> = ({ label, id, options, helperText, 
       )}
     </div>
   );
-};
+});

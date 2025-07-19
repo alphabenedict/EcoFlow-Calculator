@@ -8,7 +8,7 @@ interface TabsComponentProps {
   className?: string;
 }
 
-export const TabsComponent: React.FC<TabsComponentProps> = ({ tabs, activeTab, onTabClick, className }) => {
+export const TabsComponent: React.FC<TabsComponentProps> = React.memo(({ tabs, activeTab, onTabClick, className }) => {
   return (
     <div className={`border-b border-[color:var(--theme-border-primary)] ${className || ''}`}>
       <div className="overflow-x-auto">
@@ -33,4 +33,4 @@ export const TabsComponent: React.FC<TabsComponentProps> = ({ tabs, activeTab, o
       </div>
     </div>
   );
-};
+});
