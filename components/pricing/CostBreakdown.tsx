@@ -1,4 +1,13 @@
 
+
+
+
+
+
+
+
+
+
 import * as React from 'react';
 import { CalculatedCosts, Currency, LeasingPricingParams } from '../../types';
 import { CURRENCY_OPTIONS } from '../../constants';
@@ -15,6 +24,8 @@ interface CostBreakdownProps {
   // Period props to fix calculation bugs
   subscriptionPeriodMonths?: number;
   leasingParams?: LeasingPricingParams;
+  leasingOverrideSellingPrice?: number | null;
+  onSetLeasingOverrideSellingPrice?: (value: number | null) => void;
 }
 
 const BreakdownItem: React.FC<{
@@ -77,7 +88,7 @@ const BreakdownItem: React.FC<{
 }
 
 
-export const CostBreakdown: React.FC<CostBreakdownProps> = React.memo(({ 
+export const CostBreakdown: React.FC<CostBreakdownProps> = ({ 
     costs, 
     currency, 
     modelType, 
@@ -85,7 +96,9 @@ export const CostBreakdown: React.FC<CostBreakdownProps> = React.memo(({
     targetGM, 
     targetPaybackPeriodMonths,
     subscriptionPeriodMonths,
-    leasingParams
+    leasingParams,
+    leasingOverrideSellingPrice,
+    onSetLeasingOverrideSellingPrice
 }) => {
   if (!costs) {
     return (
@@ -95,16 +108,8 @@ export const CostBreakdown: React.FC<CostBreakdownProps> = React.memo(({
       </div>
     );
   }
-  const getCurrencySymbol = (c: Currency) => {
-    switch (c) {
-      case 'USD': return '$';
-      case 'IDR': return 'Rp';
-      case 'QAR': return 'QAR';
-      case 'SGD': return 'S$';
-      default: return '$';
-    }
-  };
-  const currencySymbol = getCurrencySymbol(currency);
+  const currencyDetail = CURRENCY_OPTIONS.find(c => c.value === currency);
+  const currencySymbol = currencyDetail ? (currencyDetail.label.split(' ')[1] || (currencyDetail.value === 'QAR' ? 'р.ق' : '$')) : '$';
   
   const periodMonthsForTax = modelType === 'subscription' 
                             ? subscriptionPeriodMonths || 1 
@@ -188,7 +193,8 @@ export const CostBreakdown: React.FC<CostBreakdownProps> = React.memo(({
         <BreakdownItem label="Original Suggested Selling Price" value={costs.originalSellingPrice} currencySymbol={currencySymbol} />
         <BreakdownItem label="Selling Price Discount Applied" value={costs.sellingPriceDiscountAmount} currencySymbol={currencySymbol} />
         <BreakdownItem label="Final Selling Price (After Discount)" value={costs.finalSellingPrice} currencySymbol={currencySymbol} isEmphasized />
-        <BreakdownItem label="Customer Invoice Total" value={costs.finalSellingPrice} currencySymbol={currencySymbol} isEmphasized />
+        <BreakdownItem label="Tax Amount (on Final Selling Price)" value={costs.taxAmount} currencySymbol={currencySymbol} />
+        <BreakdownItem label="Customer Invoice Total" value={costs.finalPrice} currencySymbol={currencySymbol} isEmphasized />
         <BreakdownItem label="Referral Fee Paid (on Final Selling Price)" value={costs.referralFeeAmount} currencySymbol={currencySymbol} />
         <BreakdownItem label="Net Profit Amount (In Pocket)" value={costs.grossProfitAmount} currencySymbol={currencySymbol} isEmphasized isNegativeRed/>
         <BreakdownItem label="Gross Margin (on Final Selling Price, vs COGS)" value={costs.grossMarginPercentage} currencySymbol={currencySymbol} isPercentage isEmphasized />
@@ -213,6 +219,7 @@ export const CostBreakdown: React.FC<CostBreakdownProps> = React.memo(({
       <BreakdownItem label="Original Monthly Subscription Price" value={costs.originalSellingPrice} currencySymbol={currencySymbol} />
       <BreakdownItem label="Monthly Selling Price Discount Applied" value={costs.sellingPriceDiscountAmount} currencySymbol={currencySymbol} />
       <BreakdownItem label="Final Monthly Subscription Price (Incl. AirGuard, After Disc.)" value={costs.finalSellingPrice} currencySymbol={currencySymbol} />
+      <BreakdownItem label="Monthly Tax (on Final Subscription Price)" value={(costs.taxAmount || 0) / (periodMonthsForTax || 1) } currencySymbol={currencySymbol} />
       <BreakdownItem label="Final Monthly Price (To Customer)" value={costs.monthlySubscriptionPrice} currencySymbol={currencySymbol} isEmphasized />
 
       <BreakdownItem label="Annual Recurring Revenue (ARR)" value={costs.annualRecurringRevenue} currencySymbol={currencySymbol} />
@@ -236,11 +243,39 @@ export const CostBreakdown: React.FC<CostBreakdownProps> = React.memo(({
   }
 
   const renderLeasingBreakdown = () => {
+    const isOverrideActive = leasingOverrideSellingPrice !== undefined && leasingOverrideSellingPrice !== null && leasingOverrideSellingPrice > 0;
+    const [overridePriceStr, setOverridePriceStr] = React.useState<string>('');
+
+    React.useEffect(() => {
+        // Sync local input state with global override or calculated value
+        if (isOverrideActive) {
+            setOverridePriceStr(String(leasingOverrideSellingPrice));
+        } else {
+            setOverridePriceStr(costs.finalSellingPrice > 0 ? String(Math.round(costs.finalSellingPrice)) : '');
+        }
+    }, [isOverrideActive, leasingOverrideSellingPrice, costs.finalSellingPrice]);
+
+
+    const handleOverrideBlur = () => {
+        if (!onSetLeasingOverrideSellingPrice) return;
+        
+        const numericValue = parseFloat(overridePriceStr);
+        if (!isNaN(numericValue) && numericValue > 0) {
+             onSetLeasingOverrideSellingPrice(numericValue);
+        } else {
+            // If input is cleared or invalid, reset the override
+            onSetLeasingOverrideSellingPrice(null);
+        }
+    };
+    
+    const gmLabel = isOverrideActive ? "Resulting Gross Margin (%)" : "Current Gross Margin (%)";
+    const newSellingPriceLabel = "New Selling Price w/ Current Gross";
+
     return (
      <>
         <h4 className="text-md font-medium mb-3 text-[color:var(--theme-text-primary)]">Lease Financial Structure</h4>
         
-        <BreakdownItem label="Total Selling Price to Client" value={costs.finalSellingPrice} currencySymbol={currencySymbol} />
+        <BreakdownItem label="Total Lease Asset Value" value={costs.directPurchaseSellingPriceForLease} currencySymbol={currencySymbol} />
         <BreakdownItem label="Cost (Hardware + Install + Ship)" value={costs.costOfGoodsSold} currencySymbol={currencySymbol} />
         {costs.bundleAirGuardInLease && leasingParams && (
             <BreakdownItem label={`Bundled AirGuard Cost (${leasingParams.leasingPeriodMonths} mos)`} value={costs.totalAirGuardCostForLease} currencySymbol={currencySymbol} />
@@ -272,6 +307,12 @@ export const CostBreakdown: React.FC<CostBreakdownProps> = React.memo(({
                                 <td className="py-0.5 text-right">{currencySymbol}{costs.breakdown.shipping.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                             </tr>
                         )}
+                        {leasingParams.bundleAirGuardInLease && costs.totalAirGuardCostForLease && (
+                             <tr>
+                                <td className="py-0.5 pl-2">Bundled AirGuard Cost (for term)</td>
+                                <td className="py-0.5 text-right">{currencySymbol}{costs.totalAirGuardCostForLease.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            </tr>
+                        )}
                         <tr className="font-semibold border-t border-dashed border-sky-300">
                             <td className="py-1 pl-2 text-[color:var(--theme-text-primary)]">Total Loan Principal</td>
                             <td className="py-1 text-right text-[color:var(--theme-text-primary)]">{currencySymbol}{(costs.nafasBankLoanPrincipal || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
@@ -286,7 +327,7 @@ export const CostBreakdown: React.FC<CostBreakdownProps> = React.memo(({
                         </tr>
                          <tr>
                             <td className="py-0.5 pl-2">Loan Period</td>
-                            <td className="py-0.5 text-right">{leasingParams.nafasBankLoanPeriodMonths || leasingParams.leasingPeriodMonths} months</td>
+                            <td className="py-0.5 text-right">{leasingParams.leasingPeriodMonths} months</td>
                         </tr>
 
                          <tr className="font-semibold border-t border-dashed border-sky-300">
@@ -299,21 +340,35 @@ export const CostBreakdown: React.FC<CostBreakdownProps> = React.memo(({
         )}
 
         <BreakdownItem label="NEW Cost with Bank Interest" value={costs.nafasCostWithBankInterest} currencySymbol={currencySymbol} />
-        <BreakdownItem label="Gross Margin (on Final Selling Price)" value={costs.grossMarginForLeasePricing} currencySymbol={currencySymbol} isPercentage />
-        <BreakdownItem label="Tenor (Client Lease Period)" value={leasingParams?.leasingPeriodMonths} currencySymbol={currencySymbol} unit="months" />
+        <BreakdownItem label={gmLabel} value={costs.grossMarginForLeasePricing} currencySymbol={currencySymbol} isPercentage />
+        <BreakdownItem label="Tenor (Lease Period)" value={leasingParams?.leasingPeriodMonths} currencySymbol={currencySymbol} unit="months" />
         
+        <div className="py-2.5 border-b border-[color:var(--theme-border-secondary)]">
+          <Input 
+            label={newSellingPriceLabel}
+            id="selling-price-override"
+            type="number"
+            value={overridePriceStr}
+            onChange={(e) => setOverridePriceStr(e.target.value)}
+            onBlur={handleOverrideBlur}
+            helperText="Enter a target price to recalculate margin."
+            className="border-t-2 border-[color:var(--theme-primary-accent)] pt-3 mt-3"
+          />
+        </div>
+
+
         <BreakdownItem label="Client Down Payment (%)" value={leasingParams?.downPaymentPercentage} currencySymbol={currencySymbol} isPercentage className="pt-3 mt-3 border-t border-[color:var(--theme-border-secondary)]" />
-        <BreakdownItem label="Client Down Payment Amount" value={costs.downPaymentAmount} currencySymbol={currencySymbol} />
-        <BreakdownItem label="Amount Financed by Client (Asset Value - DP - Residual)" value={costs.clientAmountToPayNoInterest} currencySymbol={currencySymbol} />
-        <BreakdownItem label="Monthly Payment (0% Interest)" value={costs.monthlyPaymentNoInterest} currencySymbol={currencySymbol} />
+        <BreakdownItem label="Client Down Payment from New Selling Price" value={costs.downPaymentAmount} currencySymbol={currencySymbol} />
+        <BreakdownItem label="Client have to pay" value={costs.clientAmountToPayNoInterest} currencySymbol={currencySymbol} />
+        <BreakdownItem label="Monthly payment by tenor (lease period)" value={costs.monthlyPaymentNoInterest} currencySymbol={currencySymbol} />
 
         <div className="pt-3 mt-3 border-t border-[color:var(--theme-border-secondary)]">
-          <BreakdownItem label="Client Interest Rate (Annual)" value={leasingParams?.interestRateAnnual} currencySymbol={currencySymbol} isPercentage valueClassName="text-[color:var(--theme-danger)] font-semibold" />
-          <BreakdownItem label="Total Interest Paid by Client" value={costs.totalClientInterest} currencySymbol={currencySymbol} />
-          <BreakdownItem label="Final Monthly Installment" value={costs.monthlyPaymentWithInterest} currencySymbol={currencySymbol} isEmphasized />
-          <BreakdownItem label="Total Payments (DP + Installments + Residual)" value={costs.totalRevenueWithInterest} currencySymbol={currencySymbol} isEmphasized/>
-          <BreakdownItem label="Resulting GM (%)" value={costs.calculatedLeaseGM} currencySymbol={currencySymbol} isPercentage isEmphasized />
-          <BreakdownItem label="GM Change from Interest" value={costs.gmDifference} currencySymbol={currencySymbol} isPercentage isEmphasized />
+          <BreakdownItem label="Nafas Interest to Client" value={leasingParams?.interestRateAnnual} currencySymbol={currencySymbol} isPercentage valueClassName="text-[color:var(--theme-danger)] font-semibold" />
+          <BreakdownItem label="New Amount Client have to pay after Nafas Interest" value={costs.amountFinancedWithInterest} currencySymbol={currencySymbol} />
+          <BreakdownItem label="New Monthly payment with Nafas Interest" value={costs.monthlyPaymentWithInterest} currencySymbol={currencySymbol} />
+          <BreakdownItem label="Revenue Total (DP + Lease + Residual Value)" value={costs.totalRevenueWithInterest} currencySymbol={currencySymbol} />
+          <BreakdownItem label="Changes Gross Margin (%) after interest" value={costs.calculatedLeaseGM} currencySymbol={currencySymbol} isPercentage />
+          <BreakdownItem label="Difference" value={costs.gmDifference} currencySymbol={currencySymbol} isPercentage />
         </div>
      </>
    );
@@ -331,7 +386,8 @@ export const CostBreakdown: React.FC<CostBreakdownProps> = React.memo(({
 
       <h4 className={sectionTitleStyle}>Nafas Sale to Bank/Lessor:</h4>
       <BreakdownItem label="Sale Price to Bank/Lessor" value={costs.finalSellingPrice} currencySymbol={currencySymbol} isEmphasized />
-      <BreakdownItem label="Total Invoice to Bank/Lessor" value={costs.finalSellingPrice} currencySymbol={currencySymbol} isEmphasized />
+      <BreakdownItem label="Tax on Sale to Bank/Lessor (Collected by Nafas)" value={costs.taxAmount} currencySymbol={currencySymbol} />
+      <BreakdownItem label="Total Invoice to Bank/Lessor" value={costs.finalPrice} currencySymbol={currencySymbol} isEmphasized />
       <BreakdownItem label="Referral Fee Paid by Nafas (on Sale to Bank)" value={costs.referralFeeAmount} currencySymbol={currencySymbol} />
       <BreakdownItem label="Nafas Profit from Sale to Bank" value={costs.grossProfitAmount} currencySymbol={currencySymbol} isEmphasized isNegativeRed />
       <BreakdownItem label="Nafas Gross Margin (on Sale to Bank)" value={costs.grossMarginPercentage} currencySymbol={currencySymbol} isPercentage isEmphasized />
@@ -363,4 +419,4 @@ export const CostBreakdown: React.FC<CostBreakdownProps> = React.memo(({
         </div>
     </div>
   );
-});
+};
