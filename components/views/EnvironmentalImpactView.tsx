@@ -1,4 +1,5 @@
 
+
 import * as React from 'react';
 import { EnvironmentalImpactParams, EnvironmentalImpactResults, ExistingFilterType, Currency, CalculatedCosts, ShipToDestination, AHUDetail, ExistingFilter, SDGEquivalencies } from '../../types';
 import { Input } from '../common/Input';
@@ -525,8 +526,8 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = R
 
             {[
                 { model: 'dp', title: 'Existing System vs. Nafas - Direct Purchase', data: tcoAnalysis.projection, savings: tcoAnalysis.projection.savings.dp },
-                { model: 'sub', title: 'Existing System vs. Nafas - Subscription', data: tcoAnalysis.projection, savings: tcoAnalysis.projection.savings.sub },
                 { model: 'lease', title: 'Existing System vs. Nafas - Financing Lease', data: tcoAnalysis.projection, savings: tcoAnalysis.projection.savings.lease },
+                { model: 'sub', title: 'Existing System vs. Nafas - Subscription', data: tcoAnalysis.projection, savings: tcoAnalysis.projection.savings.sub },
             ].map(comparison => (
             <Card key={comparison.model} title={comparison.title}>
                  <div className="overflow-x-auto">
@@ -545,7 +546,7 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = R
                                 return (
                                 <React.Fragment key={`${comparison.model}-year-${yearData.year}`}>
                                     <tr className="border-t-2 border-gray-200">
-                                        <td rowSpan={4} className="py-2 px-3 text-center align-top font-semibold">{yearData.year}</td>
+                                        <td className="py-2 px-3 text-center align-top font-semibold">{yearData.year}</td>
                                         <td className="py-1.5 px-3">Filter Procurement</td>
                                         <td className="py-1.5 px-3 text-right">{formatCurrencyVal(yearData.existing.filter)}</td>
                                         <td className="py-1.5 px-3 text-right text-[color:var(--theme-text-tertiary)] italic">
@@ -553,6 +554,7 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = R
                                         </td>
                                     </tr>
                                     <tr>
+                                        <td></td>
                                         <td className="py-1.5 px-3">Maintenance Labor</td>
                                         <td className="py-1.5 px-3 text-right">{formatCurrencyVal(yearData.existing.labor)}</td>
                                         <td className="py-1.5 px-3 text-right text-[color:var(--theme-text-tertiary)] italic">
@@ -560,23 +562,59 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = R
                                         </td>
                                     </tr>
                                     <tr>
+                                        <td></td>
                                         <td className="py-1.5 px-3">Energy</td>
                                         <td className="py-1.5 px-3 text-right">{formatCurrencyVal(yearData.existing.energy)}</td>
                                         <td className="py-1.5 px-3 text-right">{formatCurrencyVal(nafasCost.energy)}</td>
                                     </tr>
-                                    <tr className="font-semibold text-[color:var(--theme-text-primary)]">
-                                        <td className="py-1.5 px-3">
-                                            {comparison.model === 'dp' && (yearData.year === 1 ? 'Upfront Cost (Capex)' : 'AirGuard Service Fee')}
-                                            {comparison.model === 'sub' && 'Subscription Fee'}
-                                            {comparison.model === 'lease' && 'Lease Payment + Down Pmt'}
-                                        </td>
-                                        <td className="py-1.5 px-3 text-right text-[color:var(--theme-text-tertiary)] italic">N/A</td>
-                                        <td className="py-2 px-3 text-right">
-                                            {comparison.model === 'dp' && formatCurrencyVal(yearData.dp.capex + yearData.dp.airguard)}
-                                            {comparison.model === 'sub' && formatCurrencyVal(yearData.sub.service)}
-                                            {comparison.model === 'lease' && formatCurrencyVal(yearData.lease.downPayment + yearData.lease.leasePayment)}
-                                        </td>
-                                    </tr>
+
+                                    {comparison.model === 'lease' && leasingCosts ? (
+                                        <React.Fragment>
+                                            <tr className="font-semibold text-[color:var(--theme-text-primary)]">
+                                                <td></td>
+                                                <td className="py-1.5 px-3">{yearData.year === 1 ? 'Upfront Outlay' : 'Annual Service Fee'}</td>
+                                                <td className="py-1.5 px-3 text-right text-[color:var(--theme-text-tertiary)] italic">N/A</td>
+                                                <td className="py-2 px-3 text-right">{formatCurrencyVal(yearData.lease.downPayment + yearData.lease.leasePayment)}</td>
+                                            </tr>
+                                            {yearData.year === 1 && leasingCosts.downPaymentAmount > 0 && (
+                                                <tr className="text-xs text-[color:var(--theme-text-secondary)]">
+                                                    <td></td>
+                                                    <td className="py-0.5 px-3 pl-8 italic">↳ Down Payment</td>
+                                                    <td></td>
+                                                    <td className="py-0.5 px-3 text-right">{formatCurrencyVal(leasingCosts.downPaymentAmount)}</td>
+                                                </tr>
+                                            )}
+                                            {(leasingCosts.monthlyLeasePayment || 0) > 0 && yearData.year <= (leasingPeriodMonths || 0) / 12 && (
+                                                <tr className="text-xs text-[color:var(--theme-text-secondary)]">
+                                                    <td></td>
+                                                    <td className="py-0.5 px-3 pl-8 italic">↳ Annual Lease Installments</td>
+                                                    <td></td>
+                                                    <td className="py-0.5 px-3 text-right">{formatCurrencyVal((leasingCosts.monthlyLeasePayment || 0) * 12)}</td>
+                                                </tr>
+                                            )}
+                                            {!(leasingCosts.bundleAirGuardInLease) && (leasingCosts.separateMonthlyAirGuardFeeClientExTax || 0) > 0 && yearData.year <= (leasingPeriodMonths || 0) / 12 && (
+                                                <tr className="text-xs text-[color:var(--theme-text-secondary)]">
+                                                    <td></td>
+                                                    <td className="py-0.5 px-3 pl-8 italic">↳ Annual AirGuard Fee</td>
+                                                    <td></td>
+                                                    <td className="py-0.5 px-3 text-right">{formatCurrencyVal((leasingCosts.separateMonthlyAirGuardFeeClientExTax || 0) * 12)}</td>
+                                                </tr>
+                                            )}
+                                        </React.Fragment>
+                                    ) : (
+                                        <tr className="font-semibold text-[color:var(--theme-text-primary)]">
+                                            <td></td>
+                                            <td className="py-1.5 px-3">
+                                                {comparison.model === 'dp' && (yearData.year === 1 ? 'Upfront Cost (Capex)' : 'AirGuard Service Fee')}
+                                                {comparison.model === 'sub' && 'Subscription Fee'}
+                                            </td>
+                                            <td className="py-1.5 px-3 text-right text-[color:var(--theme-text-tertiary)] italic">N/A</td>
+                                            <td className="py-2 px-3 text-right">
+                                                {comparison.model === 'dp' && formatCurrencyVal(yearData.dp.capex + yearData.dp.airguard)}
+                                                {comparison.model === 'sub' && formatCurrencyVal(yearData.sub.service)}
+                                            </td>
+                                        </tr>
+                                    )}
                                     <tr className="bg-gray-100 font-bold border-b-2 border-gray-300">
                                         <td colSpan={2} className="py-2 px-3 text-right">Year Total</td>
                                         <td className="py-2 px-3 text-right">{formatCurrencyVal(yearData.existing.total)}</td>

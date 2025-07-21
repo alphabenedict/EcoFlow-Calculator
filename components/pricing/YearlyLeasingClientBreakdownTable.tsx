@@ -100,7 +100,7 @@ export const YearlyLeasingClientBreakdownTable: React.FC<YearlyLeasingClientBrea
             </tfoot>
           </table>
           <p className="text-xs text-[color:var(--theme-text-tertiary)] mt-3">
-            Note: Client Payments for Hardware (HW) Lease include tax. If AirGuard is unbundled, its fee is shown ex-tax. Annual Interest (in this table) is on the client's financed hardware amount. Annual Referral Fee is Nafas's cost. Principal Repayment shows how much of the client's financed hardware amount is paid down. Nafas Annual Net Revenue = Annual Client HW Payment (ex-tax) + Annual Client AG Fee (ex-tax, if unbundled) - Annual Interest (client's lease) - Annual Referral Fee - Annual AirGuard Cost (Nafas OpEx) - Annual Uninstallation Cost (Nafas, in final year) - Annual Interest Paid to Bank by Nafas (if Nafas is bank-financed).
+            Note: Client Payments for Hardware (HW) Lease include tax. If AirGuard is unbundled, its fee is shown ex-tax. Annual Interest (in this table) is on the client's financed hardware amount. Annual Referral Fee is Nafas's cost. Principal Repayment shows how much of the client's financed hardware amount is paid down. Nafas Annual Net Revenue = Annual Client HW Payment (ex-tax) + Annual Client AG Fee (ex-tax, if unbundled) - Annual Referral Fee - Annual AirGuard Cost (Nafas OpEx) - Amortized Uninstallation Cost (spread over term) - Annual Interest Paid to Bank by Nafas (if Nafas is bank-financed).
             The 'Year' in which Nafas recovers its initial Hardware COGS (if self-funded) or its Bank Loan Principal is fully repaid to its bank (if bank-financed) is highlighted.
           </p>
         </Card>

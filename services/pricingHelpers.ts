@@ -1,4 +1,6 @@
 
+
+
 import {
     Product,
     ProductQuantity,
@@ -307,6 +309,11 @@ const generateYearlyLeasingClientBreakdown = (
     let cumulativeClientPrincipalRepaid = 0;
     let isRecoveryTargetMet = false;
     
+    const leasePeriodInYears = leasingPeriodMonths / 12;
+    const annualAmortizedUninstallationCost = (leasePeriodInYears > 0 && serviceCosts.uninstallation > 0) 
+        ? serviceCosts.uninstallation / leasePeriodInYears 
+        : 0;
+
     // Aggregate into yearly breakdown
     for (let year = 1; year <= Math.ceil(leasingPeriodMonths / 12); year++) {
         let annualInterestComponent = 0;
@@ -316,10 +323,13 @@ const generateYearlyLeasingClientBreakdown = (
         const endMonth = Math.min(year * 12, leasingPeriodMonths);
         const monthsInYear = endMonth - startMonth;
 
+        // For simple interest, interest per month is constant
+        const totalInterestForPeriod = (amountFinanced || 0) * (interestRateAnnual / 100) * (leasingPeriodMonths / 12);
+        const interestPerMonth = leasingPeriodMonths > 0 ? totalInterestForPeriod / leasingPeriodMonths : 0;
+        
         for (let m = 0; m < monthsInYear; m++) {
-            const interest = remainingPrincipal * monthlyInterestRate;
-            const principal = monthlyPaymentWithInterest - interest;
-            annualInterestComponent += interest;
+            const principal = (amountFinanced || 0) / leasingPeriodMonths; // Simple principal reduction
+            annualInterestComponent += interestPerMonth;
             principalRepaymentComponent += principal;
             remainingPrincipal -= principal;
         }
@@ -335,15 +345,13 @@ const generateYearlyLeasingClientBreakdown = (
 
         const annualNafasInterestPaidToBank = nafasBankAmortizationSchedule.find(item => item.year === year)?.interestPaidToBank || 0;
         
-        const annualUninstallationCost = (year === Math.ceil(leasingPeriodMonths / 12)) ? serviceCosts.uninstallation : 0;
-        
         // Net Revenue/Cash Flow from Nafas perspective for the year
         const nafasAnnualNetRevenue = 
             annualHwLeasePayment + 
             annualSeparateAirGuardFee -
             annualReferralFeeComponent -
             serviceCosts.airguardAnnual -
-            annualUninstallationCost -
+            annualAmortizedUninstallationCost -
             annualNafasInterestPaidToBank;
 
         let isHwCogsRecovered = false;
@@ -410,21 +418,17 @@ export const calculateFullLeasingCosts = (
 
     const monthlyPaymentNoInterest = params.leasingPeriodMonths > 0 && amountToFinance > 0 ? amountToFinance / params.leasingPeriodMonths : 0;
 
-    const monthlyInterestRate = params.interestRateAnnual / 100 / 12;
     let monthlyPaymentWithInterest = 0;
+    let totalClientInterest = 0;
 
     if (params.leasingPeriodMonths > 0 && amountToFinance > 0) {
-        if (monthlyInterestRate > 0) {
-            const numerator = amountToFinance * monthlyInterestRate * Math.pow(1 + monthlyInterestRate, params.leasingPeriodMonths);
-            const denominator = Math.pow(1 + monthlyInterestRate, params.leasingPeriodMonths) - 1;
-            monthlyPaymentWithInterest = denominator > 0 ? numerator / denominator : amountToFinance / params.leasingPeriodMonths;
-        } else {
-            monthlyPaymentWithInterest = amountToFinance / params.leasingPeriodMonths;
-        }
+        // Use simple interest calculation
+        totalClientInterest = amountToFinance * (params.interestRateAnnual / 100) * (params.leasingPeriodMonths / 12);
+        const totalRepayment = amountToFinance + totalClientInterest;
+        monthlyPaymentWithInterest = totalRepayment / params.leasingPeriodMonths;
     }
     
     const totalLeasePaymentsWithInterest = monthlyPaymentWithInterest * params.leasingPeriodMonths;
-    const totalClientInterest = totalLeasePaymentsWithInterest - amountToFinance;
     const totalRevenueWithInterest = downPaymentAmount + totalLeasePaymentsWithInterest + residualValueAmount;
     
     const calculatedLeaseGM = totalRevenueWithInterest > 0 ? ((totalRevenueWithInterest - nafasCostWithBankInterest) / totalRevenueWithInterest) * 100 : 0;

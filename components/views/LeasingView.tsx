@@ -1,10 +1,10 @@
 
+
 import * as React from 'react';
 import { CalculatedCosts, Currency, Product, ProductQuantity, LeasingPricingParams } from '../../types'; 
 import { CostBreakdown } from '../pricing/CostBreakdown';
 import { DetailedMaterialCostsTable } from '../pricing/DetailedMaterialCostsTable'; 
 import { YearlyLeasingClientBreakdownTable } from '../pricing/YearlyLeasingClientBreakdownTable';
-import { LeasingSimulationTable } from '../pricing/LeasingSimulationTable'; // Import the new component
 import { LoadingSpinner } from '../common/LoadingSpinner';
 import { Card } from '../common/Card';
 
@@ -55,12 +55,6 @@ export const LeasingResultsView: React.FC<LeasingResultsViewProps> = React.memo(
         sellingPriceMarkupPercentage={0} 
         modelType={modelType}
       /> 
-
-      <LeasingSimulationTable
-        costs={costs}
-        leasingParams={leasingParams}
-        currency={currency}
-      />
       
       {((costs.yearlyLeasingClientBreakdown && costs.yearlyLeasingClientBreakdown.length > 0) || 
        (costs.nafasBankLoanAmortizationSchedule && costs.nafasBankLoanAmortizationSchedule.length > 0)) && (
