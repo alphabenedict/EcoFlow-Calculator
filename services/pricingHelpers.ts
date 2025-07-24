@@ -1,6 +1,7 @@
 
 
 
+
 import {
     Product,
     ProductQuantity,
@@ -116,11 +117,11 @@ export const calculateAllServiceCosts = (
 };
 
 export const calculateDirectPurchaseCogs = (
-    netMaterialCost: number,
+    materialCostComponent: number,
     serviceCosts: { installation: number, airguardAnnual: number, uninstallation: number },
     params: DirectPurchasePricingParams
 ): number => {
-    let cogs = netMaterialCost;
+    let cogs = materialCostComponent;
     if (params.includeShippingInCOGS) cogs += params.shippingCost;
     if (params.includeInstallationInCOGS) cogs += serviceCosts.installation;
     if (params.includeFirstYearAirGuardInCOGS) cogs += serviceCosts.airguardAnnual;
@@ -129,26 +130,27 @@ export const calculateDirectPurchaseCogs = (
 };
 
 export const calculateSubscriptionUpfrontCogs = (
-    netMaterialCost: number,
+    materialCostComponent: number,
     serviceCosts: { installation: number, airguardAnnual: number, uninstallation: number },
     params: SubscriptionPricingParams
 ): number => {
-    return netMaterialCost + params.shippingCost + serviceCosts.installation;
+    return materialCostComponent + params.shippingCost + serviceCosts.installation;
 };
 
 
 // SELLING PRICE & BREAKDOWN HELPERS
 
 export const calculateDirectPurchaseSellingPrice = (
-    costOfGoodsSold: number,
-    netMaterialCost: number,
+    pricingCogs: number,
+    materialCostForPricing: number,
     targetGM: number | undefined,
     sellingPriceDiscountPercentage: number
 ) => {
     const hasTargetGM = targetGM !== undefined && targetGM > 0;
+    // When not using Target GM, the selling price is based on the pre-discount material cost.
     const originalSellingPrice = hasTargetGM
-        ? costOfGoodsSold / (1 - targetGM / 100)
-        : netMaterialCost * (1 + DIRECT_PURCHASE_SELLING_PRICE_MARKUP_PERCENTAGE / 100);
+        ? pricingCogs / (1 - targetGM / 100)
+        : materialCostForPricing * (1 + DIRECT_PURCHASE_SELLING_PRICE_MARKUP_PERCENTAGE / 100);
     
     const sellingPriceDiscountAmount = originalSellingPrice * (sellingPriceDiscountPercentage / 100);
     const finalSellingPrice = originalSellingPrice - sellingPriceDiscountAmount;
@@ -430,8 +432,12 @@ export const calculateFullLeasingCosts = (
     
     const totalLeasePaymentsWithInterest = monthlyPaymentWithInterest * params.leasingPeriodMonths;
     const totalRevenueWithInterest = downPaymentAmount + totalLeasePaymentsWithInterest + residualValueAmount;
+
+    const referralFeeAmount = totalRevenueWithInterest * (params.referralFeePercentage / 100);
+    const totalCostsForLease = nafasCostWithBankInterest + referralFeeAmount;
+    const leaseProfit = totalRevenueWithInterest - totalCostsForLease;
     
-    const calculatedLeaseGM = totalRevenueWithInterest > 0 ? ((totalRevenueWithInterest - nafasCostWithBankInterest) / totalRevenueWithInterest) * 100 : 0;
+    const calculatedLeaseGM = totalRevenueWithInterest > 0 ? (leaseProfit / totalRevenueWithInterest) * 100 : 0;
     const gmDifference = calculatedLeaseGM - grossMarginForLeasePricing;
     
     const separateMonthlyAirGuardFeeClientExTax = !params.bundleAirGuardInLease ? serviceCosts.airguardAnnual / 12 : 0;
@@ -441,7 +447,7 @@ export const calculateFullLeasingCosts = (
         material: directPurchaseCosts.breakdown.material,
         shipping: directPurchaseCosts.breakdown.shipping,
         installation: serviceCosts.installation,
-        referralFee: totalRevenueWithInterest * (params.referralFeePercentage / 100),
+        referralFee: referralFeeAmount,
         discount: directPurchaseCosts.discountAmount,
     };
 
@@ -477,6 +483,9 @@ export const calculateFullLeasingCosts = (
         bundleAirGuardInLease: params.bundleAirGuardInLease,
         separateMonthlyAirGuardFeeClientExTax,
         monthlyLeasePayment: monthlyPaymentWithInterest,
+        leaseProfit,
+        totalLeaseCost: totalCostsForLease,
+        referralFeeAmount,
     };
 
     const yearlyLeasingClientBreakdown = generateYearlyLeasingClientBreakdown(

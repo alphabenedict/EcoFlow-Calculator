@@ -16,9 +16,9 @@ export interface AppState {
   shipToDestination: ShipToDestination;
   incoterm: Incoterm;
   globalTargetGM: number;
+  globalMaterialDiscountPercentage: number;
   useCustomShippingCost: boolean;
   customShippingCost: number;
-  directPurchaseMaterialDiscountPercentage: number;
   directPurchaseSellingPriceDiscount: number;
   directPurchaseReferralFeePercentage: number;
   directPurchaseIncludeShippingInCOGS: boolean;
@@ -28,7 +28,6 @@ export interface AppState {
   subscriptionSellingPriceDiscount: number;
   subscriptionPeriodMonths: number;
   subscriptionReferralFeePercentage: number;
-  subscriptionMaterialDiscountPercentage: number;
   subscriptionPricingDriver: 'gm' | 'payback';
   subscriptionTargetPaybackMonths: number;
   leasingSellingPriceDiscount: number;
@@ -36,7 +35,6 @@ export interface AppState {
   leasingResidualValuePercentage: number;
   leasingInterestRateAnnual: number;
   leasingReferralFeePercentage: number;
-  leasingMaterialDiscountPercentage: number;
   leasingDownPaymentPercentage: number;
   bundleAirGuardInLease: boolean;
   useNafasBankFinancing: boolean;

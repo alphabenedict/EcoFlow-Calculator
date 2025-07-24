@@ -1,4 +1,5 @@
 
+
 import * as React from 'react';
 import { Input } from '../common/Input';
 import { Checkbox } from '../common/Checkbox';
@@ -11,7 +12,6 @@ interface DirectPurchaseInputsProps {
 
 export const DirectPurchaseInputs: React.FC<DirectPurchaseInputsProps> = React.memo(({ state, dispatch }) => {
   const {
-    directPurchaseMaterialDiscountPercentage,
     directPurchaseSellingPriceDiscount,
     directPurchaseReferralFeePercentage,
     directPurchaseIncludeShippingInCOGS,
@@ -30,7 +30,6 @@ export const DirectPurchaseInputs: React.FC<DirectPurchaseInputsProps> = React.m
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-4 pt-2">
-      <Input label="Material Discount (%)" type="number" value={directPurchaseMaterialDiscountPercentage} onChange={e => handleNumericChange('directPurchaseMaterialDiscountPercentage', e)} helperText="Discount from supplier on material costs." />
       <Input label="Selling Price Discount (%)" type="number" value={directPurchaseSellingPriceDiscount} onChange={e => handleNumericChange('directPurchaseSellingPriceDiscount', e)} helperText="Discount for the end customer on the final selling price." />
       <Input label="Referral Fee (%)" type="number" value={directPurchaseReferralFeePercentage} onChange={e => handleNumericChange('directPurchaseReferralFeePercentage', e)} helperText="Commission paid to partners, calculated on selling price." />
       <div className="col-span-full grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 mt-4 border-t border-[color:var(--theme-border-secondary)]">

@@ -1,4 +1,5 @@
 
+
 import * as React from 'react';
 import { Input } from '../common/Input';
 import { Select } from '../common/Select';
@@ -16,7 +17,6 @@ export const SubscriptionInputs: React.FC<SubscriptionInputsProps> = React.memo(
     globalTargetGM,
     subscriptionTargetPaybackMonths,
     subscriptionPeriodMonths,
-    subscriptionMaterialDiscountPercentage,
     subscriptionSellingPriceDiscount,
     subscriptionReferralFeePercentage,
   } = state;
@@ -46,7 +46,6 @@ export const SubscriptionInputs: React.FC<SubscriptionInputsProps> = React.memo(
         <Input label="Target Payback (Months)" type="number" value={subscriptionTargetPaybackMonths} onChange={e => handleNumericChange('subscriptionTargetPaybackMonths', e)} helperText="Months to recoup upfront hardware & setup costs." />
       }
       <Select label="Period" options={SUBSCRIPTION_PERIOD_SELECT_OPTIONS} value={subscriptionPeriodMonths} onChange={e => handleSelectChange('subscriptionPeriodMonths', e)} helperText="Length of the subscription contract." />
-      <Input label="Material Discount (%)" type="number" value={subscriptionMaterialDiscountPercentage} onChange={e => handleNumericChange('subscriptionMaterialDiscountPercentage', e)} helperText="Discount from supplier on material costs." />
       <Input label="Selling Price Discount (%)" type="number" value={subscriptionSellingPriceDiscount} onChange={e => handleNumericChange('subscriptionSellingPriceDiscount', e)} helperText="Discount on the monthly subscription price." />
       <Input label="Referral Fee (%)" type="number" value={subscriptionReferralFeePercentage} onChange={e => handleNumericChange('subscriptionReferralFeePercentage', e)} helperText="Commission on the subscription price, paid over the term." />
     </div>

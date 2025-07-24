@@ -1,4 +1,5 @@
 
+
 import { Product, Currency, DirectPurchasePricingParams, SubscriptionPricingParams, LeasingPricingParams, AirGuardOnlyPricingParams, ShipToDestination, Incoterm, ShippingRate, ExistingFilterType, EnvironmentalImpactParams, SDGEquivalencyFactors, SubscriptionPricePoint, ProductCategory, CommonPricingParamsBase, AHUDetail, BuildingType, TcoParamsSet, ExistingFilter } from './types';
 
 // Standard Ecoflow markup percentage used to derive base cost from a retail price
@@ -16,7 +17,7 @@ const calculateCBMFromName = (name: string): number | null => {
 
     if (w > 0 && d > 0 && h > 0) {
         // Convert mm to meters and calculate CBM
-        const cbm = (w / 100) * (d / 100) * (h / 1000);
+        const cbm = (w / 1000) * (d / 1000) * (h / 1000);
         return parseFloat(cbm.toFixed(5)); // Round to 5 decimal places for precision
     }
   }
@@ -563,9 +564,6 @@ export const EXISTING_FILTER_LABOR_COST_PER_CHANGE_PER_AHU_USD = 60;
 export const EXISTING_SYSTEM_ANNUAL_FIXED_MAINTENANCE_PER_AHU_USD = 300;
 
 
-export const DEFAULT_DIRECT_PURCHASE_MATERIAL_DISCOUNT_PERCENTAGE = 0;
-
-
 export const DEFAULT_USE_CUSTOM_INSTALLATION_COST = false;
 export const DEFAULT_CUSTOM_INSTALLATION_COST = 0;
 export const DEFAULT_USE_CUSTOM_AIRGUARD_COST = false;
@@ -583,7 +581,7 @@ export const DEFAULT_INCLUDE_SHIPPING_IN_NAFAS_BANK_LOAN = false;
 export const DEFAULT_COMMON_PARAMS_BASE: CommonPricingParamsBase = {
   currency: Currency.USD,
   cogsPercentage: 40,
-  discountPercentage: 0,
+  materialDiscountPercentage: 0,
   referralFeePercentage: 5,
   shippingCost: 0,
   shipToDestination: ShipToDestination.Indonesia,
@@ -602,7 +600,6 @@ export const DEFAULT_COMMON_PARAMS_BASE: CommonPricingParamsBase = {
 export const DEFAULT_DIRECT_PURCHASE_PARAMS: Omit<DirectPurchasePricingParams, 'targetGM'> = {
   ...DEFAULT_COMMON_PARAMS_BASE,
   sellingPriceDiscountPercentage: 0,
-  materialDiscountPercentage: DEFAULT_DIRECT_PURCHASE_MATERIAL_DISCOUNT_PERCENTAGE,
   includeShippingInCOGS: false, 
   includeInstallationInCOGS: true,
   includeFirstYearAirGuardInCOGS: false,
@@ -624,7 +621,6 @@ export const SUBSCRIPTION_PAYBACK_TARGETS: { [key: number]: number } = {
 
 export const DEFAULT_SUBSCRIPTION_PARAMS: Omit<SubscriptionPricingParams, 'targetGM'> = {
   ...DEFAULT_COMMON_PARAMS_BASE,
-  discountPercentage: 10,
   sellingPriceDiscountPercentage: 0,
   subscriptionPeriodMonths: 12,
   pricingDriver: 'payback',
@@ -647,7 +643,6 @@ export const LEASING_RESIDUAL_VALUE_SCHEDULES: { [key in BuildingType]: { [year:
 
 export const DEFAULT_LEASING_PARAMS: Omit<LeasingPricingParams, 'targetGM'> = {
   ...DEFAULT_COMMON_PARAMS_BASE,
-  discountPercentage: 10,
   sellingPriceDiscountPercentage: 0,
   leasingPeriodMonths: 24, 
   residualValuePercentage: LEASING_RESIDUAL_VALUE_SCHEDULES[BuildingType.BalancedUse][2], 

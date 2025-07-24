@@ -1,4 +1,5 @@
 
+
 import * as React from 'react';
 import { CalculatedCosts, Currency, Product, ProductQuantity, DirectPurchasePricingParams } from '../../types';
 import { CostBreakdown } from '../pricing/CostBreakdown';
@@ -73,14 +74,25 @@ export const DirectPurchaseResultsView: React.FC<DirectPurchaseResultsViewProps>
 
       <CostBreakdown costs={costs} currency={currency} modelType={modelType} />
 
-      <DetailedMaterialCostsTable
-        productQuantities={productQuantities}
-        allProducts={allProducts}
-        currency={currency}
-        modelCalculatedCosts={costs}
-        sellingPriceMarkupPercentage={directPurchaseInputs.targetGM === 0 ? (directPurchaseInputs.materialDiscountPercentage !== undefined ? 0 : 45) : undefined}
-        modelType={modelType}
-      />
+      <div className="space-y-8">
+        <DetailedMaterialCostsTable
+          productQuantities={productQuantities}
+          allProducts={allProducts}
+          currency={currency}
+          modelCalculatedCosts={costs}
+          modelType={modelType}
+          distributionMode="proportional"
+        />
+
+        <DetailedMaterialCostsTable
+          productQuantities={productQuantities}
+          allProducts={allProducts}
+          currency={currency}
+          modelCalculatedCosts={costs}
+          modelType={modelType}
+          distributionMode="separate"
+        />
+      </div>
     </div>
   );
 });

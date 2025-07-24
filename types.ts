@@ -67,7 +67,7 @@ export interface ShippingRate {
 export interface CommonPricingParamsBase {
   currency: Currency;
   cogsPercentage: number;
-  discountPercentage: number;
+  materialDiscountPercentage: number;
   referralFeePercentage: number;
   shippingCost: number;
   shipToDestination: ShipToDestination;
@@ -90,7 +90,6 @@ export interface CommonPricingParams extends CommonPricingParamsBase {}
 export interface DirectPurchasePricingParams extends CommonPricingParamsBase {
   sellingPriceDiscountPercentage: number;
   targetGM?: number;
-  materialDiscountPercentage?: number;
   includeShippingInCOGS?: boolean;
   includeInstallationInCOGS?: boolean;
   includeFirstYearAirGuardInCOGS?: boolean; // Renamed from includeMaintenanceInCOGS

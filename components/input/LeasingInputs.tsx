@@ -1,5 +1,6 @@
 
 
+
 import * as React from 'react';
 import { Input } from '../common/Input';
 import { Select } from '../common/Select';
@@ -20,7 +21,6 @@ export const LeasingInputs: React.FC<LeasingInputsProps> = React.memo(({ state, 
     leasingInterestRateAnnual,
     leasingResidualValuePercentage,
     leasingReferralFeePercentage,
-    leasingMaterialDiscountPercentage,
     bundleAirGuardInLease,
     useNafasBankFinancing,
     nafasBankInterestRateAnnual,
@@ -57,7 +57,6 @@ export const LeasingInputs: React.FC<LeasingInputsProps> = React.memo(({ state, 
       <Input label="Nafas Interest to Client (% Ann.)" type="number" value={leasingInterestRateAnnual} onChange={e => handleNumericChange('leasingInterestRateAnnual', e)} helperText="Annual interest rate charged to the client on financed amount." />
       <Input label="Residual Value (%)" type="number" value={leasingResidualValuePercentage} onChange={e => handleNumericChange('leasingResidualValuePercentage', e)} helperText="Auto-updates on period/type change. Value at lease end."/>
       <Input label="Referral Fee (%)" type="number" value={leasingReferralFeePercentage} onChange={e => handleNumericChange('leasingReferralFeePercentage', e)} helperText="Commission paid on the lease value." />
-      <Input label="Material Discount (%)" type="number" value={leasingMaterialDiscountPercentage} onChange={e => handleNumericChange('leasingMaterialDiscountPercentage', e)} helperText="Discount from supplier on material costs." />
       <div className="col-span-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-4 mt-4 border-t border-[color:var(--theme-border-secondary)]">
           <Checkbox label="Bundle AirGuard in Lease" checked={bundleAirGuardInLease} onChange={e => handleCheckboxChange('bundleAirGuardInLease', e)} helperText="Include annual AirGuard service in the lease payments." />
           <Checkbox label="Use Nafas Bank Financing" checked={useNafasBankFinancing} onChange={e => handleCheckboxChange('useNafasBankFinancing', e)} helperText="Model assumes Nafas secures a bank loan to cover hardware costs." />

@@ -1,4 +1,5 @@
 
+
 import * as React from 'react';
 import { Product, ProductQuantity, Currency, CalculatedCosts } from '../../types';
 import { Card } from '../common/Card';
@@ -13,6 +14,7 @@ interface DetailedMaterialCostsTableProps {
   sellingPriceMarkupPercentage?: number; 
   targetGMOnSaleToBank?: number;
   modelType: 'directPurchase' | 'subscription' | 'leasing' | 'bankLeasing';
+  distributionMode?: 'proportional' | 'separate';
 }
 
 export const DetailedMaterialCostsTable: React.FC<DetailedMaterialCostsTableProps> = React.memo(({
@@ -21,6 +23,7 @@ export const DetailedMaterialCostsTable: React.FC<DetailedMaterialCostsTableProp
   currency,
   modelCalculatedCosts,
   modelType,
+  distributionMode = 'separate',
 }) => {
   if (!modelCalculatedCosts) {
     return (
@@ -48,7 +51,6 @@ export const DetailedMaterialCostsTable: React.FC<DetailedMaterialCostsTableProp
 
   const itemsWithQuantity = productQuantities.filter(pq => pq.quantity > 0);
   
-  // Calculate total upfront material cost for subscription ratio
   let totalSubscriptionUpfrontMaterialNafasCost = 0;
   if (modelType === 'subscription') {
     itemsWithQuantity.forEach(pq => {
@@ -60,9 +62,29 @@ export const DetailedMaterialCostsTable: React.FC<DetailedMaterialCostsTableProp
     });
   }
 
-
   const netMaterialCostUsedForPricing = modelCalculatedCosts.breakdown.material; 
   const cogsUsedForPricing = modelCalculatedCosts.costOfGoodsSold;
+  
+  const isDirectPurchase = modelType === 'directPurchase';
+
+  let totalCostOfServicesInCOGS = 0;
+  if (isDirectPurchase) {
+    if (modelCalculatedCosts.shippingCostIncludedInCOGS) totalCostOfServicesInCOGS += modelCalculatedCosts.totalUpfrontShippingCost || 0;
+    if (modelCalculatedCosts.installationCostIncludedInCOGS) totalCostOfServicesInCOGS += modelCalculatedCosts.calculatedInstallationCost || 0;
+    if (modelCalculatedCosts.airGuardCostIncludedInCOGS_DP) totalCostOfServicesInCOGS += modelCalculatedCosts.firstYearAirGuardCostForDP || 0;
+    if (modelCalculatedCosts.uninstallationCostIncludedInCOGS) totalCostOfServicesInCOGS += modelCalculatedCosts.calculatedUninstallationCost || 0;
+  }
+
+  let sellingPriceOfServices = 0;
+  let sellingPriceOfMaterials_Original = 0;
+  let sellingPriceOfMaterials_Final = 0;
+
+  if (isDirectPurchase && cogsUsedForPricing > 0) {
+      sellingPriceOfServices = (modelCalculatedCosts.finalSellingPrice || 0) * (totalCostOfServicesInCOGS / cogsUsedForPricing);
+      const materialProportionOfPricingCOGS = netMaterialCostUsedForPricing / cogsUsedForPricing;
+      sellingPriceOfMaterials_Original = (modelCalculatedCosts.originalSellingPrice || 0) * materialProportionOfPricingCOGS;
+      sellingPriceOfMaterials_Final = (modelCalculatedCosts.finalSellingPrice || 0) * materialProportionOfPricingCOGS;
+  }
 
   const materialLineItems = itemsWithQuantity.map(pq => {
     const product = allProducts.find(p => p.id === pq.productId);
@@ -81,15 +103,19 @@ export const DetailedMaterialCostsTable: React.FC<DetailedMaterialCostsTableProp
     let totalLineMonthlySubPrice_Final_Display = 0;
 
     if (modelType === 'directPurchase') {
-        if (cogsUsedForPricing > 0 && netMaterialCostUsedForPricing > 0) {
-            const materialProportionOfPricingCOGS = netMaterialCostUsedForPricing / cogsUsedForPricing;
-            const totalOriginalSPFromMaterials = (modelCalculatedCosts.originalSellingPrice || 0) * materialProportionOfPricingCOGS;
-            const totalFinalSPFromMaterials = (modelCalculatedCosts.finalSellingPrice || 0) * materialProportionOfPricingCOGS;
-
+        if (netMaterialCostUsedForPricing > 0) {
             const lineItemRatioOfTotalMaterialCost = totalUnitCostForLine_NafasCost / netMaterialCostUsedForPricing;
 
-            totalLineSellingPrice_Original_Display = totalOriginalSPFromMaterials * lineItemRatioOfTotalMaterialCost;
-            totalLineSellingPrice_Final_Display = totalFinalSPFromMaterials * lineItemRatioOfTotalMaterialCost;
+            totalLineSellingPrice_Original_Display = sellingPriceOfMaterials_Original * lineItemRatioOfTotalMaterialCost;
+            
+            let baseLineFinalSP = sellingPriceOfMaterials_Final * lineItemRatioOfTotalMaterialCost;
+
+            if (distributionMode === 'proportional' && totalCostOfServicesInCOGS > 0) {
+                const servicePortionForLine = sellingPriceOfServices * lineItemRatioOfTotalMaterialCost;
+                baseLineFinalSP += servicePortionForLine;
+            }
+
+            totalLineSellingPrice_Final_Display = baseLineFinalSP;
 
             if (pq.quantity > 0) {
                 sellingPricePerUnit_Original_Display = totalLineSellingPrice_Original_Display / pq.quantity;
@@ -112,25 +138,18 @@ export const DetailedMaterialCostsTable: React.FC<DetailedMaterialCostsTableProp
         const finalMonthlyOverallSubPrice = modelCalculatedCosts.finalSellingPrice || 0;
         const costShareRatio = totalSubscriptionUpfrontMaterialNafasCost > 0 
             ? totalUnitCostForLine_NafasCost / totalSubscriptionUpfrontMaterialNafasCost 
-            : (itemsWithQuantity.length > 0 ? 1 / itemsWithQuantity.length : 0); // fallback for zero cost
+            : (itemsWithQuantity.length > 0 ? 1 / itemsWithQuantity.length : 0); 
 
         totalLineMonthlySubPrice_Final_Display = costShareRatio * finalMonthlyOverallSubPrice;
         unitMonthlySubPrice_Final_Display = pq.quantity > 0 ? totalLineMonthlySubPrice_Final_Display / pq.quantity : 0;
         sumOfLineMonthlySubPrice_Final += totalLineMonthlySubPrice_Final_Display;
     }
 
-
     return {
-      product,
-      quantity: pq.quantity,
-      unitCost_NafasCost,
-      totalUnitCostForLine_NafasCost,
-      sellingPricePerUnit_Original_Display,
-      totalLineSellingPrice_Original_Display,
-      sellingPricePerUnit_Final_Display,
-      totalLineSellingPrice_Final_Display,
-      unitMonthlySubPrice_Final_Display,
-      totalLineMonthlySubPrice_Final_Display,
+      product, quantity: pq.quantity, unitCost_NafasCost, totalUnitCostForLine_NafasCost,
+      sellingPricePerUnit_Original_Display, totalLineSellingPrice_Original_Display,
+      sellingPricePerUnit_Final_Display, totalLineSellingPrice_Final_Display,
+      unitMonthlySubPrice_Final_Display, totalLineMonthlySubPrice_Final_Display,
     };
   }).filter(item => item !== null);
 
@@ -145,26 +164,16 @@ export const DetailedMaterialCostsTable: React.FC<DetailedMaterialCostsTableProp
   const costColHeader = "Unit Cost (Nafas Cost)";
   const totalCostColHeader = "Total Cost (Nafas Cost)";
   
-  // Headers for Direct Purchase / Bank Leasing
   const dpSellingPriceCol1Header = modelType === 'bankLeasing' ? "Unit Sale Price to Bank (Orig.)" : "Unit Selling Price (Orig.)";
   const dpSellingPriceCol2Header = modelType === 'bankLeasing' ? "Total Line Sale Price to Bank (Orig.)" : "Total Line Selling Price (Orig.)";
   const dpSellingPriceCol3Header = modelType === 'bankLeasing' ? "Unit Sale Price to Bank (Final)" : "Unit Selling Price (Final)";
   const dpSellingPriceCol4Header = modelType === 'bankLeasing' ? "Total Line Sale Price to Bank (Final)" : "Total Line Selling Price (Final)";
-
-  // Headers for Subscription
   const subMonthlyPriceCol1Header = "Unit Monthly Price (final, excl. tax)";
   const subMonthlyPriceCol2Header = "Line Monthly Price (final, excl. tax)";
 
-
   const totalShipping_NafasCost = modelCalculatedCosts.totalUpfrontShippingCost || 0;
   const totalInstallation_NafasCost = modelCalculatedCosts.calculatedInstallationCost || 0;
-  
-  const totalAirGuard_NafasCost = modelType === 'directPurchase' 
-    ? (modelCalculatedCosts.firstYearAirGuardCostForDP || 0) 
-    : (modelType === 'bankLeasing' ? modelCalculatedCosts.firstYearAirGuardCostForDP || 0 
-    : (modelType === 'subscription' || modelType === 'leasing') ? (modelCalculatedCosts.calculatedAirGuardCostAnnual || 0) 
-    : 0);
-
+  const totalAirGuard_NafasCost = modelType === 'directPurchase' || modelType === 'bankLeasing' ? (modelCalculatedCosts.firstYearAirGuardCostForDP || 0) : (modelCalculatedCosts.calculatedAirGuardCostAnnual || 0);
   const totalUninstallation_NafasCost = modelCalculatedCosts.calculatedUninstallationCost || 0;
 
   const formatCurrency = (value: number | undefined, defaultIfNaN: string | number = 'N/A') => {
@@ -177,40 +186,45 @@ export const DetailedMaterialCostsTable: React.FC<DetailedMaterialCostsTableProp
 
   const getTableTitle = () => {
     switch(modelType) {
-        case 'directPurchase': return "Detailed Costs Breakdown (Direct Purchase)";
+        case 'directPurchase': 
+          const suffix = distributionMode === 'proportional' ? "(Distributed Costs)" : "(Itemized Costs)";
+          return `Detailed Costs Breakdown ${suffix}`;
         case 'subscription': return "Detailed Upfront Costs & Monthly Price Allocation (Subscription - Nafas Cost)";
         case 'leasing': return "Detailed Upfront Costs (Financing Lease - Nafas Cost)";
         case 'bankLeasing': return "Detailed Costs & Sale Price to Bank (Bank/3rd Party Leasing)";
         default: return "Detailed Material Costs";
     }
-  }
+  };
 
-  const showOtherServiceSPRow = modelType === 'directPurchase' && (
-    (modelCalculatedCosts.installationCostIncludedInCOGS && modelCalculatedCosts.installationCostOptedOut) ||
-    (modelCalculatedCosts.airGuardCostIncludedInCOGS_DP && modelCalculatedCosts.airGuardCostOptedOut) ||
-    (modelCalculatedCosts.uninstallationCostIncludedInCOGS && modelCalculatedCosts.uninstallationCostOptedOut)
-  );
+  const getNote = () => {
+    switch (modelType) {
+      case 'directPurchase':
+        const baseNote = "Note: 'Nafas Cost' values show Nafas's direct costs for each component. The selling price for materials is derived from the material's share of the COGS used for pricing. Refer to the main Cost Breakdown for overall final selling price and profit.";
+        if (distributionMode === 'proportional') {
+          return `In this table, the selling price of services included in COGS (e.g., Shipping, Installation) is proportionally distributed into each material line item's final price. ${baseNote}`;
+        }
+        return `In this table, service costs are itemized in the footer and not distributed into material line item prices. ${baseNote}`;
+      case 'subscription':
+      case 'leasing':
+        return "Note: For Subscription and Financing Lease, 'Nafas Cost' values represent Nafas's upfront investment for materials and associated services like shipping and installation. The \"Line Monthly Price\" for Subscription allocates the total monthly charge (excl. tax) to each device based on its share of total upfront material cost. AirGuard Cost is an ongoing operational expense, shown annually in the footer for reference, and amortized for profitability in the main breakdown.";
+      case 'bankLeasing':
+        return "Note: For Bank/3rd Party Leasing, 'Nafas Cost' are Nafas's costs to acquire, install, and provide 1st year AirGuard service for the hardware. 'Sale Price to Bank' columns show the breakdown of Nafas's sale price to the bank/lessor.";
+      default:
+        return '';
+    }
+  };
 
-  let otherServiceSP_Original = 0;
-  let otherServiceSP_Final = 0;
-
-  if (showOtherServiceSPRow && modelType === 'directPurchase') {
-    otherServiceSP_Original = (modelCalculatedCosts.originalSellingPrice || 0) - sumOfMaterialLineSellingPrice_Original;
-    otherServiceSP_Final = (modelCalculatedCosts.finalSellingPrice || 0) - sumOfMaterialLineSellingPrice_Final;
-  }
-  
   const getColSpanForFooterCostLabels = () => {
     if (showDirectPurchaseSellingPriceCols) return 4;
     if (showSubscriptionMonthlyPriceCols) return 4;
-    return 4; // Default for leasing
+    return 4; 
   };
 
   const getColSpanForFooterEmptyCells = () => {
     if (showDirectPurchaseSellingPriceCols) return 4;
     if (showSubscriptionMonthlyPriceCols) return 2; 
-    return 0; // Default for leasing, no extra price columns
+    return 0; 
   };
-
 
   return (
     <Card title={getTableTitle()} className="overflow-x-auto mt-6">
@@ -265,20 +279,6 @@ export const DetailedMaterialCostsTable: React.FC<DetailedMaterialCostsTableProp
               </tr>
             );
           })}
-          {showOtherServiceSPRow && (
-            <tr>
-              <td colSpan={getColSpanForFooterCostLabels() + 1} className="py-2 px-3 text-left font-medium text-[color:var(--theme-text-secondary)]">
-                Other Service SP (Install/1st Yr AirGuard/Uninstall)
-              </td>
-              {showDirectPurchaseSellingPriceCols && (
-                <>
-                    <td className="py-2 px-3 text-right font-medium text-[color:var(--theme-text-secondary)]">{formatCurrency(otherServiceSP_Original, 0)}</td>
-                    <td colSpan={1}></td> 
-                    <td className="py-2 px-3 text-right font-medium text-[color:var(--theme-text-secondary)]">{formatCurrency(otherServiceSP_Final, 0)}</td>
-                </>
-              )}
-            </tr>
-          )}
         </tbody>
         <tfoot style={{backgroundColor: 'var(--theme-bg-card-secondary)', borderTop: '1px solid var(--theme-border-primary)'}} className="font-semibold">
           <tr>
@@ -288,40 +288,47 @@ export const DetailedMaterialCostsTable: React.FC<DetailedMaterialCostsTableProp
             <td className="py-2 px-3 text-right text-[color:var(--theme-primary-blue)]">{formatCurrency(totalMaterialCost_NafasCost_Sum)}</td>
             {getColSpanForFooterEmptyCells() > 0 && <td colSpan={getColSpanForFooterEmptyCells()}></td>}
           </tr>
-          <tr>
-            <td colSpan={getColSpanForFooterCostLabels()} className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">SHIPPING COST (NAFAS COST)</td>
-            <td className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">{formatCurrency(totalShipping_NafasCost)}</td>
-            {getColSpanForFooterEmptyCells() > 0 && <td colSpan={getColSpanForFooterEmptyCells()}></td>}
-          </tr>
-          <tr>
-            <td colSpan={getColSpanForFooterCostLabels()} className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">INSTALLATION COST (NAFAS COST)</td>
-            <td className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">{formatCurrency(totalInstallation_NafasCost)}</td>
-            {getColSpanForFooterEmptyCells() > 0 && <td colSpan={getColSpanForFooterEmptyCells()}></td>}
-          </tr>
-           <tr>
-            <td colSpan={getColSpanForFooterCostLabels()} className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">
-                {modelType === 'directPurchase' || modelType === 'bankLeasing' ? '1ST YEAR AIRGUARD SERVICE COST (NAFAS COST)' : 'AIRGUARD SERVICE COST (ANNUAL, NAFAS COST)'}
-            </td>
-            <td className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">{formatCurrency(totalAirGuard_NafasCost)}</td>
-            {getColSpanForFooterEmptyCells() > 0 && <td colSpan={getColSpanForFooterEmptyCells()}></td>}
-          </tr>
-          <tr>
-            <td colSpan={getColSpanForFooterCostLabels()} className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">UNINSTALLATION COST (NAFAS COST)</td>
-            <td className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">{formatCurrency(totalUninstallation_NafasCost)}</td>
-            {getColSpanForFooterEmptyCells() > 0 && <td colSpan={getColSpanForFooterEmptyCells()}></td>}
-          </tr>
+
+          {(distributionMode === 'separate' || modelType !== 'directPurchase') && (
+            <>
+              <tr>
+                <td colSpan={getColSpanForFooterCostLabels()} className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">SHIPPING COST (NAFAS COST)</td>
+                <td className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">{formatCurrency(totalShipping_NafasCost)}</td>
+                {getColSpanForFooterEmptyCells() > 0 && <td colSpan={getColSpanForFooterEmptyCells()}></td>}
+              </tr>
+              <tr>
+                <td colSpan={getColSpanForFooterCostLabels()} className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">INSTALLATION COST (NAFAS COST)</td>
+                <td className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">{formatCurrency(totalInstallation_NafasCost)}</td>
+                {getColSpanForFooterEmptyCells() > 0 && <td colSpan={getColSpanForFooterEmptyCells()}></td>}
+              </tr>
+              <tr>
+                <td colSpan={getColSpanForFooterCostLabels()} className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">
+                    {modelType === 'directPurchase' || modelType === 'bankLeasing' ? '1ST YEAR AIRGUARD SERVICE COST (NAFAS COST)' : 'AIRGUARD SERVICE COST (ANNUAL, NAFAS COST)'}
+                </td>
+                <td className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">{formatCurrency(totalAirGuard_NafasCost)}</td>
+                {getColSpanForFooterEmptyCells() > 0 && <td colSpan={getColSpanForFooterEmptyCells()}></td>}
+              </tr>
+              <tr>
+                <td colSpan={getColSpanForFooterCostLabels()} className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">UNINSTALLATION COST (NAFAS COST)</td>
+                <td className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">{formatCurrency(totalUninstallation_NafasCost)}</td>
+                {getColSpanForFooterEmptyCells() > 0 && <td colSpan={getColSpanForFooterEmptyCells()}></td>}
+              </tr>
+            </>
+          )}
 
           {showDirectPurchaseSellingPriceCols && (
             <tr style={{borderTop: '2px solid var(--theme-primary-blue)'}}>
-                <td colSpan={6} className="py-2 px-3 text-right text-[color:var(--theme-primary-blue)] font-bold">
+                <td colSpan={5} className="py-2 px-3 text-right text-[color:var(--theme-primary-blue)] font-bold">
                     GRAND TOTAL ({modelType === 'bankLeasing' ? 'SALE PRICE TO BANK' : 'SELLING PRICE'}) - ORIGINAL
                 </td>
-                <td className="py-2 px-3 text-right text-[color:var(--theme-primary-blue)] font-bold">
+                <td colSpan={2} className="py-2 px-3 text-right text-[color:var(--theme-primary-blue)] font-bold">
                     {formatCurrency(modelCalculatedCosts.originalSellingPrice)}
                 </td>
-                <td colSpan={1}></td>
                 <td className="py-2 px-3 text-right text-[color:var(--theme-primary-blue)] font-bold">
                      GRAND TOTAL ({modelType === 'bankLeasing' ? 'SALE PRICE TO BANK' : 'SELLING PRICE'}) - FINAL
+                </td>
+                 <td className="py-2 px-3 text-right text-[color:var(--theme-primary-blue)] font-bold">
+                    {formatCurrency(modelCalculatedCosts.finalSellingPrice)}
                 </td>
             </tr>
           )}
@@ -337,23 +344,9 @@ export const DetailedMaterialCostsTable: React.FC<DetailedMaterialCostsTableProp
           )}
         </tfoot>
       </table>
-      {(modelType === 'subscription' || modelType === 'leasing') && (
-        <p className="text-xs text-[color:var(--theme-text-tertiary)] mt-3">
-          Note: For Subscription and Financing Lease, 'Nafas Cost' values represent Nafas's upfront investment for materials and associated services like shipping and installation. 
-          The "Line Monthly Price" for Subscription allocates the total monthly charge (excl. tax) to each device based on its share of total upfront material cost.
-          AirGuard Cost is an ongoing operational expense, shown annually in the footer for reference, and amortized for profitability in the main breakdown.
-        </p>
-      )}
-      {modelType === 'bankLeasing' && (
-         <p className="text-xs text-[color:var(--theme-text-tertiary)] mt-3">
-          Note: For Bank/3rd Party Leasing, 'Nafas Cost' are Nafas's costs to acquire, install, and provide 1st year AirGuard service for the hardware. 'Sale Price to Bank' columns show the breakdown of Nafas's sale price to the bank/lessor.
-        </p>
-      )}
-       {modelType === 'directPurchase' && (
-         <p className="text-xs text-[color:var(--theme-text-tertiary)] mt-3">
-          Note: 'Nafas Cost' values show Nafas's direct costs for each component. The selling price for materials is derived from the material's share of the COGS used for pricing. The 'Other Service SP' (if shown) captures the selling price component from services that were included in COGS for pricing but subsequently opted out. Refer to the main Cost Breakdown for overall final selling price and profit.
-        </p>
-      )}
+      <p className="text-xs text-[color:var(--theme-text-tertiary)] mt-3">
+        {getNote()}
+      </p>
     </Card>
   );
 });

@@ -1,6 +1,5 @@
 
 
-
 import {
     Product,
     ProductQuantity,
@@ -27,19 +26,27 @@ export const calculateDirectPurchaseCosts = (
     const { baseMaterialCost, materialDiscountAmount, netMaterialCost } = helpers.calculateBaseMaterialCostAndDiscount(productQuantities, allProducts, params.currency, params.materialDiscountPercentage);
     const serviceCosts = helpers.calculateAllServiceCosts(totalUnits, params.currency, params);
 
-    const costOfGoodsSold = helpers.calculateDirectPurchaseCogs(netMaterialCost, serviceCosts, params);
+    // COGS for pricing is based on the pre-discount material cost.
+    const pricingCogs = helpers.calculateDirectPurchaseCogs(baseMaterialCost, serviceCosts, params);
+    // Actual COGS for profit calculation is based on the post-discount material cost.
+    const actualCogs = helpers.calculateDirectPurchaseCogs(netMaterialCost, serviceCosts, params);
     
-    const { originalSellingPrice, finalSellingPrice, sellingPriceDiscountAmount } = helpers.calculateDirectPurchaseSellingPrice(costOfGoodsSold, netMaterialCost, params.targetGM, params.sellingPriceDiscountPercentage);
+    // Selling price is now calculated from the pre-discount COGS and material cost.
+    const { originalSellingPrice, finalSellingPrice, sellingPriceDiscountAmount } = helpers.calculateDirectPurchaseSellingPrice(pricingCogs, baseMaterialCost, params.targetGM, params.sellingPriceDiscountPercentage);
 
     const finalPrice = finalSellingPrice;
     const referralFeeAmount = finalSellingPrice * (params.referralFeePercentage / 100);
 
-    const grossProfitAmount = finalSellingPrice - costOfGoodsSold - referralFeeAmount;
+    // Gross Profit is calculated against the actual (post-discount) COGS.
+    const grossProfit = finalSellingPrice - actualCogs;
+    const grossProfitAmount = grossProfit - referralFeeAmount; // This is the net profit
+
+    // The gross margin is now calculated based on net profit (after referral fee) as per user request.
     const grossMarginPercentage = finalSellingPrice > 0 ? (grossProfitAmount / finalSellingPrice) * 100 : 0;
 
     return {
         totalMaterialCost: baseMaterialCost,
-        costOfGoodsSold,
+        costOfGoodsSold: actualCogs,
         discountAmount: materialDiscountAmount,
         originalSellingPrice,
         sellingPriceDiscountAmount,
@@ -81,12 +88,15 @@ export const calculateSubscriptionCosts = (
     const totalUnits = productQuantities.reduce((sum, pq) => sum + pq.quantity, 0);
     if (totalUnits === 0) return null;
 
-    const { baseMaterialCost, materialDiscountAmount, netMaterialCost } = helpers.calculateBaseMaterialCostAndDiscount(productQuantities, allProducts, params.currency, params.discountPercentage);
+    const { baseMaterialCost, materialDiscountAmount, netMaterialCost } = helpers.calculateBaseMaterialCostAndDiscount(productQuantities, allProducts, params.currency, params.materialDiscountPercentage);
     const serviceCosts = helpers.calculateAllServiceCosts(totalUnits, params.currency, params);
 
-    const upfrontCogs = helpers.calculateSubscriptionUpfrontCogs(netMaterialCost, serviceCosts, params);
+    // Pricing is based on pre-discount cost.
+    const pricingUpfrontCogs = helpers.calculateSubscriptionUpfrontCogs(baseMaterialCost, serviceCosts, params);
+    // Actual cost is based on post-discount cost.
+    const actualUpfrontCogs = helpers.calculateSubscriptionUpfrontCogs(netMaterialCost, serviceCosts, params);
     
-    const { monthlyPrice, originalMonthlyPrice, paybackPeriodMonths, calculatedSubscriptionGM } = helpers.calculateSubscriptionMonthlyPrice(upfrontCogs, params);
+    const { monthlyPrice, originalMonthlyPrice, paybackPeriodMonths, calculatedSubscriptionGM } = helpers.calculateSubscriptionMonthlyPrice(pricingUpfrontCogs, params);
 
     const sellingPriceDiscountAmount = originalMonthlyPrice - monthlyPrice;
     const periodInYears = params.subscriptionPeriodMonths / 12;
@@ -95,14 +105,16 @@ export const calculateSubscriptionCosts = (
     const totalAirGuardCost = serviceCosts.airguardAnnual * periodInYears;
     const totalReferralFee = totalSubscriptionRevenue * (params.referralFeePercentage / 100);
     const totalUninstallationCost = serviceCosts.uninstallation;
-    const totalSubscriptionCost = upfrontCogs + totalAirGuardCost + totalUninstallationCost + totalReferralFee;
+    // Total cost for profit calculation uses the actual (post-discount) COGS.
+    const totalSubscriptionCost = actualUpfrontCogs + totalAirGuardCost + totalUninstallationCost + totalReferralFee;
     
     const subscriptionProfit = totalSubscriptionRevenue - totalSubscriptionCost;
     const monthlySubscriptionPrice = monthlyPrice;
 
+    // The breakdown should reflect the actual (post-discount) upfront COGS.
     const yearlyBreakdown = helpers.generateYearlySubscriptionBreakdown(
         params.subscriptionPeriodMonths,
-        upfrontCogs,
+        actualUpfrontCogs,
         monthlyPrice * 12,
         serviceCosts.airguardAnnual,
         (monthlyPrice * 12) * (params.referralFeePercentage / 100),
@@ -111,7 +123,7 @@ export const calculateSubscriptionCosts = (
     
     return {
         totalMaterialCost: baseMaterialCost,
-        costOfGoodsSold: upfrontCogs,
+        costOfGoodsSold: actualUpfrontCogs,
         discountAmount: materialDiscountAmount,
         originalSellingPrice: originalMonthlyPrice,
         sellingPriceDiscountAmount,
