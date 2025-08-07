@@ -1,5 +1,7 @@
 
 
+
+
 import { Product, Currency, DirectPurchasePricingParams, SubscriptionPricingParams, LeasingPricingParams, AirGuardOnlyPricingParams, ShipToDestination, Incoterm, ShippingRate, ExistingFilterType, EnvironmentalImpactParams, SDGEquivalencyFactors, SubscriptionPricePoint, ProductCategory, CommonPricingParamsBase, AHUDetail, BuildingType, TcoParamsSet, ExistingFilter } from './types';
 
 // Standard Ecoflow markup percentage used to derive base cost from a retail price
@@ -530,6 +532,33 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
         tiers: [{ minQty: 0, maxQty: 99999, price: 190.00 }],
         packingCBM: 0.008, // 20cm x 20cm x 20cm = 0.2m * 0.2m * 0.2m = 0.008 CBM
       }
+    ]
+  },
+  {
+    name: "Nafas SkyVent",
+    products: [
+      {
+        id: '417-112',
+        name: 'SkyVent Large',
+        unit: 'unit(s)',
+        tiers: [
+          { minQty: 0, maxQty: 50, price: 1121.00 },
+          { minQty: 51, maxQty: 100, price: 1027.00 },
+          { minQty: 101, maxQty: 99999, price: 934.00 },
+        ],
+        packingCBM: 0.1, // Placeholder CBM based on 'Large' name
+      },
+      {
+        id: '417-212',
+        name: 'SkyVent Large with PCCN (Nano Carbon)',
+        unit: 'unit(s)',
+        tiers: [
+          { minQty: 0, maxQty: 50, price: 1240.00 },
+          { minQty: 51, maxQty: 100, price: 1137.00 },
+          { minQty: 101, maxQty: 99999, price: 1033.00 },
+        ],
+        packingCBM: 0.1, // Placeholder CBM based on 'Large' name
+      },
     ]
   }
 ];
