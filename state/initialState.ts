@@ -20,6 +20,7 @@ import {
   DEFAULT_CUSTOM_UNINSTALLATION_COST,
   DEFAULT_USE_CUSTOM_SHIPPING_COST,
   DEFAULT_CUSTOM_SHIPPING_COST,
+  TAX_PROFILE
 } from '../constants';
 import { AppState } from './types';
 
@@ -33,6 +34,15 @@ export const initialState: AppState = {
   globalMaterialDiscountPercentage: 0,
   useCustomShippingCost: DEFAULT_USE_CUSTOM_SHIPPING_COST,
   customShippingCost: DEFAULT_CUSTOM_SHIPPING_COST,
+  
+  // New Shipping Params
+  isPalletized: true,
+  numPallets: 1,
+  totalWeightKg: 0,
+  goodsValueUSD: 0,
+  shipmentProductGroup: Object.keys(TAX_PROFILE)[0] || '', // Default to first available group
+  shippingCostBreakdown: undefined,
+
   directPurchaseSellingPriceDiscount: DEFAULT_DIRECT_PURCHASE_PARAMS.sellingPriceDiscountPercentage,
   directPurchaseReferralFeePercentage: DEFAULT_DIRECT_PURCHASE_PARAMS.referralFeePercentage,
   directPurchaseIncludeShippingInCOGS: DEFAULT_DIRECT_PURCHASE_PARAMS.includeShippingInCOGS || false,

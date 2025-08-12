@@ -61,6 +61,10 @@ export const appReducer = (state: AppState, action: AppAction): AppState => {
         ...state,
         ...action.payload
       };
+    case 'SET_DERIVED_SHIPPING_INPUTS':
+      return { ...state, ...action.payload };
+    case 'SET_SHIPPING_COSTS':
+      return { ...state, ...action.payload };
     default:
       return state;
   }

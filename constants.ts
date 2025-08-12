@@ -2,7 +2,9 @@
 
 
 
-import { Product, Currency, DirectPurchasePricingParams, SubscriptionPricingParams, LeasingPricingParams, AirGuardOnlyPricingParams, ShipToDestination, Incoterm, ShippingRate, ExistingFilterType, EnvironmentalImpactParams, SDGEquivalencyFactors, SubscriptionPricePoint, ProductCategory, CommonPricingParamsBase, AHUDetail, BuildingType, TcoParamsSet, ExistingFilter } from './types';
+
+
+import { Product, Currency, DirectPurchasePricingParams, SubscriptionPricingParams, LeasingPricingParams, AirGuardOnlyPricingParams, ShipToDestination, Incoterm, ShippingRate, ExistingFilterType, EnvironmentalImpactParams, SDGEquivalencyFactors, SubscriptionPricePoint, ProductCategory, CommonPricingParamsBase, AHUDetail, BuildingType, TcoParamsSet, ExistingFilter, ShippingRules, SurchargeItem, TaxProfileItem } from './types';
 
 // Standard Ecoflow markup percentage used to derive base cost from a retail price
 const ECOFLOW_STANDARD_MARKUP_PERCENTAGE = 45;
@@ -42,6 +44,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
           { minQty: 71, maxQty: 99999, price: 336.75 },
         ],
         packingCBM: 0.01, // Placeholder, will be recalculated
+        weightKg: 8.5,
+        productGroup: 'FILTERS_AHU',
         marketSpecificDirectPurchasePrice: { amount: 9990000, currency: Currency.IDR },
         subscriptionOptions: [
           { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 21.0, monthlyPriceIDR: 336000 },
@@ -62,6 +66,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
           { minQty: 71, maxQty: 99999, price: 368.25 },
         ],
         packingCBM: 0.01, // Placeholder
+        weightKg: 9.5,
+        productGroup: 'FILTERS_AHU',
         marketSpecificDirectPurchasePrice: { amount: 10990000, currency: Currency.IDR },
         subscriptionOptions: [
           { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 23.0, monthlyPriceIDR: 368000 },
@@ -82,6 +88,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
           { minQty: 71, maxQty: 99999, price: 493.50 },
         ],
         packingCBM: 0.01, // Placeholder
+        weightKg: 12,
+        productGroup: 'FILTERS_AHU',
         marketSpecificDirectPurchasePrice: { amount: 13990000, currency: Currency.IDR },
         subscriptionOptions: [
           { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 30.7, monthlyPriceIDR: 492000 },
@@ -102,6 +110,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
           { minQty: 71, maxQty: 99999, price: 521.25 },
         ],
         packingCBM: 0.01, // Placeholder
+        weightKg: 13.5,
+        productGroup: 'FILTERS_AHU',
         marketSpecificDirectPurchasePrice: { amount: 15990000, currency: Currency.IDR },
         subscriptionOptions: [
           { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 35.0, monthlyPriceIDR: 560000 },
@@ -122,6 +132,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
           { minQty: 71, maxQty: 99999, price: 525.00 },
         ],
         packingCBM: 0.01, // Placeholder
+        weightKg: 15,
+        productGroup: 'FILTERS_AHU',
       },
     ]
   },
@@ -139,6 +151,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
           { minQty: 71, maxQty: 99999, price: 359.25 },
         ],
         packingCBM: 0.01, // Placeholder
+        weightKg: 9.5,
+        productGroup: 'FILTERS_AHU_G4',
       },
       {
         id: '416-690',
@@ -151,6 +165,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
           { minQty: 71, maxQty: 99999, price: 390.75 },
         ],
         packingCBM: 0.01, // Placeholder
+        weightKg: 10.5,
+        productGroup: 'FILTERS_AHU_G4',
       },
       {
         id: '416-691',
@@ -163,6 +179,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
           { minQty: 71, maxQty: 99999, price: 516.00 },
         ],
         packingCBM: 0.01, // Placeholder
+        weightKg: 14,
+        productGroup: 'FILTERS_AHU_G4',
       },
       {
         id: '416-692',
@@ -175,6 +193,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
           { minQty: 71, maxQty: 99999, price: 543.75 },
         ],
         packingCBM: 0.01, // Placeholder
+        weightKg: 15.5,
+        productGroup: 'FILTERS_AHU_G4',
       },
       {
         id: '416-693',
@@ -187,6 +207,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
           { minQty: 71, maxQty: 99999, price: 584.25 },
         ],
         packingCBM: 0.01, // Placeholder
+        weightKg: 17,
+        productGroup: 'FILTERS_AHU_G4',
         marketSpecificDirectPurchasePrice: { amount: 14990000, currency: Currency.IDR },
         subscriptionOptions: [
           { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 32.5, monthlyPriceIDR: 520000 },
@@ -212,6 +234,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
           { minQty: 71, maxQty: 99999, price: 38.50 },
         ],
         packingCBM: 0.01, // Placeholder
+        weightKg: 1,
+        productGroup: 'REPLACEMENT_G4',
       },
       {
         id: '411-310-643-322-45',
@@ -224,6 +248,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
           { minQty: 71, maxQty: 99999, price: 42.00 },
         ],
         packingCBM: 0.01, // Placeholder
+        weightKg: 1.2,
+        productGroup: 'REPLACEMENT_G4',
       },
       {
         id: '411-310-643-501-45',
@@ -236,6 +262,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
           { minQty: 71, maxQty: 99999, price: 45.50 },
         ],
         packingCBM: 0.01, // Placeholder
+        weightKg: 1.5,
+        productGroup: 'REPLACEMENT_G4',
       },
       {
         id: '411-310-643-571-45',
@@ -248,6 +276,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
           { minQty: 71, maxQty: 99999, price: 52.50 },
         ],
         packingCBM: 0.01, // Placeholder
+        weightKg: 1.7,
+        productGroup: 'REPLACEMENT_G4',
       },
       {
         id: '411-310-643-641-45',
@@ -260,6 +290,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
           { minQty: 71, maxQty: 99999, price: 59.50 },
         ],
         packingCBM: 0.01, // Placeholder
+        weightKg: 2,
+        productGroup: 'REPLACEMENT_G4',
       },
     ]
   },
@@ -277,6 +309,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
           { minQty: 71, maxQty: 99999, price: 212.80 },
         ],
         packingCBM: 0.01, // Placeholder
+        weightKg: 4,
+        productGroup: 'FILTERS_FCU',
         marketSpecificDirectPurchasePrice: { amount: 7290000, currency: Currency.IDR },
         subscriptionOptions: [
           { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 14.2, monthlyPriceIDR: 227000 },
@@ -297,6 +331,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
           { minQty: 71, maxQty: 99999, price: 256.20 },
         ],
         packingCBM: 0.01, // Placeholder
+        weightKg: 5,
+        productGroup: 'FILTERS_FCU',
         marketSpecificDirectPurchasePrice: { amount: 8990000, currency: Currency.IDR },
         subscriptionOptions: [
           { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 17.1, monthlyPriceIDR: 274000 },
@@ -317,6 +353,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
           { minQty: 71, maxQty: 99999, price: 186.20 },
         ],
         packingCBM: 0.01, // Placeholder
+        weightKg: 3.8,
+        productGroup: 'FILTERS_FCU',
         marketSpecificDirectPurchasePrice: { amount: 6790000, currency: Currency.IDR },
         subscriptionOptions: [
           { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 12.4, monthlyPriceIDR: 200000 },
@@ -337,6 +375,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
           { minQty: 71, maxQty: 99999, price: 216.30 },
         ],
         packingCBM: 0.01, // Placeholder
+        weightKg: 4.8,
+        productGroup: 'FILTERS_FCU',
         marketSpecificDirectPurchasePrice: { amount: 8290000, currency: Currency.IDR },
         subscriptionOptions: [
           { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 14.4, monthlyPriceIDR: 231000 },
@@ -352,7 +392,7 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
     name: "AirTest Series",
     products: [
       {
-        id: 'b2-airtest-pm25-wireless-w', name: 'AirTest PM2.5 Wireless (W)', unit: 'unit(s)', packingCBM: 0.01,
+        id: 'b2-airtest-pm25-wireless-w', name: 'AirTest PM2.5 Wireless (W)', unit: 'unit(s)', packingCBM: 0.01, weightKg: 0.5, productGroup: 'MONITORS',
         tiers: [{ minQty: 0, maxQty: 99999, price: 1296490 / IDR_TO_USD_EXCHANGE_RATE }],
         marketSpecificDirectPurchasePrice: { amount: 1296490 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
         subscriptionOptions: [
@@ -364,7 +404,7 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
         ]
       },
       {
-        id: 'b2-airtest-pm25-co2-wireless-w', name: 'AirTest PM2.5 Wireless + CO₂ (W)', unit: 'unit(s)', packingCBM: 0.01,
+        id: 'b2-airtest-pm25-co2-wireless-w', name: 'AirTest PM2.5 Wireless + CO₂ (W)', unit: 'unit(s)', packingCBM: 0.01, weightKg: 0.5, productGroup: 'MONITORS',
         tiers: [{ minQty: 0, maxQty: 99999, price: 1616490 / IDR_TO_USD_EXCHANGE_RATE }],
         marketSpecificDirectPurchasePrice: { amount: 1616490 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
         subscriptionOptions: [
@@ -376,7 +416,7 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
         ]
       },
       {
-        id: 'b2-airtest-pm25-directplug-w', name: 'AirTest PM2.5 Direct Plug (W)', unit: 'unit(s)', packingCBM: 0.01,
+        id: 'b2-airtest-pm25-directplug-w', name: 'AirTest PM2.5 Direct Plug (W)', unit: 'unit(s)', packingCBM: 0.01, weightKg: 0.4, productGroup: 'MONITORS',
         tiers: [{ minQty: 0, maxQty: 99999, price: 1112066 / IDR_TO_USD_EXCHANGE_RATE }],
         marketSpecificDirectPurchasePrice: { amount: 1112066 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
         subscriptionOptions: [
@@ -388,7 +428,7 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
         ]
       },
       {
-        id: 'b2-airtest-pm25-co2-directplug-w', name: 'AirTest PM2.5 + CO₂ Direct Plug (W)', unit: 'unit(s)', packingCBM: 0.01,
+        id: 'b2-airtest-pm25-co2-directplug-w', name: 'AirTest PM2.5 + CO₂ Direct Plug (W)', unit: 'unit(s)', packingCBM: 0.01, weightKg: 0.4, productGroup: 'MONITORS',
         tiers: [{ minQty: 0, maxQty: 99999, price: 1432066 / IDR_TO_USD_EXCHANGE_RATE }],
         marketSpecificDirectPurchasePrice: { amount: 1432066 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
         subscriptionOptions: [
@@ -400,7 +440,7 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
         ]
       },
       {
-        id: 'b2-airtest-pm25-co2-wallmount-w', name: 'AirTest PM2.5 + CO₂ + Wall Mount Direct Plug (W)', unit: 'unit(s)', packingCBM: 0.01,
+        id: 'b2-airtest-pm25-co2-wallmount-w', name: 'AirTest PM2.5 + CO₂ + Wall Mount Direct Plug (W)', unit: 'unit(s)', packingCBM: 0.01, weightKg: 0.4, productGroup: 'MONITORS',
         tiers: [{ minQty: 0, maxQty: 99999, price: 1452066 / IDR_TO_USD_EXCHANGE_RATE }],
         marketSpecificDirectPurchasePrice: { amount: 1452066 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
         subscriptionOptions: [
@@ -412,7 +452,7 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
         ]
       },
       {
-        id: 'b2-airtest-pm25-wireless-mb', name: 'AirTest PM2.5 Wireless (MB)', unit: 'unit(s)', packingCBM: 0.01,
+        id: 'b2-airtest-pm25-wireless-mb', name: 'AirTest PM2.5 Wireless (MB)', unit: 'unit(s)', packingCBM: 0.01, weightKg: 0.5, productGroup: 'MONITORS',
         tiers: [{ minQty: 0, maxQty: 99999, price: 1452782 / IDR_TO_USD_EXCHANGE_RATE }],
         marketSpecificDirectPurchasePrice: { amount: 1452782 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
         subscriptionOptions: [
@@ -424,7 +464,7 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
         ]
       },
       {
-        id: 'b2-airtest-pm25-co2-wireless-mb', name: 'AirTest PM2.5 Wireless + CO₂ (MB)', unit: 'unit(s)', packingCBM: 0.01,
+        id: 'b2-airtest-pm25-co2-wireless-mb', name: 'AirTest PM2.5 Wireless + CO₂ (MB)', unit: 'unit(s)', packingCBM: 0.01, weightKg: 0.5, productGroup: 'MONITORS',
         tiers: [{ minQty: 0, maxQty: 99999, price: 1772782 / IDR_TO_USD_EXCHANGE_RATE }],
         marketSpecificDirectPurchasePrice: { amount: 1772782 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
         subscriptionOptions: [
@@ -436,7 +476,7 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
         ]
       },
       {
-        id: 'b2-airtest-pm25-directplug-mb', name: 'AirTest PM2.5 Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01,
+        id: 'b2-airtest-pm25-directplug-mb', name: 'AirTest PM2.5 Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01, weightKg: 0.4, productGroup: 'MONITORS',
         tiers: [{ minQty: 0, maxQty: 99999, price: 1182140 / IDR_TO_USD_EXCHANGE_RATE }],
         marketSpecificDirectPurchasePrice: { amount: 1182140 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
         subscriptionOptions: [
@@ -448,7 +488,7 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
         ]
       },
       {
-        id: 'b2-airtest-pm25-co2-directplug-mb', name: 'AirTest PM2.5 + CO₂ Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01,
+        id: 'b2-airtest-pm25-co2-directplug-mb', name: 'AirTest PM2.5 + CO₂ Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01, weightKg: 0.4, productGroup: 'MONITORS',
         tiers: [{ minQty: 0, maxQty: 99999, price: 1502140 / IDR_TO_USD_EXCHANGE_RATE }],
         marketSpecificDirectPurchasePrice: { amount: 1502140 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
         subscriptionOptions: [
@@ -460,7 +500,7 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
         ]
       },
       {
-        id: 'b2-airtest-pm25-co2-wallmount-mb', name: 'AirTest PM2.5 + CO₂ + Wall Mount Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01,
+        id: 'b2-airtest-pm25-co2-wallmount-mb', name: 'AirTest PM2.5 + CO₂ + Wall Mount Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01, weightKg: 0.4, productGroup: 'MONITORS',
         tiers: [{ minQty: 0, maxQty: 99999, price: 1522140 / IDR_TO_USD_EXCHANGE_RATE }],
         marketSpecificDirectPurchasePrice: { amount: 1522140 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
         subscriptionOptions: [
@@ -472,7 +512,7 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
         ]
       },
       {
-        id: 'b2-airtest-pm25-co2-stand-directplug-mb', name: 'AirTest PM2.5 + CO₂ + Stand Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01,
+        id: 'b2-airtest-pm25-co2-stand-directplug-mb', name: 'AirTest PM2.5 + CO₂ + Stand Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01, weightKg: 2.5, productGroup: 'MONITORS',
         tiers: [{ minQty: 0, maxQty: 99999, price: 1877590 / IDR_TO_USD_EXCHANGE_RATE }],
         marketSpecificDirectPurchasePrice: { amount: 1877590 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
         subscriptionOptions: [
@@ -484,7 +524,7 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
         ]
       },
       {
-        id: 'b2-airtest-pm25-co2-standtablet-mb', name: 'AirTest PM2.5 + CO₂ + Stand Tablet Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01,
+        id: 'b2-airtest-pm25-co2-standtablet-mb', name: 'AirTest PM2.5 + CO₂ + Stand Tablet Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01, weightKg: 4, productGroup: 'MONITORS',
         tiers: [{ minQty: 0, maxQty: 99999, price: 4188348 / IDR_TO_USD_EXCHANGE_RATE }],
         marketSpecificDirectPurchasePrice: { amount: 4188348 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
         subscriptionOptions: [
@@ -509,6 +549,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
           { minQty: 31, maxQty: 99999, price: 115.50 },
         ],
         packingCBM: 0.01, // No dimensions in name, kept as 0.01
+        weightKg: 1,
+        productGroup: 'CONTROLS',
       },
       {
         id: '416-003',
@@ -519,6 +561,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
           { minQty: 31, maxQty: 99999, price: 129.50 },
         ],
         packingCBM: 0.01, // No dimensions in name, kept as 0.01
+        weightKg: 1.2,
+        productGroup: 'CONTROLS',
       },
     ]
   },
@@ -531,6 +575,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
         unit: 'unit(s)',
         tiers: [{ minQty: 0, maxQty: 99999, price: 190.00 }],
         packingCBM: 0.008, // 20cm x 20cm x 20cm = 0.2m * 0.2m * 0.2m = 0.008 CBM
+        weightKg: 0.8,
+        productGroup: 'OUTDOOR_MONITOR',
       }
     ]
   },
@@ -547,6 +593,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
           { minQty: 101, maxQty: 99999, price: 934.00 },
         ],
         packingCBM: 0.1, // Placeholder CBM based on 'Large' name
+        weightKg: 25,
+        productGroup: 'VENTILATION',
       },
       {
         id: '417-212',
@@ -558,6 +606,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
           { minQty: 101, maxQty: 99999, price: 1033.00 },
         ],
         packingCBM: 0.1, // Placeholder CBM based on 'Large' name
+        weightKg: 28,
+        productGroup: 'VENTILATION',
       },
     ]
   }
@@ -715,6 +765,54 @@ export const SHIPPING_RATES: ShippingRate[] = [
   { destination: ShipToDestination.Indonesia, incoterm: Incoterm.DDP, ratePerCBM_USD: 200, notes: 'Delivered Duty Paid — includes all customs, delivery, duties' },
   { destination: ShipToDestination.Qatar, incoterm: Incoterm.DDP, ratePerCBM_USD: 220, notes: 'Same but for Qatar' },
 ];
+
+export const SHIPPING_RULES: ShippingRules = {
+  minChargeableCBM: 1.0,
+  palletCBMAdder: 0.10,
+  baseFeeUSD: 75,
+  wmDivisorKgPerTon: 1000,
+};
+
+export const SURCHARGES_LOCAL: { [key in ShipToDestination]?: SurchargeItem } = {
+  [ShipToDestination.Indonesia]: { brokerageUSD: 50, terminalUSD: 70, lastMileUSD: 20 },
+  [ShipToDestination.Qatar]: { brokerageUSD: 60, terminalUSD: 80, lastMileUSD: 30 },
+};
+
+export const TAX_PROFILE: { [productGroup: string]: { [key in ShipToDestination]?: TaxProfileItem } } = {
+  'FILTERS_AHU': {
+    [ShipToDestination.Indonesia]: { dutyPct: 0.075, vatPct: 0.11, vatBase: 'CIF+duty' },
+    [ShipToDestination.Qatar]: { dutyPct: 0.05, vatPct: 0, vatBase: 'CIF' },
+  },
+  'FILTERS_AHU_G4': {
+    [ShipToDestination.Indonesia]: { dutyPct: 0.075, vatPct: 0.11, vatBase: 'CIF+duty' },
+    [ShipToDestination.Qatar]: { dutyPct: 0.05, vatPct: 0, vatBase: 'CIF' },
+  },
+  'REPLACEMENT_G4': {
+    [ShipToDestination.Indonesia]: { dutyPct: 0.05, vatPct: 0.11, vatBase: 'CIF+duty' },
+    [ShipToDestination.Qatar]: { dutyPct: 0.05, vatPct: 0, vatBase: 'CIF' },
+  },
+  'FILTERS_FCU': {
+    [ShipToDestination.Indonesia]: { dutyPct: 0.08, vatPct: 0.11, vatBase: 'CIF+duty' },
+    [ShipToDestination.Qatar]: { dutyPct: 0.05, vatPct: 0, vatBase: 'CIF' },
+  },
+  'MONITORS': {
+    [ShipToDestination.Indonesia]: { dutyPct: 0.0, vatPct: 0.11, vatBase: 'CIF+duty+local' },
+    [ShipToDestination.Qatar]: { dutyPct: 0.0, vatPct: 0, vatBase: 'CIF' },
+  },
+   'CONTROLS': {
+    [ShipToDestination.Indonesia]: { dutyPct: 0.025, vatPct: 0.11, vatBase: 'CIF+duty+local' },
+    [ShipToDestination.Qatar]: { dutyPct: 0.0, vatPct: 0, vatBase: 'CIF' },
+  },
+  'OUTDOOR_MONITOR': {
+    [ShipToDestination.Indonesia]: { dutyPct: 0.0, vatPct: 0.11, vatBase: 'CIF+duty+local' },
+    [ShipToDestination.Qatar]: { dutyPct: 0.0, vatPct: 0, vatBase: 'CIF' },
+  },
+  'VENTILATION': {
+    [ShipToDestination.Indonesia]: { dutyPct: 0.10, vatPct: 0.11, vatBase: 'CIF+duty' },
+    [ShipToDestination.Qatar]: { dutyPct: 0.05, vatPct: 0, vatBase: 'CIF' },
+  },
+};
+
 
 export const SHIP_TO_OPTIONS = [
     { value: ShipToDestination.Indonesia, label: 'Indonesia' },

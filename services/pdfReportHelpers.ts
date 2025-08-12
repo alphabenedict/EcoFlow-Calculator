@@ -209,13 +209,18 @@ export const renderFinancialResultsSection = (doc: jsPDF, data: ReportData, yPos
     yPos = addSubTitle(doc, "High-Level Financial Summary", yPos, reportTitle, isDryRun, totalPages);
     const summaryData = [
         data.directPurchaseResults,
-        data.subscriptionResults,
         data.leasingResults,
+        data.subscriptionResults,
         data.airguardOnlyResults,
     ].filter(Boolean).map(d => {
         const costs = d as CalculatedCosts;
+        let modelName = 'Direct Purchase';
+        if (costs.monthlyLeasePayment) modelName = 'Financing Lease';
+        else if (costs.monthlySubscriptionPrice) modelName = 'Subscription';
+        else if (costs.monthlyServicePrice) modelName = 'AirGuard Only';
+        
         return [
-            costs.monthlyServicePrice ? 'AirGuard Only' : (costs.monthlySubscriptionPrice ? 'Subscription' : (costs.monthlyLeasePayment ? 'Leasing' : 'Direct Purchase')),
+            modelName,
             formatCurrencyForPdf(costs.finalPrice, currency),
             formatCurrencyForPdf(costs.grossProfitAmount, currency),
             formatPercentageForPdf(costs.grossMarginPercentage || costs.calculatedSubscriptionGM || costs.calculatedLeaseGM),
@@ -231,7 +236,27 @@ export const renderFinancialResultsSection = (doc: jsPDF, data: ReportData, yPos
         autoTable(doc, { startY: yPos, body: dpData, theme: 'grid', headStyles: { fillColor: BRAND_BLUE }, didDrawPage: hook });
         yPos = (doc as any).lastAutoTable.finalY + 7;
     }
-    
+
+    if(data.leasingResults) {
+        yPos = addSubTitle(doc, "Financing Lease - Detailed Breakdown", yPos, reportTitle, isDryRun, totalPages);
+        const leaseData = [
+            ['Total Selling Price', formatCurrencyForPdf(data.leasingResults.finalSellingPrice, currency)],
+            ['Down Payment (%)', formatPercentageForPdf(data.leasingInputs.downPaymentPercentage)],
+            ['Down Payment Amount', formatCurrencyForPdf(data.leasingResults.downPaymentAmount, currency)],
+            ['Total Client Payments', formatCurrencyForPdf(data.leasingResults.totalRevenueWithInterest, currency)],
+            ['Monthly Installment', formatCurrencyForPdf(data.leasingResults.monthlyPaymentWithInterest, currency)],
+            ['Nafas Cost (incl. bank interest)', formatCurrencyForPdf(data.leasingResults.nafasCostWithBankInterest, currency)],
+            ['Total Profit', formatCurrencyForPdf(data.leasingResults.leaseProfit, currency)],
+            ['Resulting GM', formatPercentageForPdf(data.leasingResults.calculatedLeaseGM)]
+        ];
+        autoTable(doc, { startY: yPos, body: leaseData, theme: 'grid', didDrawPage: hook });
+        yPos = (doc as any).lastAutoTable.finalY + 7;
+        
+        const leaseYearlyData = data.leasingResults.yearlyLeasingClientBreakdown?.map(d => [d.year, formatCurrencyForPdf(d.annualLeasePaymentByClient, currency), formatCurrencyForPdf(d.principalRepaymentComponent, currency), formatCurrencyForPdf(d.nafasAnnualNetRevenue, currency)]) || [];
+        autoTable(doc, { startY: yPos, head: [['Year', 'Annual Client Pmt', 'Client Principal Repaid', 'Nafas Net Revenue']], body: leaseYearlyData, theme: 'grid', headStyles: { fillColor: BRAND_BLUE }, didDrawPage: hook });
+        yPos = (doc as any).lastAutoTable.finalY + 7;
+    }
+
     if(data.subscriptionResults) {
         yPos = addSubTitle(doc, "Subscription - Detailed Breakdown", yPos, reportTitle, isDryRun, totalPages);
         const subData = [['Monthly Price', formatCurrencyForPdf(data.subscriptionResults.finalSellingPrice, currency)], ['Total Revenue', formatCurrencyForPdf(data.subscriptionResults.totalSubscriptionRevenue, currency)], ['Upfront COGS', formatCurrencyForPdf(data.subscriptionResults.costOfGoodsSold, currency)], ['Total Costs', formatCurrencyForPdf(data.subscriptionResults.totalSubscriptionCost, currency)], ['Total Profit', formatCurrencyForPdf(data.subscriptionResults.subscriptionProfit, currency)], ['Resulting GM', formatPercentageForPdf(data.subscriptionResults.calculatedSubscriptionGM)], ['Payback Period', formatNumberForPdf(data.subscriptionResults.paybackPeriodMonths, 1, ' mos')]];
@@ -240,17 +265,6 @@ export const renderFinancialResultsSection = (doc: jsPDF, data: ReportData, yPos
 
         const subYearlyData = data.subscriptionResults.yearlySubscriptionBreakdown?.map(d => [d.year, formatCurrencyForPdf(d.annualRevenue, currency), formatCurrencyForPdf(d.annualProfit, currency), formatCurrencyForPdf(d.cumulativeCashFlow, currency)]) || [];
         autoTable(doc, { startY: yPos, head: [['Year', 'Annual Revenue', 'Annual Profit', 'Cumulative Cash Flow']], body: subYearlyData, theme: 'grid', headStyles: { fillColor: BRAND_BLUE }, didDrawPage: hook });
-        yPos = (doc as any).lastAutoTable.finalY + 7;
-    }
-
-    if(data.leasingResults) {
-        yPos = addSubTitle(doc, "Financing Lease - Detailed Breakdown", yPos, reportTitle, isDryRun, totalPages);
-        const leaseData = [['Total Selling Price', formatCurrencyForPdf(data.leasingResults.finalSellingPrice, currency)], ['Total Client Payments', formatCurrencyForPdf(data.leasingResults.totalRevenueWithInterest, currency)], ['Monthly Installment', formatCurrencyForPdf(data.leasingResults.monthlyPaymentWithInterest, currency)], ['Nafas Cost (incl. bank interest)', formatCurrencyForPdf(data.leasingResults.nafasCostWithBankInterest, currency)], ['Total Profit', formatCurrencyForPdf(data.leasingResults.leaseProfit, currency)], ['Resulting GM', formatPercentageForPdf(data.leasingResults.calculatedLeaseGM)]];
-        autoTable(doc, { startY: yPos, body: leaseData, theme: 'grid', didDrawPage: hook });
-        yPos = (doc as any).lastAutoTable.finalY + 7;
-        
-        const leaseYearlyData = data.leasingResults.yearlyLeasingClientBreakdown?.map(d => [d.year, formatCurrencyForPdf(d.annualLeasePaymentByClient, currency), formatCurrencyForPdf(d.principalRepaymentComponent, currency), formatCurrencyForPdf(d.nafasAnnualNetRevenue, currency)]) || [];
-        autoTable(doc, { startY: yPos, head: [['Year', 'Annual Client Pmt', 'Client Principal Repaid', 'Nafas Net Revenue']], body: leaseYearlyData, theme: 'grid', headStyles: { fillColor: BRAND_BLUE }, didDrawPage: hook });
         yPos = (doc as any).lastAutoTable.finalY + 7;
     }
 

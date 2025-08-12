@@ -19,6 +19,8 @@ export interface Product {
   unit: string; // e.g., 'unit(s)'
   tiers: PricingTier[]; // Represents MESP's cost / Partner price. Used for COGS calculation.
   packingCBM: number; // Cubic meter volume for one unit for shipping
+  weightKg: number; // Physical weight for W/M shipping calculations
+  productGroup: string; // For HS code / tax category lookup
   marketSpecificDirectPurchasePrice?: { amount: number; currency: Currency }; // New: For market-specific DP (e.g., IDR retail)
   subscriptionOptions?: SubscriptionPricePoint[]; // New: For specific subscription prices from sheets
 }
@@ -62,6 +64,25 @@ export interface ShippingRate {
   incoterm: Incoterm;
   ratePerCBM_USD: number;
   notes: string;
+}
+
+export interface ShippingRules {
+  minChargeableCBM: number;
+  palletCBMAdder: number;
+  baseFeeUSD: number;
+  wmDivisorKgPerTon: number;
+}
+
+export interface SurchargeItem {
+  brokerageUSD: number;
+  terminalUSD: number;
+  lastMileUSD: number;
+}
+
+export interface TaxProfileItem {
+  dutyPct: number;
+  vatPct: number;
+  vatBase: 'CIF' | 'CIF+duty' | 'CIF+duty+local';
 }
 
 export interface CommonPricingParamsBase {
@@ -166,6 +187,20 @@ export interface NafasBankLoanAmortizationItem { // NEW: For internal Nafas bank
     remainingLoanPrincipalPercentage?: number;
 }
 
+export interface ShippingCostBreakdown {
+  // Chargeable basis
+  actualCBM: number;
+  weightTons: number;
+  chargeableCBM: number;
+  // Cost components in USD
+  freightUSD: number;
+  baseUSD: number;
+  localUSD: number;
+  dutyUSD: number;
+  vatUSD: number;
+  // For reference
+  rateUSD: number;
+}
 
 export interface CalculatedCosts {
   totalMaterialCost: number;
@@ -211,6 +246,7 @@ export interface CalculatedCosts {
   calculatedSubscriptionGM?: number;
   totalUpfrontShippingCost?: number;
   shippingCostIncludedInCOGS?: boolean;
+  shippingBreakdown?: ShippingCostBreakdown; // New
 
   yearlySubscriptionBreakdown?: YearlySubscriptionBreakdownItem[];
 
@@ -326,6 +362,7 @@ export interface ReportData {
     selectedRateUSD: number;
     finalShippingCost: number;
     wasCustomShippingCost: boolean;
+    breakdown?: ShippingCostBreakdown;
   };
 
   directPurchaseInputs: {

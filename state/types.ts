@@ -6,7 +6,8 @@ import {
   ProductQuantity,
   CalculatedCosts,
   EnvironmentalImpactParams,
-  EnvironmentalImpactResults
+  EnvironmentalImpactResults,
+  ShippingCostBreakdown
 } from '../types';
 
 export interface AppState {
@@ -19,6 +20,15 @@ export interface AppState {
   globalMaterialDiscountPercentage: number;
   useCustomShippingCost: boolean;
   customShippingCost: number;
+  
+  // New Shipping Params
+  isPalletized: boolean;
+  numPallets: number;
+  totalWeightKg: number; // derived from quote
+  goodsValueUSD: number; // derived from quote, for customs
+  shipmentProductGroup: string; // for DDP tax
+  shippingCostBreakdown?: ShippingCostBreakdown;
+
   directPurchaseSellingPriceDiscount: number;
   directPurchaseReferralFeePercentage: number;
   directPurchaseIncludeShippingInCOGS: boolean;
@@ -95,10 +105,19 @@ export type AppAction =
   | { type: 'SET_ENV_IMPACT_RESULTS', payload: EnvironmentalImpactResults | null }
   | { type: 'TOGGLE_SECTION'; payload: keyof AppState['openSections'] }
   | { type: 'SET_DERIVED_COSTS'; payload: { 
-      finalShippingCost?: number;
-      selectedShippingRateUSD?: number;
       calculatedInstallationCost?: number;
       calculatedAirGuardCostAnnual?: number;
       calculatedUninstallationCost?: number;
-    } 
+    }
+  }
+  | { type: 'SET_DERIVED_SHIPPING_INPUTS'; payload: { 
+      totalWeightKg: number;
+      goodsValueUSD: number;
+    }
+  }
+  | { type: 'SET_SHIPPING_COSTS'; payload: { 
+      finalShippingCost: number;
+      shippingBreakdown: ShippingCostBreakdown;
+      selectedShippingRateUSD: number;
+    }
   };

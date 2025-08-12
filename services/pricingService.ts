@@ -8,17 +8,128 @@ import {
     LeasingPricingParams,
     AirGuardOnlyPricingParams,
     CalculatedCosts,
+    Currency,
+    ShipToDestination,
+    Incoterm,
+    ShippingRules,
+    ShippingCostBreakdown,
 } from '../types';
 import * as helpers from './pricingHelpers';
+import { SHIPPING_RULES, SHIPPING_RATES, SURCHARGES_LOCAL, TAX_PROFILE, EXCHANGE_RATES_FROM_USD, ALL_PRODUCTS } from '../constants';
 
 export const getPriceForQuantity = helpers.getPriceForQuantity;
 export const calculateTotalCBM = helpers.calculateTotalCBM;
-export const calculateDynamicShippingCost = helpers.calculateDynamicShippingCost;
+
+export const calculateTotalWeightAndValueUSD = (productQuantities: ProductQuantity[], allProducts: Product[]): { totalWeightKg: number, goodsValueUSD: number } => {
+    let totalWeightKg = 0;
+    let goodsValueUSD = 0;
+    productQuantities.forEach(pq => {
+        const product = allProducts.find(p => p.id === pq.productId);
+        if (product) {
+            totalWeightKg += (product.weightKg || 0) * pq.quantity;
+            goodsValueUSD += getPriceForQuantity(product, pq.quantity, Currency.USD) * pq.quantity;
+        }
+    });
+    return { totalWeightKg, goodsValueUSD };
+};
+
+const computeChargeables = (
+    totalCBM: number, totalWeightKg: number, isPalletized: boolean, numPallets: number, rules: ShippingRules
+): { actualCBM: number; flooredCBM: number; weightTons: number; chargeableCBM: number } => {
+    const palletAdj = isPalletized ? rules.palletCBMAdder * numPallets : 0;
+    const actualCBM = totalCBM + palletAdj;
+    const weightTons = totalWeightKg / rules.wmDivisorKgPerTon;
+    const flooredCBM = Math.max(actualCBM, rules.minChargeableCBM);
+    const chargeableCBM = Math.max(flooredCBM, weightTons); // W/M rule
+    return { actualCBM, flooredCBM, weightTons, chargeableCBM };
+};
+
+const calcFreightUSD = (
+    chargeableCBM: number, destination: ShipToDestination, incoterm: Incoterm
+): { freightUSD: number; baseUSD: number; rateUSD: number } => {
+    const rate = SHIPPING_RATES.find(r => r.destination === destination && r.incoterm === incoterm)?.ratePerCBM_USD ?? 0;
+    const freightUSD = chargeableCBM * rate;
+    return { freightUSD, baseUSD: SHIPPING_RULES.baseFeeUSD, rateUSD: rate };
+};
+
+const calcDDP = (
+    destination: ShipToDestination, productGroup: string, goodsValueUSD: number, cifUSD: number
+): { dutyUSD: number; vatUSD: number; localUSD: number } => {
+    const local = SURCHARGES_LOCAL[destination] ?? { brokerageUSD: 0, terminalUSD: 0, lastMileUSD: 0 };
+    const tax = (TAX_PROFILE[productGroup]?.[destination]) ?? { dutyPct: 0, vatPct: 0, vatBase: 'CIF' };
+
+    const dutyUSD = tax.dutyPct * goodsValueUSD;
+    
+    let vatBaseUSD;
+    switch(tax.vatBase) {
+        case 'CIF':
+            vatBaseUSD = cifUSD;
+            break;
+        case 'CIF+duty':
+            vatBaseUSD = cifUSD + dutyUSD;
+            break;
+        case 'CIF+duty+local':
+            vatBaseUSD = cifUSD + dutyUSD + local.terminalUSD + local.brokerageUSD;
+            break;
+        default:
+            vatBaseUSD = cifUSD;
+    }
+
+    const vatUSD = tax.vatPct * vatBaseUSD;
+    const localUSD = local.brokerageUSD + local.terminalUSD + local.lastMileUSD;
+
+    return { dutyUSD, vatUSD, localUSD };
+};
+
+interface AdvancedShippingParams {
+    totalCBM: number;
+    totalWeightKg: number;
+    goodsValueUSD: number;
+    destination: ShipToDestination;
+    incoterm: Incoterm;
+    currency: Currency;
+    productGroup: string;
+    isPalletized: boolean;
+    numPallets: number;
+}
+
+export const calculateAdvancedShippingCost = (params: AdvancedShippingParams): { total: number; breakdown: ShippingCostBreakdown, rateUSD: number } => {
+    const { totalCBM, totalWeightKg, goodsValueUSD, destination, incoterm, currency, productGroup, isPalletized, numPallets } = params;
+
+    const chg = computeChargeables(totalCBM, totalWeightKg, isPalletized, numPallets, SHIPPING_RULES);
+    const { freightUSD, baseUSD, rateUSD } = calcFreightUSD(chg.chargeableCBM, destination, incoterm);
+
+    const cifUSD = freightUSD + baseUSD;
+
+    let dutyUSD = 0, vatUSD = 0, localUSD = 0;
+    if (incoterm === 'DDP') {
+        ({ dutyUSD, vatUSD, localUSD } = calcDDP(destination, productGroup, goodsValueUSD, cifUSD));
+    }
+
+    const totalUSD = cifUSD + localUSD + dutyUSD + vatUSD;
+    const totalInCurrency = helpers.convertPrice(totalUSD, Currency.USD, currency);
+
+    const breakdown: ShippingCostBreakdown = {
+        actualCBM: chg.actualCBM,
+        weightTons: chg.weightTons,
+        chargeableCBM: chg.chargeableCBM,
+        freightUSD,
+        baseUSD,
+        localUSD,
+        dutyUSD,
+        vatUSD,
+        rateUSD,
+    };
+
+    return { total: totalInCurrency, breakdown, rateUSD };
+};
+
 
 export const calculateDirectPurchaseCosts = (
     productQuantities: ProductQuantity[],
     params: DirectPurchasePricingParams,
-    allProducts: Product[]
+    allProducts: Product[],
+    shippingBreakdown?: ShippingCostBreakdown
 ): CalculatedCosts | null => {
     const totalUnits = productQuantities.reduce((sum, pq) => sum + pq.quantity, 0);
     if (totalUnits === 0) return null;
@@ -68,6 +179,7 @@ export const calculateDirectPurchaseCosts = (
         uninstallationCostIncludedInCOGS: params.includeUninstallationInCOGS,
         totalUpfrontShippingCost: params.shippingCost,
         shippingCostIncludedInCOGS: params.includeShippingInCOGS,
+        shippingBreakdown,
         breakdown: {
             material: netMaterialCost,
             shipping: params.shippingCost,
@@ -83,7 +195,8 @@ export const calculateDirectPurchaseCosts = (
 export const calculateSubscriptionCosts = (
     productQuantities: ProductQuantity[],
     params: SubscriptionPricingParams,
-    allProducts: Product[]
+    allProducts: Product[],
+    shippingBreakdown?: ShippingCostBreakdown
 ): CalculatedCosts | null => {
     const totalUnits = productQuantities.reduce((sum, pq) => sum + pq.quantity, 0);
     if (totalUnits === 0) return null;
@@ -145,6 +258,7 @@ export const calculateSubscriptionCosts = (
         calculatedUninstallationCost: serviceCosts.uninstallation,
         uninstallationCostOptedOut: params.optOutUninstallationCost,
         totalUpfrontShippingCost: params.shippingCost,
+        shippingBreakdown,
         yearlySubscriptionBreakdown: yearlyBreakdown,
         breakdown: {
             material: netMaterialCost,
@@ -160,12 +274,17 @@ export const calculateLeasingCosts = (
     productQuantities: ProductQuantity[],
     params: LeasingPricingParams,
     allProducts: Product[],
-    directPurchaseCosts: CalculatedCosts | null
+    directPurchaseCosts: CalculatedCosts | null,
+    shippingBreakdown?: ShippingCostBreakdown
 ): CalculatedCosts | null => {
     const totalUnits = productQuantities.reduce((sum, pq) => sum + pq.quantity, 0);
     if (totalUnits === 0 || !directPurchaseCosts) return null;
     
-    return helpers.calculateFullLeasingCosts(params, directPurchaseCosts, productQuantities);
+    const leasingCosts = helpers.calculateFullLeasingCosts(params, directPurchaseCosts, productQuantities);
+    if (leasingCosts) {
+        leasingCosts.shippingBreakdown = shippingBreakdown;
+    }
+    return leasingCosts;
 };
 
 export const calculateAirGuardOnlyCosts = (

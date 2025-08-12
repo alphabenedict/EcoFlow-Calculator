@@ -10,6 +10,7 @@ import { SubscriptionResultsView } from './components/views/SubscriptionView';
 import { LeasingResultsView } from './components/views/LeasingView';
 import { EnvironmentalImpactView } from './components/views/EnvironmentalImpactView';
 import { AirGuardOnlyView } from './components/views/AirGuardOnlyView';
+import { ShippingCostBreakdownView } from './components/views/ShippingCostBreakdownView';
 import { Button } from './components/common/Button';
 import { Input } from './components/common/Input';
 import { Select } from './components/common/Select';
@@ -30,7 +31,8 @@ import {
   DirectPurchasePricingParams,
   SubscriptionPricingParams,
   LeasingPricingParams,
-  AirGuardOnlyPricingParams
+  AirGuardOnlyPricingParams,
+  Incoterm
 } from './types';
 import {
   ALL_PRODUCTS,
@@ -46,6 +48,7 @@ import {
   PER_UNIT_INSTALLATION_COST_USD,
   PER_UNIT_AIRGUARD_SERVICE_COST_ANNUAL_USD,
   PER_UNIT_UNINSTALLATION_COST_USD,
+  TAX_PROFILE
 } from './constants';
 import {
   calculateDirectPurchaseCosts,
@@ -53,7 +56,8 @@ import {
   calculateLeasingCosts,
   calculateAirGuardOnlyCosts,
   calculateTotalCBM,
-  calculateDynamicShippingCost
+  calculateTotalWeightAndValueUSD,
+  calculateAdvancedShippingCost
 } from './services/pricingService';
 import { generatePdfReport } from './services/pdfReportService';
 import { calculateEnvironmentalImpact } from './services/environmentalImpactService';
@@ -65,6 +69,7 @@ const App: React.FC = () => {
     // Destructure all state properties
     projectName, productQuantities, currency,
     shipToDestination, incoterm, globalTargetGM, useCustomShippingCost, customShippingCost,
+    isPalletized, numPallets, totalWeightKg, goodsValueUSD, shipmentProductGroup, shippingCostBreakdown,
     directPurchaseSellingPriceDiscount, directPurchaseReferralFeePercentage, directPurchaseIncludeShippingInCOGS,
     directPurchaseIncludeInstallationInCOGS, directPurchaseIncludeFirstYearAirGuardInCOGS,
     directPurchaseIncludeUninstallationInCOGS, subscriptionSellingPriceDiscount, subscriptionPeriodMonths, subscriptionReferralFeePercentage, subscriptionPricingDriver, subscriptionTargetPaybackMonths,
@@ -96,6 +101,10 @@ const App: React.FC = () => {
     ...pricingModelTabs,
     { id: 'environmentalImpact', label: 'Environmental Impact' }
   ];
+
+  const taxProfileOptions = useMemo(() => {
+      return Object.keys(TAX_PROFILE).map(group => ({ value: group, label: group.replace(/_/g, ' ') }));
+  }, []);
 
   const toggleSection = useCallback((section: keyof typeof openSections) => {
     dispatch({ type: 'TOGGLE_SECTION', payload: section });
@@ -141,24 +150,37 @@ const App: React.FC = () => {
       calculatedAirGuardCostAnnual: convertFromUSD(totalUnits * PER_UNIT_AIRGUARD_SERVICE_COST_ANNUAL_USD),
       calculatedUninstallationCost: convertFromUSD(totalUnits * PER_UNIT_UNINSTALLATION_COST_USD)
     }});
+
+    const { totalWeightKg, goodsValueUSD } = calculateTotalWeightAndValueUSD(productQuantities, ALL_PRODUCTS);
+    dispatch({ type: 'SET_DERIVED_SHIPPING_INPUTS', payload: { totalWeightKg, goodsValueUSD } });
+
   }, [productQuantities, currency]);
 
   useEffect(() => {
     const currentTotalCBM = calculateTotalCBM(productQuantities, ALL_PRODUCTS);
     if (useCustomShippingCost) {
-      const dynamicRateInfo = calculateDynamicShippingCost(currentTotalCBM, shipToDestination, incoterm, currency);
-      dispatch({ type: 'SET_DERIVED_COSTS', payload: {
+      const { rateUSD } = calculateAdvancedShippingCost({
+        totalCBM: currentTotalCBM, totalWeightKg, goodsValueUSD, destination: shipToDestination, incoterm, currency, 
+        productGroup: shipmentProductGroup, isPalletized, numPallets
+      });
+      dispatch({ type: 'SET_SHIPPING_COSTS', payload: {
         finalShippingCost: customShippingCost,
-        selectedShippingRateUSD: dynamicRateInfo.rateUSD
-      }});
-    } else {
-      const { cost: shippingCostValue, rateUSD } = calculateDynamicShippingCost(currentTotalCBM, shipToDestination, incoterm, currency);
-      dispatch({ type: 'SET_DERIVED_COSTS', payload: {
-        finalShippingCost: shippingCostValue,
+        shippingBreakdown: state.shippingCostBreakdown, // Keep existing breakdown when using custom
         selectedShippingRateUSD: rateUSD
       }});
+    } else {
+      const shippingResult = calculateAdvancedShippingCost({
+        totalCBM: currentTotalCBM, totalWeightKg, goodsValueUSD, destination: shipToDestination, incoterm, currency, 
+        productGroup: shipmentProductGroup, isPalletized, numPallets
+      });
+      dispatch({ type: 'SET_SHIPPING_COSTS', payload: {
+        finalShippingCost: shippingResult.total,
+        shippingBreakdown: shippingResult.breakdown,
+        selectedShippingRateUSD: shippingResult.rateUSD
+      }});
     }
-  }, [productQuantities, shipToDestination, incoterm, currency, useCustomShippingCost, customShippingCost]);
+  }, [productQuantities, shipToDestination, incoterm, currency, useCustomShippingCost, customShippingCost, isPalletized, numPallets, shipmentProductGroup, totalWeightKg, goodsValueUSD]);
+
 
   useEffect(() => {
     dispatch({ type: 'SET_SUBSCRIPTION_PAYBACK_TARGET', payload: SUBSCRIPTION_PAYBACK_TARGETS[subscriptionPeriodMonths] || 12 });
@@ -189,25 +211,25 @@ const App: React.FC = () => {
   }), [currency, airguardOnlyPeriodYears, airguardOnlyDiscountPercentage, airguardOnlyReferralFeePercentage, useCustomAirGuardCost, customAirGuardCostAnnual, optOutAirGuardCost]);
 
   useEffect(() => {
-    const dpCosts = calculateDirectPurchaseCosts(productQuantities, directPurchaseFullInputs, ALL_PRODUCTS);
+    const dpCosts = calculateDirectPurchaseCosts(productQuantities, directPurchaseFullInputs, ALL_PRODUCTS, shippingCostBreakdown);
     dispatch({ type: 'SET_DIRECT_PURCHASE_COSTS', payload: dpCosts });
     
-    const subCosts = calculateSubscriptionCosts(productQuantities, subscriptionFullInputs, ALL_PRODUCTS);
+    const subCosts = calculateSubscriptionCosts(productQuantities, subscriptionFullInputs, ALL_PRODUCTS, shippingCostBreakdown);
     dispatch({ type: 'SET_SUBSCRIPTION_COSTS', payload: subCosts });
     
     const agCosts = calculateAirGuardOnlyCosts(productQuantities, airguardOnlyFullInputs, ALL_PRODUCTS);
     dispatch({ type: 'SET_AIRGUARD_ONLY_COSTS', payload: agCosts });
 
-  }, [productQuantities, directPurchaseFullInputs, subscriptionFullInputs, airguardOnlyFullInputs]);
+  }, [productQuantities, directPurchaseFullInputs, subscriptionFullInputs, airguardOnlyFullInputs, shippingCostBreakdown]);
 
   useEffect(() => {
     if (directPurchaseCosts) {
-        const leaseCosts = calculateLeasingCosts(productQuantities, leasingFullInputs, ALL_PRODUCTS, directPurchaseCosts);
+        const leaseCosts = calculateLeasingCosts(productQuantities, leasingFullInputs, ALL_PRODUCTS, directPurchaseCosts, shippingCostBreakdown);
         dispatch({ type: 'SET_LEASING_COSTS', payload: leaseCosts });
     } else {
         dispatch({ type: 'SET_LEASING_COSTS', payload: null });
     }
-  }, [productQuantities, leasingFullInputs, directPurchaseCosts]);
+  }, [productQuantities, leasingFullInputs, directPurchaseCosts, shippingCostBreakdown]);
 
   useEffect(() => {
     const results = calculateEnvironmentalImpact(envImpactParams);
@@ -239,7 +261,7 @@ const App: React.FC = () => {
     const reportData: ReportData = {
       projectName, generationDate: new Date().toLocaleDateString('en-CA'), currency, productQuantities: productQuantities.filter(pq => pq.quantity > 0), allProducts: ALL_PRODUCTS,
       commonFinancialParams: { currency, shipToDestination, incoterm, optOutInstallationCost, optOutUninstallationCost, optOutAirGuardCost },
-      calculatedShippingDetails: { totalCBM: calculateTotalCBM(productQuantities, ALL_PRODUCTS), selectedRateUSD: selectedShippingRateUSD, finalShippingCost, wasCustomShippingCost: useCustomShippingCost },
+      calculatedShippingDetails: { totalCBM: calculateTotalCBM(productQuantities, ALL_PRODUCTS), selectedRateUSD: selectedShippingRateUSD, finalShippingCost, wasCustomShippingCost: useCustomShippingCost, breakdown: shippingCostBreakdown },
       directPurchaseInputs: directPurchaseFullInputs,
       subscriptionInputs: { ...subscriptionFullInputs, periodMonths: subscriptionPeriodMonths, targetPaybackPeriod: subscriptionPricingDriver === 'payback' ? subscriptionTargetPaybackMonths : 'N/A' },
       leasingInputs: { ...leasingFullInputs, periodMonths: leasingPeriodMonths, useOverrideSellingPrice: leasingUseOverrideSellingPrice, overrideSellingPrice: leasingOverrideSellingPrice, nafasBankLoanPeriodMonths: nafasBankLoanPeriodMonths },
@@ -260,7 +282,7 @@ const App: React.FC = () => {
     }
   }, [
     state, finalShippingCost, selectedShippingRateUSD, directPurchaseFullInputs, 
-    subscriptionFullInputs, leasingFullInputs, airguardOnlyFullInputs
+    subscriptionFullInputs, leasingFullInputs, airguardOnlyFullInputs, shippingCostBreakdown
   ]);
 
   const renderInputsForModel = useCallback((modelId: string) => {
@@ -315,19 +337,48 @@ const App: React.FC = () => {
                   <Select label="Currency" id="currency-select" options={CURRENCY_OPTIONS} value={currency} onChange={(e) => handleStateChange('currency', e.target.value)}/>
                   <Input label="Global Target GM (%)" type="number" value={globalTargetGM} onChange={e => handleStateChange('globalTargetGM', parseFloat(e.target.value) || 0)} helperText="Global target gross margin for all models. Use 0 to calculate from standard market price." />
                   <Input label="Global Material Discount (%)" type="number" value={globalMaterialDiscountPercentage} onChange={e => handleStateChange('globalMaterialDiscountPercentage', parseFloat(e.target.value) || 0)} helperText="Discount from supplier. Treated as additional margin for Nafas." />
-                  <Select label="Ship To" id="ship-to-select" options={SHIP_TO_OPTIONS} value={shipToDestination} onChange={(e) => handleStateChange('shipToDestination', e.target.value)}/>
-                  <Select label="Incoterm" id="incoterm-select" options={INCOTERM_OPTIONS} value={incoterm} onChange={(e) => handleStateChange('incoterm', e.target.value)}/>
-                  <div>
-                    <label className="block text-sm font-medium mb-1 text-[color:var(--theme-text-secondary)]">Calculated Shipping Cost</label>
-                    <div className="p-2 border border-[color:var(--theme-border-input)] rounded-md bg-[color:var(--theme-bg-card-secondary)]">
-                         <p className="text-sm font-medium">{currencySymbol}{finalShippingCost.toLocaleString(undefined, { maximumFractionDigits: 0 })}</p>
-                    </div>
-                  </div>
                 </div>
+
                 <div className="pt-4 mt-4 border-t border-[color:var(--theme-border-secondary)]">
-                  <Checkbox id="use-custom-shipping" label="Override calculated shipping cost" checked={useCustomShippingCost} onChange={e => handleStateChange('useCustomShippingCost', e.target.checked)} />
-                  {useCustomShippingCost && <div className="mt-2 pl-6"><Input id="custom-shipping-cost" label="Custom Shipping Cost" type="number" value={customShippingCost} onChange={e => handleStateChange('customShippingCost', parseFloat(e.target.value) || 0)} helperText="Enter a total fixed shipping cost." /></div>}
+                    <h4 className="text-md font-medium text-[color:var(--theme-text-headline)] mb-4">Shipping & Logistics</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <Select label="Ship To" id="ship-to-select" options={SHIP_TO_OPTIONS} value={shipToDestination} onChange={(e) => handleStateChange('shipToDestination', e.target.value)}/>
+                        <Select label="Incoterm" id="incoterm-select" options={INCOTERM_OPTIONS} value={incoterm} onChange={(e) => handleStateChange('incoterm', e.target.value)}/>
+                        <div>
+                            <label className="block text-sm font-medium mb-1 text-[color:var(--theme-text-secondary)]">Calculated Shipping Cost</label>
+                            <div className="p-2 border border-[color:var(--theme-border-input)] rounded-md bg-[color:var(--theme-bg-card-secondary)]">
+                                <p className="text-sm font-medium">{currencySymbol}{finalShippingCost.toLocaleString(undefined, { maximumFractionDigits: 0 })}</p>
+                            </div>
+                        </div>
+                         <div className="flex items-center space-x-4">
+                            <Checkbox id="is-palletized" label="Palletized" checked={isPalletized} onChange={e => handleStateChange('isPalletized', e.target.checked)} />
+                            <Input label="No. of Pallets" type="number" value={numPallets} onChange={e => handleStateChange('numPallets', parseInt(e.target.value, 10) || 1)} disabled={!isPalletized} min="1" />
+                        </div>
+                        {incoterm === Incoterm.DDP && (
+                            <>
+                                <Select label="Product Group for Tax" options={taxProfileOptions} value={shipmentProductGroup} onChange={e => handleStateChange('shipmentProductGroup', e.target.value)} helperText="Determines Duty & VAT rates."/>
+                                <div>
+                                    <label className="block text-sm font-medium mb-1 text-[color:var(--theme-text-secondary)]">Declared Goods Value</label>
+                                    <div className="p-2 border border-[color:var(--theme-border-input)] rounded-md bg-[color:var(--theme-bg-card-secondary)]">
+                                        <p className="text-sm font-medium">${goodsValueUSD.toLocaleString(undefined, { maximumFractionDigits: 0 })}</p>
+                                    </div>
+                                    <p className="mt-1 text-xs text-[color:var(--theme-text-tertiary)]">Derived from quote items. Used for customs.</p>
+                                </div>
+                            </>
+                        )}
+                    </div>
+                    <div className="pt-4 mt-4 border-t border-[color:var(--theme-border-secondary)]">
+                        <Checkbox id="use-custom-shipping" label="Override calculated shipping cost" checked={useCustomShippingCost} onChange={e => handleStateChange('useCustomShippingCost', e.target.checked)} />
+                        {useCustomShippingCost && <div className="mt-2 pl-6"><Input id="custom-shipping-cost" label="Custom Shipping Cost" type="number" value={customShippingCost} onChange={e => handleStateChange('customShippingCost', parseFloat(e.target.value) || 0)} helperText="Enter a total fixed shipping cost." /></div>}
+                    </div>
+                    {!useCustomShippingCost && shippingCostBreakdown && (
+                        <div className="mt-4 pt-4 border-t border-dashed border-[color:var(--theme-border-secondary)]">
+                             <ShippingCostBreakdownView breakdown={shippingCostBreakdown} currency={currency} />
+                        </div>
+                    )}
                 </div>
+
+
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 mt-4 border-t border-[color:var(--theme-border-secondary)]">
                     <div>
                         <Checkbox id="opt-out-install" label="Opt-Out Installation" checked={optOutInstallationCost} onChange={e => handleStateChange('optOutInstallationCost', e.target.checked)} helperText="If unchecked, cost is calculated per unit or set manually below."/>
