@@ -28,7 +28,7 @@ export const DetailedMaterialCostsTable: React.FC<DetailedMaterialCostsTableProp
   if (!modelCalculatedCosts) {
     return (
         <Card title={`Details on Materials & Costs`}>
-            <p style={{ color: 'var(--theme-text-tertiary)' }}>Cost data not available.</p>
+            <p className="text-gray-500">Cost data not available.</p>
         </Card>
     );
   }
@@ -215,136 +215,134 @@ export const DetailedMaterialCostsTable: React.FC<DetailedMaterialCostsTableProp
   };
 
   const getColSpanForFooterCostLabels = () => {
-    if (showDirectPurchaseSellingPriceCols) return 4;
-    if (showSubscriptionMonthlyPriceCols) return 4;
-    return 4; 
+    return 3;
   };
-
+  
   const getColSpanForFooterEmptyCells = () => {
     if (showDirectPurchaseSellingPriceCols) return 4;
-    if (showSubscriptionMonthlyPriceCols) return 2; 
-    return 0; 
+    if (showSubscriptionMonthlyPriceCols) return 2;
+    return 0;
   };
 
   return (
     <Card title={getTableTitle()} className="overflow-x-auto mt-6">
-      <table className="min-w-full divide-y text-sm" style={{borderColor: 'var(--theme-border-secondary)', fontFamily: 'var(--font-primary)'}}>
-        <thead style={{backgroundColor: 'var(--theme-bg-card-secondary)'}}>
+      <table className="min-w-full text-sm">
+        <thead className="bg-gray-50">
           <tr>
-            <th className="py-2.5 px-3 text-left text-xs font-semibold text-[color:var(--theme-text-tertiary)] uppercase tracking-wider">Materials/Cost Item</th>
-            <th className="py-2.5 px-3 text-right text-xs font-semibold text-[color:var(--theme-text-tertiary)] uppercase tracking-wider">Qty</th>
-            <th className="py-2.5 px-3 text-left text-xs font-semibold text-[color:var(--theme-text-tertiary)] uppercase tracking-wider">Unit</th>
-            <th className="py-2.5 px-3 text-right text-xs font-semibold text-[color:var(--theme-text-tertiary)] uppercase tracking-wider">{costColHeader}</th>
-            <th className="py-2.5 px-3 text-right text-xs font-semibold text-[color:var(--theme-text-tertiary)] uppercase tracking-wider">{totalCostColHeader}</th>
+            <th className="py-4 px-6 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Materials/Cost Item</th>
+            <th className="py-4 px-6 text-right text-sm font-semibold text-gray-600 uppercase tracking-wider">Qty</th>
+            <th className="py-4 px-6 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Unit</th>
+            <th className="py-4 px-6 text-right text-sm font-semibold text-gray-600 uppercase tracking-wider whitespace-nowrap">{costColHeader}</th>
+            <th className="py-4 px-6 text-right text-sm font-semibold text-gray-600 uppercase tracking-wider whitespace-nowrap">{totalCostColHeader}</th>
             {showDirectPurchaseSellingPriceCols && (
               <>
-                <th className="py-2.5 px-3 text-right text-xs font-semibold text-[color:var(--theme-text-tertiary)] uppercase tracking-wider">{dpSellingPriceCol1Header}</th>
-                <th className="py-2.5 px-3 text-right text-xs font-semibold text-[color:var(--theme-text-tertiary)] uppercase tracking-wider">{dpSellingPriceCol2Header}</th>
-                <th className="py-2.5 px-3 text-right text-xs font-semibold text-[color:var(--theme-text-tertiary)] uppercase tracking-wider">{dpSellingPriceCol3Header}</th>
-                <th className="py-2.5 px-3 text-right text-xs font-semibold text-[color:var(--theme-text-tertiary)] uppercase tracking-wider">{dpSellingPriceCol4Header}</th>
+                <th className="py-4 px-6 text-right text-sm font-semibold text-gray-600 uppercase tracking-wider whitespace-nowrap">{dpSellingPriceCol1Header}</th>
+                <th className="py-4 px-6 text-right text-sm font-semibold text-gray-600 uppercase tracking-wider whitespace-nowrap">{dpSellingPriceCol2Header}</th>
+                <th className="py-4 px-6 text-right text-sm font-semibold text-gray-600 uppercase tracking-wider whitespace-nowrap">{dpSellingPriceCol3Header}</th>
+                <th className="py-4 px-6 text-right text-sm font-semibold text-gray-600 uppercase tracking-wider whitespace-nowrap">{dpSellingPriceCol4Header}</th>
               </>
             )}
             {showSubscriptionMonthlyPriceCols && (
               <>
-                <th className="py-2.5 px-3 text-right text-xs font-semibold text-[color:var(--theme-text-tertiary)] uppercase tracking-wider">{subMonthlyPriceCol1Header}</th>
-                <th className="py-2.5 px-3 text-right text-xs font-semibold text-[color:var(--theme-text-tertiary)] uppercase tracking-wider">{subMonthlyPriceCol2Header}</th>
+                <th className="py-4 px-6 text-right text-sm font-semibold text-gray-600 uppercase tracking-wider whitespace-nowrap">{subMonthlyPriceCol1Header}</th>
+                <th className="py-4 px-6 text-right text-sm font-semibold text-gray-600 uppercase tracking-wider whitespace-nowrap">{subMonthlyPriceCol2Header}</th>
               </>
             )}
           </tr>
         </thead>
-        <tbody className="divide-y" style={{backgroundColor: 'var(--theme-bg-card)', borderColor: 'var(--theme-border-secondary)'}}>
+        <tbody className="bg-white">
           {materialLineItems.map(item => {
             if (!item || !item.product) return null;
             return (
-              <tr key={item.product.id}>
-                <td className="py-2 px-3 text-[color:var(--theme-text-secondary)]">{item.product.name}</td>
-                <td className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">{item.quantity}</td>
-                <td className="py-2 px-3 text-[color:var(--theme-text-secondary)]">{item.product.unit}</td>
-                <td className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">{formatCurrency(item.unitCost_NafasCost)}</td>
-                <td className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">{formatCurrency(item.totalUnitCostForLine_NafasCost)}</td>
+              <tr key={item.product.id} className="border-b border-gray-200 last:border-b-0 hover:bg-gray-50 transition-colors">
+                <td className="py-4 px-6 text-gray-800 whitespace-nowrap">{item.product.name}</td>
+                <td className="py-4 px-6 text-right text-gray-700">{item.quantity}</td>
+                <td className="py-4 px-6 text-gray-700">{item.product.unit}</td>
+                <td className="py-4 px-6 text-right text-gray-700 whitespace-nowrap">{formatCurrency(item.unitCost_NafasCost)}</td>
+                <td className="py-4 px-6 text-right font-medium text-gray-900 whitespace-nowrap">{formatCurrency(item.totalUnitCostForLine_NafasCost)}</td>
                 {showDirectPurchaseSellingPriceCols && (
                   <>
-                    <td className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">{formatCurrency(item.sellingPricePerUnit_Original_Display, 0)}</td>
-                    <td className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">{formatCurrency(item.totalLineSellingPrice_Original_Display, 0)}</td>
-                    <td className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">{formatCurrency(item.sellingPricePerUnit_Final_Display, 0)}</td>
-                    <td className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">{formatCurrency(item.totalLineSellingPrice_Final_Display, 0)}</td>
+                    <td className="py-4 px-6 text-right text-gray-700 whitespace-nowrap">{formatCurrency(item.sellingPricePerUnit_Original_Display, 0)}</td>
+                    <td className="py-4 px-6 text-right text-gray-700 whitespace-nowrap">{formatCurrency(item.totalLineSellingPrice_Original_Display, 0)}</td>
+                    <td className="py-4 px-6 text-right font-medium text-gray-900 whitespace-nowrap">{formatCurrency(item.sellingPricePerUnit_Final_Display, 0)}</td>
+                    <td className="py-4 px-6 text-right font-medium text-gray-900 whitespace-nowrap">{formatCurrency(item.totalLineSellingPrice_Final_Display, 0)}</td>
                   </>
                 )}
                 {showSubscriptionMonthlyPriceCols && (
                   <>
-                    <td className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">{formatCurrency(item.unitMonthlySubPrice_Final_Display)}</td>
-                    <td className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">{formatCurrency(item.totalLineMonthlySubPrice_Final_Display)}</td>
+                    <td className="py-4 px-6 text-right font-medium text-gray-900 whitespace-nowrap">{formatCurrency(item.unitMonthlySubPrice_Final_Display)}</td>
+                    <td className="py-4 px-6 text-right font-medium text-gray-900 whitespace-nowrap">{formatCurrency(item.totalLineMonthlySubPrice_Final_Display)}</td>
                   </>
                 )}
               </tr>
             );
           })}
         </tbody>
-        <tfoot style={{backgroundColor: 'var(--theme-bg-card-secondary)', borderTop: '1px solid var(--theme-border-primary)'}} className="font-semibold">
-          <tr>
-            <td colSpan={getColSpanForFooterCostLabels()} className="py-2 px-3 text-right text-[color:var(--theme-text-primary)]">
+        <tfoot className="bg-gray-100 font-semibold">
+          <tr className="border-t-2 border-gray-200">
+            <td colSpan={getColSpanForFooterCostLabels()} className="py-3 px-6 text-right text-gray-700">
                 TOTAL MATERIALS COST (NAFAS COST)
             </td>
-            <td className="py-2 px-3 text-right text-[color:var(--theme-primary-blue)]">{formatCurrency(totalMaterialCost_NafasCost_Sum)}</td>
+            <td className="py-3 px-6 text-right text-blue-600 font-bold">{formatCurrency(totalMaterialCost_NafasCost_Sum)}</td>
             {getColSpanForFooterEmptyCells() > 0 && <td colSpan={getColSpanForFooterEmptyCells()}></td>}
           </tr>
 
           {(distributionMode === 'separate' || modelType !== 'directPurchase') && (
             <>
               <tr>
-                <td colSpan={getColSpanForFooterCostLabels()} className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">SHIPPING COST (NAFAS COST)</td>
-                <td className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">{formatCurrency(totalShipping_NafasCost)}</td>
+                <td colSpan={getColSpanForFooterCostLabels()} className="py-3 px-6 text-right text-gray-600">SHIPPING COST (NAFAS COST)</td>
+                <td className="py-3 px-6 text-right text-gray-800">{formatCurrency(totalShipping_NafasCost)}</td>
                 {getColSpanForFooterEmptyCells() > 0 && <td colSpan={getColSpanForFooterEmptyCells()}></td>}
               </tr>
               <tr>
-                <td colSpan={getColSpanForFooterCostLabels()} className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">INSTALLATION COST (NAFAS COST)</td>
-                <td className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">{formatCurrency(totalInstallation_NafasCost)}</td>
+                <td colSpan={getColSpanForFooterCostLabels()} className="py-3 px-6 text-right text-gray-600">INSTALLATION COST (NAFAS COST)</td>
+                <td className="py-3 px-6 text-right text-gray-800">{formatCurrency(totalInstallation_NafasCost)}</td>
                 {getColSpanForFooterEmptyCells() > 0 && <td colSpan={getColSpanForFooterEmptyCells()}></td>}
               </tr>
               <tr>
-                <td colSpan={getColSpanForFooterCostLabels()} className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">
+                <td colSpan={getColSpanForFooterCostLabels()} className="py-3 px-6 text-right text-gray-600">
                     {modelType === 'directPurchase' || modelType === 'bankLeasing' ? '1ST YEAR AIRGUARD SERVICE COST (NAFAS COST)' : 'AIRGUARD SERVICE COST (ANNUAL, NAFAS COST)'}
                 </td>
-                <td className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">{formatCurrency(totalAirGuard_NafasCost)}</td>
+                <td className="py-3 px-6 text-right text-gray-800">{formatCurrency(totalAirGuard_NafasCost)}</td>
                 {getColSpanForFooterEmptyCells() > 0 && <td colSpan={getColSpanForFooterEmptyCells()}></td>}
               </tr>
               <tr>
-                <td colSpan={getColSpanForFooterCostLabels()} className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">UNINSTALLATION COST (NAFAS COST)</td>
-                <td className="py-2 px-3 text-right text-[color:var(--theme-text-secondary)]">{formatCurrency(totalUninstallation_NafasCost)}</td>
+                <td colSpan={getColSpanForFooterCostLabels()} className="py-3 px-6 text-right text-gray-600">UNINSTALLATION COST (NAFAS COST)</td>
+                <td className="py-3 px-6 text-right text-gray-800">{formatCurrency(totalUninstallation_NafasCost)}</td>
                 {getColSpanForFooterEmptyCells() > 0 && <td colSpan={getColSpanForFooterEmptyCells()}></td>}
               </tr>
             </>
           )}
 
           {showDirectPurchaseSellingPriceCols && (
-            <tr style={{borderTop: '2px solid var(--theme-primary-blue)'}}>
-                <td colSpan={5} className="py-2 px-3 text-right text-[color:var(--theme-primary-blue)] font-bold">
+            <tr className="border-t-2 border-blue-200">
+                <td colSpan={5} className="py-4 px-6 text-right text-blue-700 font-bold text-base">
                     GRAND TOTAL ({modelType === 'bankLeasing' ? 'SALE PRICE TO BANK' : 'SELLING PRICE'}) - ORIGINAL
                 </td>
-                <td colSpan={2} className="py-2 px-3 text-right text-[color:var(--theme-primary-blue)] font-bold">
+                <td colSpan={2} className="py-4 px-6 text-right text-blue-700 font-bold text-base">
                     {formatCurrency(modelCalculatedCosts.originalSellingPrice)}
                 </td>
-                <td className="py-2 px-3 text-right text-[color:var(--theme-primary-blue)] font-bold">
+                <td className="py-4 px-6 text-right text-blue-700 font-bold text-base">
                      GRAND TOTAL ({modelType === 'bankLeasing' ? 'SALE PRICE TO BANK' : 'SELLING PRICE'}) - FINAL
                 </td>
-                 <td className="py-2 px-3 text-right text-[color:var(--theme-primary-blue)] font-bold">
+                 <td className="py-4 px-6 text-right text-blue-700 font-bold text-base">
                     {formatCurrency(modelCalculatedCosts.finalSellingPrice)}
                 </td>
             </tr>
           )}
           {showSubscriptionMonthlyPriceCols && (
-            <tr style={{borderTop: '2px solid var(--theme-primary-blue)'}}>
-              <td colSpan={6} className="py-2 px-3 text-right text-[color:var(--theme-primary-blue)] font-bold">
+            <tr className="border-t-2 border-blue-200">
+              <td colSpan={6} className="py-4 px-6 text-right text-blue-700 font-bold text-base">
                   GRAND TOTAL MONTHLY SUBSCRIPTION PRICE (EXCL. TAX)
               </td>
-              <td className="py-2 px-3 text-right text-[color:var(--theme-primary-blue)] font-bold">
+              <td className="py-4 px-6 text-right text-blue-700 font-bold text-base">
                 {formatCurrency(sumOfLineMonthlySubPrice_Final)}
               </td>
             </tr>
           )}
         </tfoot>
       </table>
-      <p className="text-xs text-[color:var(--theme-text-tertiary)] mt-3">
+      <p className="text-xs text-gray-500 mt-4 px-1">
         {getNote()}
       </p>
     </Card>

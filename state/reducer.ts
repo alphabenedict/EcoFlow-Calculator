@@ -48,14 +48,6 @@ export const appReducer = (state: AppState, action: AppAction): AppState => {
         return { ...state, airguardOnlyCosts: action.payload };
     case 'SET_ENV_IMPACT_RESULTS':
         return { ...state, envImpactResults: action.payload };
-    case 'TOGGLE_SECTION':
-      return {
-        ...state,
-        openSections: {
-          ...state.openSections,
-          [action.payload]: !state.openSections[action.payload],
-        },
-      };
     case 'SET_DERIVED_COSTS':
       return {
         ...state,

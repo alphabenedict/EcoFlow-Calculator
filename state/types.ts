@@ -76,11 +76,6 @@ export interface AppState {
   isLoadingReport: boolean;
   activeInputTab: string;
   activeResultsTab: string;
-  openSections: {
-    products: boolean;
-    financials: boolean;
-    models: boolean;
-  };
   // Derived costs moved from component state to global state
   finalShippingCost: number;
   selectedShippingRateUSD: number;
@@ -103,7 +98,6 @@ export type AppAction =
   | { type: 'SET_LEASING_COSTS', payload: CalculatedCosts | null }
   | { type: 'SET_AIRGUARD_ONLY_COSTS', payload: CalculatedCosts | null }
   | { type: 'SET_ENV_IMPACT_RESULTS', payload: EnvironmentalImpactResults | null }
-  | { type: 'TOGGLE_SECTION'; payload: keyof AppState['openSections'] }
   | { type: 'SET_DERIVED_COSTS'; payload: { 
       calculatedInstallationCost?: number;
       calculatedAirGuardCostAnnual?: number;

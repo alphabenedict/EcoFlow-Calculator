@@ -232,6 +232,20 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = R
   const currencySymbol = getCurrencySymbol(currency);
   const usdToCurrentRate = EXCHANGE_RATES_FROM_USD[currency] || 1;
 
+  const handleEnergyCostChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const valueInCurrentCurrency = parseFloat(event.target.value) || 0;
+    const valueInUSD = usdToCurrentRate > 0 ? valueInCurrentCurrency / usdToCurrentRate : 0;
+    onParamsChange('energyCost_per_kWh', valueInUSD);
+  };
+
+  const handleFilterChangesChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const visits = Number(event.target.value) || 0;
+    // Update local state for maintenance cost calculation
+    setMaintParams(prev => ({ ...prev, changeVisits: visits }));
+    // Update global state for disposal impact calculation
+    onParamsChange('replacementsPerYear', visits);
+  };
+
   const formatCurrencyVal = (value: number | undefined, fracDigits = 0) => {
     if (value === undefined || isNaN(value)) return 'N/A';
      if (value < 0) {
@@ -269,11 +283,11 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = R
       const existing = {
           filter: existingAnnualFilterCost_base * inflationMultiplier,
           labor: existingAnnualLaborCost_base * inflationMultiplier,
-          energy: existingAnnualEnergyCost_base * inflationMultiplier,
+          energy: existingAnnualEnergyCost_base * usdToCurrentRate * inflationMultiplier,
           get total() { return this.filter + this.labor + this.energy; }
       };
 
-      const nafas_energy = nafasAnnualEnergyCost_base * inflationMultiplier;
+      const nafas_energy = nafasAnnualEnergyCost_base * usdToCurrentRate * inflationMultiplier;
 
       const dp = {
           capex: (year === 1) ? (directPurchaseCosts?.finalPrice || 0) : 0,
@@ -318,6 +332,37 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = R
       }
     };
   }, [aggregatedFilters, procurementPrices, maintParams, inflationRate, results, directPurchaseCosts, subscriptionCosts, leasingCosts, currency, usdToCurrentRate, leasingPeriodMonths]);
+
+  // FIX: Calculate total annual operational savings for the KPI card
+  const annualOperationalSavings = React.useMemo(() => {
+    if (!results || !directPurchaseCosts) {
+        // Fallback to just energy savings if other data isn't ready
+        return results ? results.annualSavings.cost * usdToCurrentRate : 0;
+    }
+
+    // 1. Existing System's Annual Operational Cost
+    const existingFilterProcurementCost = aggregatedFilters.reduce((sum, { filter, totalUnits }) => {
+        const unitPriceUSD = procurementPrices[filter.id] !== undefined ? procurementPrices[filter.id] : filter.unitPrice;
+        return sum + (unitPriceUSD * totalUnits * maintParams.changeVisits);
+    }, 0) * usdToCurrentRate;
+
+    const totalMaintHours = (maintParams.cleaningVisits * maintParams.cleaningHours) + (maintParams.changeVisits * maintParams.changeHours);
+    const existingLaborCost = (totalMaintHours * maintParams.hvacRate * maintParams.numAHUs) * usdToCurrentRate;
+
+    const existingEnergyCost = results.existingFilter.annualEnergyCost * usdToCurrentRate;
+
+    const totalExistingAnnualCost = existingFilterProcurementCost + existingLaborCost + existingEnergyCost;
+
+    // 2. Nafas Solution's Annual Operational Cost
+    const nafasAirGuardCost = directPurchaseCosts.calculatedAirGuardCostAnnual || 0;
+    const nafasEnergyCost = results.ecoflowFilter.annualEnergyCost * usdToCurrentRate;
+
+    const totalNafasAnnualCost = nafasAirGuardCost + nafasEnergyCost;
+
+    // 3. Return the difference
+    return totalExistingAnnualCost - totalNafasAnnualCost;
+
+  }, [results, directPurchaseCosts, aggregatedFilters, procurementPrices, maintParams, usdToCurrentRate]);
 
 
   const EnergyIcon = () => <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M11 3a1 1 0 10-2 0v1.586l-3.293-3.293a1 1 0 10-1.414 1.414L6.586 5H5a1 1 0 100 2h1.586l-3.293 3.293a1 1 0 101.414 1.414L8 8.414V10a1 1 0 102 0v-1.586l3.293 3.293a1 1 0 101.414-1.414L11.414 8H13a1 1 0 100 2h-1.586l3.293-3.293a1 1 0 10-1.414-1.414L12 3.586V3z" /></svg>;
@@ -380,7 +425,7 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = R
             <div className="space-y-4">
               <SectionHeader title="Energy & Carbon" />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Input id="energyCost_per_kWh" label={`Energy Cost (${currencySymbol}/kWh)`} type="number" value={params.energyCost_per_kWh} onChange={(e) => handleGlobalNumericParamChange('energyCost_per_kWh', e)} step="0.001" disabled={autoSyncEnvFactors} helperText={autoSyncEnvFactors ? `Auto-set for ${shipToDestination}` : 'Manual input'}/>
+                <Input id="energyCost_per_kWh" label={`Energy Cost (${currencySymbol}/kWh)`} type="number" value={params.energyCost_per_kWh * usdToCurrentRate} onChange={handleEnergyCostChange} step="0.001" disabled={autoSyncEnvFactors} helperText={autoSyncEnvFactors ? `Auto-set for ${shipToDestination}` : 'Manual input'}/>
                 <Input id="energyToCarbonFactor_kgCO2e_per_kWh" label="Carbon Factor (kgCO₂e/kWh)" type="number" value={params.energyToCarbonFactor_kgCO2e_per_kWh} onChange={(e) => handleGlobalNumericParamChange('energyToCarbonFactor_kgCO2e_per_kWh', e)} step="0.001" disabled={autoSyncEnvFactors} helperText={autoSyncEnvFactors ? `Auto-set for ${shipToDestination}` : 'Manual input'}/>
               </div>
               <Checkbox id="auto-sync-factors" label={`Auto-update energy/carbon factors based on project location (${shipToDestination})`} checked={autoSyncEnvFactors} onChange={(e) => setAutoSyncEnvFactors(e.target.checked)} />
@@ -391,7 +436,7 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = R
                  <Input label="HVAC Technician Rate (USD/hr)" type="number" value={maintParams.hvacRate} onChange={e => setMaintParams({...maintParams, hvacRate: Number(e.target.value)})} disabled={autoSyncTcoParams} helperText={autoSyncTcoParams ? `Auto-set for ${shipToDestination}` : ''} />
                  <Input label="Cleaning Visits/Yr (per AHU)" type="number" value={maintParams.cleaningVisits} onChange={e => setMaintParams({...maintParams, cleaningVisits: Number(e.target.value)})} disabled={autoSyncTcoParams} helperText={autoSyncTcoParams ? `Auto-set for ${shipToDestination}` : ''} />
                  <Input label="Cleaning Hours/Visit" type="number" value={maintParams.cleaningHours} onChange={e => setMaintParams({...maintParams, cleaningHours: Number(e.target.value)})} disabled={autoSyncTcoParams} helperText={autoSyncTcoParams ? `Auto-set for ${shipToDestination}` : ''} />
-                 <Input label="Filter Change Visits/Yr" type="number" value={maintParams.changeVisits} onChange={e => setMaintParams({...maintParams, changeVisits: Number(e.target.value)})} disabled={autoSyncTcoParams} helperText={autoSyncTcoParams ? `Auto-set for ${shipToDestination}` : ''} />
+                 <Input label="Filter Changes / Year" type="number" value={maintParams.changeVisits} onChange={handleFilterChangesChange} disabled={autoSyncTcoParams} helperText="Affects both maintenance costs & disposal impact." />
                  <Input label="Change Hours/Visit" type="number" value={maintParams.changeHours} onChange={e => setMaintParams({...maintParams, changeHours: Number(e.target.value)})} disabled={autoSyncTcoParams} helperText={autoSyncTcoParams ? `Auto-set for ${shipToDestination}` : ''} />
               </div>
 
@@ -422,7 +467,6 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = R
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <Input id="co2ePerKgMaterial" label="Manufacturing CO₂e per kg Material" type="number" value={params.co2ePerKgMaterial} onChange={(e) => handleGlobalNumericParamChange('co2ePerKgMaterial', e)} helperText="CO₂e emissions for production of 1kg of filter material."/>
                     <Input id="co2ePerKgDisposal" label="Disposal CO₂e per kg Material" type="number" value={params.co2ePerKgDisposal} onChange={(e) => handleGlobalNumericParamChange('co2ePerKgDisposal', e)} helperText="CO₂e from landfill/incineration of 1kg of filter material."/>
-                    <Input id="replacementsPerYear" label="Replacements per Year" type="number" value={params.replacementsPerYear} onChange={(e) => handleGlobalNumericParamChange('replacementsPerYear', e)} helperText={autoSyncTcoParams ? `Auto-set for ${shipToDestination}` : "How many times a year filters are replaced."} disabled={autoSyncTcoParams}/>
                 </div>
 
 
@@ -443,7 +487,7 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = R
             <Card title="Nafas Solution: Environmental & Cost Savings">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <KPICard title="Energy Saved" value={formatNumber(results.annualSavings.energy_kWh)} unit="kWh/year" icon={<EnergyIcon />} />
-                <KPICard title="Cost Saved" value={formatCurrencyVal(results.annualSavings.cost, 0)} unit="/year" icon={<CostIcon />} />
+                <KPICard title="Cost Saved" value={formatCurrencyVal(annualOperationalSavings, 0)} unit="/year" icon={<CostIcon />} />
                 <KPICard title="Energy CO₂e Reduced" value={formatNumber(results.annualSavings.co2_kgCO2e)} unit="kg CO₂e/year" icon={<CO2Icon />} />
                 <KPICard title="Hidden Emissions Avoided" value={formatNumber(results.disposalImpact?.totalAnnualCo2e_kg)} unit="kg CO₂e/year" subValue="From filter manufacturing & disposal" icon={<DisposalIcon />} />
               </div>
@@ -532,106 +576,77 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = R
             <Card key={comparison.model} title={comparison.title}>
                  <div className="overflow-x-auto">
                     <table className="min-w-full text-sm">
-                        <thead className="bg-[color:var(--theme-bg-card-secondary)]">
+                        <thead className="bg-gray-50">
                             <tr>
-                                <th className="py-2 px-3 text-center font-semibold text-[color:var(--theme-text-secondary)]">Year</th>
-                                <th className="py-2 px-3 text-left font-semibold text-[color:var(--theme-text-secondary)]">Cost Component</th>
-                                <th className="py-2 px-3 text-right font-semibold text-[color:var(--theme-text-secondary)]">Existing System</th>
-                                <th className="py-2 px-3 text-right font-semibold text-[color:var(--theme-text-secondary)]">Nafas Solution</th>
+                                <th className="py-3 px-6 text-left text-sm font-semibold text-gray-600 uppercase tracking-wider">Cost Component</th>
+                                <th className="py-3 px-6 text-right text-sm font-semibold text-gray-600 uppercase tracking-wider">Existing System</th>
+                                <th className="py-3 px-6 text-right text-sm font-semibold text-gray-600 uppercase tracking-wider">Nafas Solution</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            {comparison.data.data.map(yearData => {
-                                const nafasCost = yearData[comparison.model as 'dp' | 'sub' | 'lease'];
-                                return (
-                                <React.Fragment key={`${comparison.model}-year-${yearData.year}`}>
-                                    <tr className="border-t-2 border-gray-200">
-                                        <td className="py-2 px-3 text-center align-top font-semibold">{yearData.year}</td>
-                                        <td className="py-1.5 px-3">Filter Procurement</td>
-                                        <td className="py-1.5 px-3 text-right">{formatCurrencyVal(yearData.existing.filter)}</td>
-                                        <td className="py-1.5 px-3 text-right text-[color:var(--theme-text-tertiary)] italic">
-                                            {comparison.model === 'dp' ? 'N/A' : 'Incl. in Service'}
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td></td>
-                                        <td className="py-1.5 px-3">Maintenance Labor</td>
-                                        <td className="py-1.5 px-3 text-right">{formatCurrencyVal(yearData.existing.labor)}</td>
-                                        <td className="py-1.5 px-3 text-right text-[color:var(--theme-text-tertiary)] italic">
-                                            {comparison.model === 'dp' ? 'N/A' : 'Incl. in Service'}
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td></td>
-                                        <td className="py-1.5 px-3">Energy</td>
-                                        <td className="py-1.5 px-3 text-right">{formatCurrencyVal(yearData.existing.energy)}</td>
-                                        <td className="py-1.5 px-3 text-right">{formatCurrencyVal(nafasCost.energy)}</td>
-                                    </tr>
+                        {comparison.data.data.map(yearData => {
+                            const nafasCost = yearData[comparison.model as 'dp' | 'sub' | 'lease'];
+                            return (
+                            <tbody key={`${comparison.model}-year-${yearData.year}`}>
+                                <tr className="bg-gray-100 font-semibold border-y-2 border-gray-200">
+                                    <td className="py-3 px-6 text-gray-800" colSpan={3}>Year {yearData.year}</td>
+                                </tr>
+                                <tr className="border-b border-gray-200">
+                                    <td className="py-3 px-6 text-gray-700">Filter Procurement</td>
+                                    <td className="py-3 px-6 text-right text-gray-700">{formatCurrencyVal(yearData.existing.filter)}</td>
+                                    <td className="py-3 px-6 text-right text-gray-500 italic">
+                                        {yearData.year === 1 && comparison.model === 'dp' ? formatCurrencyVal(0) : 'N/A' }
+                                    </td>
+                                </tr>
+                                <tr className="border-b border-gray-200">
+                                    <td className="py-3 px-6 text-gray-700">Maintenance Labor</td>
+                                    <td className="py-3 px-6 text-right text-gray-700">{formatCurrencyVal(yearData.existing.labor)}</td>
+                                    <td className="py-3 px-6 text-right text-gray-500 italic">
+                                        {yearData.year === 1 && comparison.model === 'dp' ? formatCurrencyVal(0) : 'N/A' }
+                                    </td>
+                                </tr>
+                                <tr className="border-b border-gray-200">
+                                    <td className="py-3 px-6 text-gray-700">Energy</td>
+                                    <td className="py-3 px-6 text-right text-gray-700">{formatCurrencyVal(yearData.existing.energy)}</td>
+                                    <td className="py-3 px-6 text-right text-gray-700">{formatCurrencyVal(nafasCost.energy)}</td>
+                                </tr>
 
-                                    {comparison.model === 'lease' && leasingCosts ? (
-                                        <React.Fragment>
-                                            <tr className="font-semibold text-[color:var(--theme-text-primary)]">
-                                                <td></td>
-                                                <td className="py-1.5 px-3">{yearData.year === 1 ? 'Upfront Outlay' : 'Annual Service Fee'}</td>
-                                                <td className="py-1.5 px-3 text-right text-[color:var(--theme-text-tertiary)] italic">N/A</td>
-                                                <td className="py-2 px-3 text-right">{formatCurrencyVal(yearData.lease.downPayment + yearData.lease.leasePayment)}</td>
-                                            </tr>
-                                            {yearData.year === 1 && leasingCosts.downPaymentAmount > 0 && (
-                                                <tr className="text-xs text-[color:var(--theme-text-secondary)]">
-                                                    <td></td>
-                                                    <td className="py-0.5 px-3 pl-8 italic">↳ Down Payment</td>
-                                                    <td></td>
-                                                    <td className="py-0.5 px-3 text-right">{formatCurrencyVal(leasingCosts.downPaymentAmount)}</td>
-                                                </tr>
-                                            )}
-                                            {(leasingCosts.monthlyLeasePayment || 0) > 0 && yearData.year <= (leasingPeriodMonths || 0) / 12 && (
-                                                <tr className="text-xs text-[color:var(--theme-text-secondary)]">
-                                                    <td></td>
-                                                    <td className="py-0.5 px-3 pl-8 italic">↳ Annual Lease Installments</td>
-                                                    <td></td>
-                                                    <td className="py-0.5 px-3 text-right">{formatCurrencyVal((leasingCosts.monthlyLeasePayment || 0) * 12)}</td>
-                                                </tr>
-                                            )}
-                                            {!(leasingCosts.bundleAirGuardInLease) && (leasingCosts.separateMonthlyAirGuardFeeClientExTax || 0) > 0 && yearData.year <= (leasingPeriodMonths || 0) / 12 && (
-                                                <tr className="text-xs text-[color:var(--theme-text-secondary)]">
-                                                    <td></td>
-                                                    <td className="py-0.5 px-3 pl-8 italic">↳ Annual AirGuard Fee</td>
-                                                    <td></td>
-                                                    <td className="py-0.5 px-3 text-right">{formatCurrencyVal((leasingCosts.separateMonthlyAirGuardFeeClientExTax || 0) * 12)}</td>
-                                                </tr>
-                                            )}
-                                        </React.Fragment>
-                                    ) : (
-                                        <tr className="font-semibold text-[color:var(--theme-text-primary)]">
-                                            <td></td>
-                                            <td className="py-1.5 px-3">
-                                                {comparison.model === 'dp' && (yearData.year === 1 ? 'Upfront Cost (Capex)' : 'AirGuard Service Fee')}
-                                                {comparison.model === 'sub' && 'Subscription Fee'}
-                                            </td>
-                                            <td className="py-1.5 px-3 text-right text-[color:var(--theme-text-tertiary)] italic">N/A</td>
-                                            <td className="py-2 px-3 text-right">
-                                                {comparison.model === 'dp' && formatCurrencyVal(yearData.dp.capex + yearData.dp.airguard)}
-                                                {comparison.model === 'sub' && formatCurrencyVal(yearData.sub.service)}
-                                            </td>
+                                {comparison.model === 'lease' && leasingCosts ? (
+                                    <>
+                                        <tr className="border-b border-gray-200">
+                                            <td className="py-3 px-6 text-gray-700 font-medium">{yearData.year === 1 ? 'Upfront Outlay' : 'Annual Service Fee'}</td>
+                                            <td className="py-3 px-6 text-right text-gray-500 italic">N/A</td>
+                                            <td className="py-3 px-6 text-right text-gray-700 font-medium">{formatCurrencyVal(yearData.lease.downPayment + yearData.lease.leasePayment)}</td>
                                         </tr>
-                                    )}
-                                    <tr className="bg-gray-100 font-bold border-b-2 border-gray-300">
-                                        <td colSpan={2} className="py-2 px-3 text-right">Year Total</td>
-                                        <td className="py-2 px-3 text-right">{formatCurrencyVal(yearData.existing.total)}</td>
-                                        <td className="py-2 px-3 text-right">{formatCurrencyVal(nafasCost.total)}</td>
+                                    </>
+                                ) : (
+                                    <tr className="border-b border-gray-200">
+                                        <td className="py-3 px-6 text-gray-700 font-medium">
+                                            {comparison.model === 'dp' && (yearData.year === 1 ? 'Upfront Cost (Capex)' : 'AirGuard Service Fee')}
+                                            {comparison.model === 'sub' && 'Subscription Fee'}
+                                        </td>
+                                        <td className="py-3 px-6 text-right text-gray-700">{yearData.year === 1 ? 'N/A' : formatCurrencyVal(0)}</td>
+                                        <td className="py-3 px-6 text-right text-gray-700 font-medium">
+                                            {comparison.model === 'dp' && formatCurrencyVal(yearData.dp.capex + yearData.dp.airguard)}
+                                            {comparison.model === 'sub' && formatCurrencyVal(yearData.sub.service)}
+                                        </td>
                                     </tr>
-                                </React.Fragment>
-                            )})}
-                        </tbody>
-                        <tfoot className="border-t-2 border-[color:var(--theme-primary-accent)] bg-[color:var(--theme-bg-card-secondary)] font-bold">
-                            <tr className="text-[color:var(--theme-text-primary)]">
-                                <td colSpan={2} className="py-2 px-3 text-right">Total 10-Year Cost</td>
-                                <td className="py-2 px-3 text-right">{formatCurrencyVal(comparison.data.totals.existing)}</td>
-                                <td className="py-2 px-3 text-right">{formatCurrencyVal(comparison.data.totals[comparison.model as 'dp' | 'sub' | 'lease'])}</td>
+                                )}
+                                <tr className="bg-gray-100 font-bold">
+                                    <td className="py-3 px-6 text-right text-gray-800">Year Total</td>
+                                    <td className="py-3 px-6 text-right text-gray-800">{formatCurrencyVal(yearData.existing.total)}</td>
+                                    <td className="py-3 px-6 text-right text-gray-800">{formatCurrencyVal(nafasCost.total)}</td>
+                                </tr>
+                            </tbody>
+                        )})}
+                        <tfoot className="border-t-2 border-blue-300 bg-blue-50 font-bold text-base">
+                            <tr className="text-gray-900">
+                                <td className="py-4 px-6 text-right">Total 10-Year Cost</td>
+                                <td className="py-4 px-6 text-right">{formatCurrencyVal(comparison.data.totals.existing)}</td>
+                                <td className="py-4 px-6 text-right">{formatCurrencyVal(comparison.data.totals[comparison.model as 'dp' | 'sub' | 'lease'])}</td>
                             </tr>
                             <tr className="text-[color:var(--theme-success)]">
-                                <td colSpan={3} className="py-2 px-3 text-right">Total 10-Year Savings vs Existing</td>
-                                <td className="py-2 px-3 text-right">{formatCurrencyVal(comparison.savings)}</td>
+                                <td colSpan={2} className="py-4 px-6 text-right">Total 10-Year Savings vs Existing</td>
+                                <td className="py-4 px-6 text-right">{formatCurrencyVal(comparison.savings)}</td>
                             </tr>
                         </tfoot>
                     </table>

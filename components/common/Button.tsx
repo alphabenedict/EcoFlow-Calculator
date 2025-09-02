@@ -14,28 +14,26 @@ export const Button: React.FC<ButtonProps> = React.memo(({
   className,
   ...props
 }) => {
-  const baseStyles = "font-medium focus:outline-none transition-all ease-in-out duration-200 flex items-center justify-center rounded-md";
+  const baseStyles = "font-semibold focus:outline-none transition-all ease-in-out duration-200 flex items-center justify-center rounded-lg";
 
   const variantStyles = {
     primary: `
       bg-[color:var(--theme-primary-accent)] text-[color:var(--theme-text-on-primary)] border border-transparent
-      hover:bg-blue-700
-      focus:ring-2 focus:ring-offset-2 focus:ring-blue-500
+      hover:bg-[color:var(--theme-primary-accent-hover)]
+      focus:ring-2 focus:ring-offset-2 focus:ring-[color:var(--theme-primary-accent)]
     `,
     secondary: `
-      bg-transparent text-[color:var(--theme-primary-accent)] border border-[color:var(--theme-primary-accent)]
-      hover:bg-blue-50
-      focus:ring-2 focus:ring-offset-2 focus:ring-blue-500
+      bg-white text-[color:var(--theme-text-primary)] border border-[color:var(--theme-border-primary)]
+      hover:bg-gray-50
+      focus:ring-2 focus:ring-offset-2 focus:ring-[color:var(--theme-primary-accent)]
     `,
     danger: `
-      bg-transparent text-[color:var(--theme-danger)] border border-[color:var(--theme-danger)]
+      bg-transparent text-[color:var(--theme-danger)] border border-transparent
       hover:bg-red-50
-      focus:ring-2 focus:ring-offset-2 focus:ring-red-500
     `,
     link: `
       bg-transparent text-[color:var(--theme-primary-accent)] border-none
       hover:underline
-      focus:underline focus:underline-offset-2
     `,
   };
 
@@ -45,7 +43,7 @@ export const Button: React.FC<ButtonProps> = React.memo(({
     lg: 'px-6 py-2.5 text-base',
   };
 
-  const disabledStyles = "opacity-50 cursor-not-allowed";
+  const disabledStyles = "opacity-60 cursor-not-allowed";
 
   return (
     <button

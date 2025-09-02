@@ -10,18 +10,18 @@ interface TabsComponentProps {
 
 export const TabsComponent: React.FC<TabsComponentProps> = React.memo(({ tabs, activeTab, onTabClick, className }) => {
   return (
-    <div className={`border-b border-[color:var(--theme-border-primary)] ${className || ''}`}>
-      <div className="overflow-x-auto">
-        <nav className="-mb-px flex space-x-6 justify-start sm:justify-center" aria-label="Tabs">
+    <div className={` ${className || ''}`}>
+      <div className="overflow-x-auto bg-gray-100 p-1 rounded-lg">
+        <nav className="flex space-x-1" aria-label="Tabs">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => onTabClick(tab.id)}
-              className={`whitespace-nowrap pb-3 px-1 border-b-2 font-medium text-sm transition-colors duration-200 ease-in-out focus:outline-none
+              className={`flex-1 whitespace-nowrap text-center py-2 px-4 font-medium text-sm transition-colors duration-200 ease-in-out focus:outline-none rounded-md
                 ${
                   activeTab === tab.id
-                    ? 'border-[color:var(--theme-primary-accent)] text-[color:var(--theme-primary-accent)]'
-                    : 'border-transparent text-[color:var(--theme-text-secondary)] hover:text-[color:var(--theme-text-primary)] hover:border-gray-300'
+                    ? 'bg-[color:var(--theme-bg-card)] text-[color:var(--theme-primary-accent)] shadow-sm'
+                    : 'text-[color:var(--theme-text-secondary)] hover:bg-gray-200'
                 }
               `}
               aria-current={activeTab === tab.id ? 'page' : undefined}

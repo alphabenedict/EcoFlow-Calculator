@@ -9,25 +9,27 @@ interface CheckboxProps extends React.InputHTMLAttributes<HTMLInputElement> {
 export const Checkbox: React.FC<CheckboxProps> = React.memo(({ label, id, helperText, labelClassName, ...props }) => {
   return (
     <div className="w-full">
-      <label htmlFor={id} className={`flex items-center ${labelClassName || ''}`} style={{ color: 'var(--theme-text-primary)'}}>
-        <input
-          id={id}
-          type="checkbox"
-          {...props}
-          className="form-checkbox h-4 w-4 rounded-sm mr-2 focus:ring-1 focus:ring-offset-0 focus:ring-[color:var(--theme-primary-accent)]"
-          style={{ 
-            borderColor: 'var(--theme-border-input)', 
-            color: 'var(--theme-primary-accent)',
-            backgroundColor: props.checked ? 'var(--theme-primary-accent)' : 'var(--theme-bg-card)',
-          }}
-        />
-        <span className="text-sm">{label}</span>
-      </label>
-      {helperText && (
-        <p className="mt-1 ml-6 text-xs" style={{ color: 'var(--theme-text-tertiary)'}} id={`${id}-helper-text`}>
-          {helperText}
-        </p>
-      )}
+        <div className="flex items-center justify-between">
+            <div className="flex-grow mr-4">
+                <label htmlFor={id} className={`text-sm font-medium text-[color:var(--theme-text-primary)] cursor-pointer ${labelClassName || ''}`}>
+                    {label}
+                </label>
+                {helperText && (
+                    <p className="mt-1 text-xs text-[color:var(--theme-text-secondary)]" id={`${id}-helper-text`}>
+                        {helperText}
+                    </p>
+                )}
+            </div>
+            <label className="toggle-switch">
+                <input
+                    id={id}
+                    type="checkbox"
+                    aria-describedby={helperText ? `${id}-helper-text` : undefined}
+                    {...props}
+                />
+                <span className="toggle-slider"></span>
+            </label>
+        </div>
     </div>
   );
 });

@@ -23,25 +23,21 @@ export const Select: React.FC<SelectProps> = React.memo(({ label, id, options, h
         id={id}
         {...props}
         aria-describedby={helperText ? `${id}-helper-text` : undefined}
-        style={{
-          backgroundColor: 'var(--theme-bg-input)',
-          color: 'var(--theme-text-primary)',
-        }}
         className={`block w-full pl-3 pr-10 py-2 text-base 
-                   border border-[color:var(--theme-border-input)] rounded-md shadow-sm
-                   focus:outline-none focus:ring-1 focus:ring-[color:var(--theme-primary-accent)] focus:border-[color:var(--theme-primary-accent)]
+                   border border-[color:var(--theme-border-primary)] rounded-lg shadow-sm
+                   focus:outline-none focus:ring-2 focus:ring-[color:var(--theme-border-input-focus)] focus:border-transparent
                    transition-colors duration-200
                    sm:text-sm
-                   ${props.disabled ? 'opacity-70 cursor-not-allowed bg-[color:var(--theme-bg-card-secondary)]' : ''}`}
+                   ${props.disabled ? 'opacity-70 cursor-not-allowed bg-gray-50' : 'bg-white'}`}
       >
         {options.map((option) => (
-          <option key={option.value} value={option.value} style={{ backgroundColor: 'var(--theme-bg-card)', color: 'var(--theme-text-primary)' }}>
+          <option key={option.value} value={option.value}>
             {option.label}
           </option>
         ))}
       </select>
       {helperText && (
-        <p className="mt-1 text-xs text-[color:var(--theme-text-tertiary)]" id={`${id}-helper-text`}>
+        <p className="mt-1.5 text-xs text-[color:var(--theme-text-secondary)]" id={`${id}-helper-text`}>
           {helperText}
         </p>
       )}

@@ -90,11 +90,6 @@ export const initialState: AppState = {
   isLoadingReport: false,
   activeInputTab: 'directPurchase',
   activeResultsTab: 'directPurchase',
-  openSections: {
-    products: true,
-    financials: true,
-    models: false,
-  },
   // Derived costs moved from component state to global state
   finalShippingCost: 0,
   selectedShippingRateUSD: 0,

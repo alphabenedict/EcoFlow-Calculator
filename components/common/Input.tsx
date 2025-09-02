@@ -24,21 +24,17 @@ export const Input: React.FC<InputProps> = React.memo(({ label, id, icon, helper
           id={id}
           {...props}
           aria-describedby={helperText ? `${id}-helper-text` : undefined}
-          style={{
-            backgroundColor: 'var(--theme-bg-input)',
-            color: 'var(--theme-text-primary)',
-          }}
           className={`form-input block w-full sm:text-sm 
                      py-2 px-3
-                     border border-[color:var(--theme-border-input)] rounded-md shadow-sm
-                     focus:outline-none focus:ring-1 focus:ring-[color:var(--theme-primary-accent)] focus:border-[color:var(--theme-primary-accent)]
+                     border border-[color:var(--theme-border-primary)] rounded-lg shadow-sm
+                     focus:outline-none focus:ring-2 focus:ring-[color:var(--theme-border-input-focus)] focus:border-transparent
                      transition-colors duration-200
                      ${icon ? 'pl-10' : ''} 
-                     ${props.disabled ? 'opacity-70 cursor-not-allowed bg-[color:var(--theme-bg-card-secondary)]' : ''}`}
+                     ${props.disabled ? 'opacity-70 cursor-not-allowed bg-gray-50' : 'bg-white'}`}
         />
       </div>
       {helperText && (
-        <p className="mt-1 text-xs text-[color:var(--theme-text-tertiary)]" id={`${id}-helper-text`}>
+        <p className="mt-1.5 text-xs text-[color:var(--theme-text-secondary)]" id={`${id}-helper-text`}>
           {helperText}
         </p>
       )}
