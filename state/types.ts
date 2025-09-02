@@ -7,7 +7,9 @@ import {
   CalculatedCosts,
   EnvironmentalImpactParams,
   EnvironmentalImpactResults,
-  ShippingCostBreakdown
+  ShippingCostBreakdown,
+  MaintParams,
+  TcoAnalysisResults
 } from '../types';
 
 export interface AppState {
@@ -82,6 +84,14 @@ export interface AppState {
   calculatedInstallationCost: number;
   calculatedAirGuardCostAnnual: number;
   calculatedUninstallationCost: number;
+
+  // TCO params
+  tcoMaintParams: MaintParams;
+  tcoInflationRate: number;
+  tcoProcurementPrices: Record<number, number>;
+  tcoUnitOverrides: Record<number, string>;
+  tcoAutoSync: boolean;
+  tcoAnalysisResults: TcoAnalysisResults | null;
 }
 
 export type AppAction =
@@ -114,4 +124,6 @@ export type AppAction =
       shippingBreakdown: ShippingCostBreakdown;
       selectedShippingRateUSD: number;
     }
-  };
+  }
+  | { type: 'SET_TCO_PARAMS'; payload: { maintParams: MaintParams; inflationRate: number; replacementsPerYear: number } }
+  | { type: 'SET_TCO_ANALYSIS_RESULTS', payload: TcoAnalysisResults | null };

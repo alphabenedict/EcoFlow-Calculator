@@ -417,6 +417,7 @@ export interface ReportData {
 
   environmentalImpactParams?: EnvironmentalImpactParams;
   environmentalImpactResults?: EnvironmentalImpactResults;
+  tcoAnalysisResults?: TcoAnalysisResults | null;
 }
 
 export enum ExistingFilterType {
@@ -509,4 +510,20 @@ export interface TcoParamsSet {
   maintParams: Omit<MaintParams, 'numAHUs'>; // numAHUs is dynamic
   disposalReplacementsPerYear: number;
   inflationRate: number;
+}
+
+export interface TcoYearlyProjection {
+    year: number;
+    existing: { filter: number; labor: number; energy: number; total: number; };
+    dp: { capex: number; airguard: number; energy: number; total: number; };
+    sub: { service: number; energy: number; total: number; };
+    lease: { downPayment: number; leasePayment: number; energy: number; total: number; };
+}
+
+export interface TcoAnalysisResults {
+    projection: {
+        data: TcoYearlyProjection[];
+        totals: { existing: number; dp: number; sub: number; lease: number; };
+        savings: { dp: number; sub: number; lease: number; };
+    };
 }

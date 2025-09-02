@@ -4,9 +4,14 @@ import {
     EnvironmentalImpactParams,
     EnvironmentalImpactResults,
     EnvironmentalImpactResultItem,
-    AHUDetail
+    AHUDetail,
+    TcoAnalysisResults,
+    CalculatedCosts,
+    Currency,
+    MaintParams,
+    ExistingFilter
 } from '../types';
-import { FILTER_ARRANGEMENTS } from '../constants';
+import { FILTER_ARRANGEMENTS, EXCHANGE_RATES_FROM_USD } from '../constants';
 
 // Internal helper to calculate the energy consumption for a single group of AHUs
 const calculateEnergyForAHUGroup = (
@@ -119,4 +124,116 @@ export const calculateEnvironmentalImpact = (
         },
         disposalImpact,
     };
+};
+
+interface TcoCalculationInputs {
+  envImpactResults: EnvironmentalImpactResults;
+  directPurchaseCosts: CalculatedCosts | null;
+  subscriptionCosts: CalculatedCosts | null;
+  leasingCosts: CalculatedCosts | null;
+  envImpactParams: EnvironmentalImpactParams;
+  tcoMaintParams: MaintParams;
+  tcoInflationRate: number;
+  tcoProcurementPrices: Record<number, number>;
+  tcoUnitOverrides: Record<number, string>;
+  currency: Currency;
+  leasingPeriodMonths: number;
+}
+
+export const calculateTcoAnalysis = (inputs: TcoCalculationInputs): TcoAnalysisResults | null => {
+  const {
+    envImpactResults, directPurchaseCosts, subscriptionCosts, leasingCosts,
+    envImpactParams, tcoMaintParams, tcoInflationRate, tcoProcurementPrices,
+    tcoUnitOverrides, currency, leasingPeriodMonths
+  } = inputs;
+
+  if (!envImpactResults) return null;
+
+  const usdToCurrentRate = EXCHANGE_RATES_FROM_USD[currency] || 1;
+
+  const aggregatedFilters = envImpactParams.ahuDetails.reduce((acc, ahu) => {
+    const arrangement = FILTER_ARRANGEMENTS[ahu.existingFilterType];
+    if (arrangement) {
+      arrangement.filters.forEach(f => {
+        const existing = acc.get(f.id);
+        if (existing) {
+          existing.totalUnits += f.unitsPerAHU * ahu.quantity;
+        } else {
+          acc.set(f.id, { filter: f, totalUnits: f.unitsPerAHU * ahu.quantity });
+        }
+      });
+    }
+    return acc;
+  }, new Map<number, { filter: ExistingFilter; totalUnits: number }>());
+
+  const aggregatedFiltersArray = Array.from(aggregatedFilters.values());
+
+  const existingAnnualFilterCost_base = aggregatedFiltersArray.reduce((sum, { filter, totalUnits }) => {
+    const unitsString = tcoUnitOverrides[filter.id];
+    const unitsToUse = unitsString !== undefined ? (parseInt(unitsString, 10) || 0) : totalUnits;
+    const unitPrice = tcoProcurementPrices[filter.id] !== undefined ? tcoProcurementPrices[filter.id] : filter.unitPrice;
+    const priceInCurrentCurrency = unitPrice * usdToCurrentRate;
+    return sum + (priceInCurrentCurrency * unitsToUse * tcoMaintParams.changeVisits);
+  }, 0);
+
+  const totalMaintHours = (tcoMaintParams.cleaningVisits * tcoMaintParams.cleaningHours) + (tcoMaintParams.changeVisits * tcoMaintParams.changeHours);
+  const existingAnnualLaborCost_base = totalMaintHours * tcoMaintParams.hvacRate * tcoMaintParams.numAHUs * usdToCurrentRate;
+  const existingAnnualEnergyCost_base = envImpactResults.existingFilter.annualEnergyCost * usdToCurrentRate;
+  
+  const nafasAnnualEnergyCost_base = envImpactResults.ecoflowFilter.annualEnergyCost * usdToCurrentRate;
+
+  const projectionData = Array.from({ length: 10 }, (_, i) => {
+    const year = i + 1;
+    const inflationMultiplier = Math.pow(1 + (tcoInflationRate / 100), year - 1);
+    
+    const existing = {
+      filter: existingAnnualFilterCost_base * inflationMultiplier,
+      labor: existingAnnualLaborCost_base * inflationMultiplier,
+      energy: existingAnnualEnergyCost_base * inflationMultiplier,
+      get total() { return this.filter + this.labor + this.energy; }
+    };
+
+    const nafas_energy = nafasAnnualEnergyCost_base * inflationMultiplier;
+
+    const dp = {
+      capex: (year === 1) ? (directPurchaseCosts?.finalPrice || 0) : 0,
+      airguard: (year > 1 && directPurchaseCosts) ? (directPurchaseCosts.calculatedAirGuardCostAnnual || 0) * inflationMultiplier : 0,
+      energy: nafas_energy,
+      get total() { return this.capex + this.airguard + this.energy; }
+    };
+
+    const sub = {
+      service: (subscriptionCosts?.annualRecurringRevenue || 0), // Assuming ARR is fixed and doesn't inflate
+      energy: nafas_energy,
+      get total() { return this.service + this.energy; }
+    };
+
+    const lease = {
+      downPayment: (year === 1) ? (leasingCosts?.downPaymentAmount || 0) : 0,
+      leasePayment: year <= (leasingPeriodMonths / 12) ? (leasingCosts?.totalMonthlyClientOutlayForLease || 0) * 12 : 0,
+      energy: nafas_energy,
+      get total() { return this.downPayment + this.leasePayment + this.energy; }
+    };
+
+    return { year, existing, dp, sub, lease };
+  });
+
+  const totals = {
+    existing: projectionData.reduce((s, p) => s + p.existing.total, 0),
+    dp: projectionData.reduce((s, p) => s + p.dp.total, 0),
+    sub: projectionData.reduce((s, p) => s + p.sub.total, 0),
+    lease: projectionData.reduce((s, p) => s + p.lease.total, 0)
+  };
+  
+  return {
+    projection: {
+      data: projectionData,
+      totals,
+      savings: {
+        dp: totals.existing - totals.dp,
+        sub: totals.existing - totals.sub,
+        lease: totals.existing - totals.lease,
+      }
+    }
+  };
 };

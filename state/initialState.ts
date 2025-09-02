@@ -20,7 +20,9 @@ import {
   DEFAULT_CUSTOM_UNINSTALLATION_COST,
   DEFAULT_USE_CUSTOM_SHIPPING_COST,
   DEFAULT_CUSTOM_SHIPPING_COST,
-  TAX_PROFILE
+  TAX_PROFILE,
+  TCO_PRESETS,
+  DEFAULT_AHU_DETAIL
 } from '../constants';
 import { AppState } from './types';
 
@@ -96,4 +98,15 @@ export const initialState: AppState = {
   calculatedInstallationCost: 0,
   calculatedAirGuardCostAnnual: 0,
   calculatedUninstallationCost: 0,
+
+  // TCO params
+  tcoMaintParams: {
+    ...TCO_PRESETS[ShipToDestination.Indonesia].maintParams,
+    numAHUs: DEFAULT_ENVIRONMENTAL_IMPACT_PARAMS.ahuDetails.reduce((sum, d) => sum + d.quantity, 0),
+  },
+  tcoInflationRate: TCO_PRESETS[ShipToDestination.Indonesia].inflationRate,
+  tcoProcurementPrices: {},
+  tcoUnitOverrides: {},
+  tcoAutoSync: true,
+  tcoAnalysisResults: null,
 };

@@ -1,5 +1,6 @@
 
 
+
 import * as React from 'react';
 import { EnvironmentalImpactParams, EnvironmentalImpactResults, ExistingFilterType, Currency, CalculatedCosts, ShipToDestination, AHUDetail, ExistingFilter, SDGEquivalencies } from '../../types';
 import { Input } from '../common/Input';
@@ -19,22 +20,15 @@ import {
 } from '../../constants';
 import { LoadingSpinner } from '../common/LoadingSpinner';
 import { CollapsibleSection } from '../common/CollapsibleSection';
+import { AppState, AppAction } from '../../state/types';
 
 interface EnvironmentalImpactViewProps {
-  params: EnvironmentalImpactParams;
-  results: EnvironmentalImpactResults | null;
+  state: AppState;
+  dispatch: React.Dispatch<AppAction>;
   onParamsChange: <K extends keyof EnvironmentalImpactParams>(
     paramName: K,
     value: EnvironmentalImpactParams[K]
   ) => void;
-  currency: Currency;
-  directPurchaseCosts: CalculatedCosts | null;
-  subscriptionCosts: CalculatedCosts | null; 
-  leasingCosts: CalculatedCosts | null;
-  shipToDestination: ShipToDestination;
-  autoSyncEnvFactors: boolean;
-  setAutoSyncEnvFactors: (value: boolean) => void;
-  leasingPeriodMonths?: number;
 }
 
 const KPICard: React.FC<{ title: string; value: string; unit?: string; subValue?: string; className?: string; icon?: React.ReactNode }> = ({ title, value, unit, subValue, className, icon }) => (
@@ -102,51 +96,32 @@ const calculateSDGEquivalencies = (
 
 
 export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = React.memo(({
-    params,
-    results,
-    onParamsChange,
+    state,
+    dispatch,
+    onParamsChange
+}) => {
+  const { 
+    envImpactParams: params, 
+    envImpactResults: results,
     currency,
-    directPurchaseCosts,
-    subscriptionCosts, 
-    leasingCosts,
     shipToDestination,
     autoSyncEnvFactors,
-    setAutoSyncEnvFactors,
-    leasingPeriodMonths
-}) => {
+    tcoAutoSync,
+    tcoMaintParams,
+    tcoInflationRate,
+    tcoProcurementPrices,
+    tcoUnitOverrides,
+    tcoAnalysisResults: tcoAnalysis,
+  } = state;
+
   const [isConfigExpanded, setIsConfigExpanded] = React.useState(true);
   const [isResultsExpanded, setIsResultsExpanded] = React.useState(true);
   const [equivalencyYears, setEquivalencyYears] = React.useState(5);
   
-  const totalAHUsFromParams = React.useMemo(() => params.ahuDetails.reduce((sum, detail) => sum + detail.quantity, 0), [params.ahuDetails]);
-
-  const [autoSyncTcoParams, setAutoSyncTcoParams] = React.useState<boolean>(true);
+  const handleStateChange = (key: keyof AppState, value: any) => {
+    dispatch({ type: 'SET_STATE_VALUE', payload: { key, value } });
+  };
   
-  const [maintParams, setMaintParams] = React.useState({
-    ...TCO_PRESETS[shipToDestination].maintParams,
-    numAHUs: totalAHUsFromParams,
-  });
-  
-  const [inflationRate, setInflationRate] = React.useState(TCO_PRESETS[shipToDestination].inflationRate);
-
-  // Sync maintenance AHU count with operational params AHU count
-  React.useEffect(() => {
-    setMaintParams(prev => ({...prev, numAHUs: totalAHUsFromParams}));
-  }, [totalAHUsFromParams]);
-
-  // Sync TCO presets with ship to destination
-  React.useEffect(() => {
-    if (autoSyncTcoParams) {
-      const preset = TCO_PRESETS[shipToDestination];
-      setMaintParams(prev => ({
-        ...preset.maintParams,
-        numAHUs: prev.numAHUs, // Keep the dynamic numAHUs
-      }));
-      setInflationRate(preset.inflationRate);
-      onParamsChange('replacementsPerYear', preset.disposalReplacementsPerYear);
-    }
-  }, [shipToDestination, autoSyncTcoParams, onParamsChange]);
-
   const aggregatedFilters = React.useMemo(() => {
     const filtersMap = new Map<number, { filter: ExistingFilter, totalUnits: number }>();
     if (!params.ahuDetails) return [];
@@ -170,24 +145,32 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = R
     return Array.from(filtersMap.values());
   }, [params.ahuDetails]);
 
-  const [procurementPrices, setProcurementPrices] = React.useState<Record<number, number>>({});
-
   React.useEffect(() => {
     const newPrices: Record<number, number> = {};
     aggregatedFilters.forEach(({ filter }) => {
-        if (procurementPrices[filter.id] === undefined) {
+        if (tcoProcurementPrices[filter.id] === undefined) {
              newPrices[filter.id] = filter.unitPrice;
         }
     });
     if(Object.keys(newPrices).length > 0) {
-        setProcurementPrices(prev => ({...prev, ...newPrices}));
+        handleStateChange('tcoProcurementPrices', {...tcoProcurementPrices, ...newPrices});
     }
   }, [aggregatedFilters]);
   
   const handleProcurementPriceChange = (id: number, value: string) => {
-      setProcurementPrices(prev => ({...prev, [id]: parseFloat(value) || 0 }));
+      handleStateChange('tcoProcurementPrices', {...tcoProcurementPrices, [id]: parseFloat(value) || 0 });
   }
-
+  
+  const handleProcurementUnitChange = (id: number, value: string) => {
+    const defaultTotalUnits = aggregatedFilters.find(f => f.filter.id === id)?.totalUnits;
+    if (value === String(defaultTotalUnits)) {
+        const newOverrides = { ...tcoUnitOverrides };
+        delete newOverrides[id];
+        handleStateChange('tcoUnitOverrides', newOverrides);
+    } else {
+        handleStateChange('tcoUnitOverrides', { ...tcoUnitOverrides, [id]: value });
+    }
+  };
 
   const handleGlobalNumericParamChange = (paramName: keyof EnvironmentalImpactParams, event: React.ChangeEvent<HTMLInputElement>) => {
     onParamsChange(paramName, parseFloat(event.target.value) || 0 as any);
@@ -240,9 +223,7 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = R
 
   const handleFilterChangesChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const visits = Number(event.target.value) || 0;
-    // Update local state for maintenance cost calculation
-    setMaintParams(prev => ({ ...prev, changeVisits: visits }));
-    // Update global state for disposal impact calculation
+    handleStateChange('tcoMaintParams', {...tcoMaintParams, changeVisits: visits});
     onParamsChange('replacementsPerYear', visits);
   };
 
@@ -259,110 +240,14 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = R
     return num.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
   };
   
-  const tcoAnalysis = React.useMemo(() => {
-    if (!results) return null;
-
-    // 1. Calculate Year 1 Base Costs
-    const existingAnnualFilterCost_base = aggregatedFilters.reduce((sum, { filter, totalUnits }) => {
-        const unitPrice = procurementPrices[filter.id] !== undefined ? procurementPrices[filter.id] : filter.unitPrice;
-        const priceInCurrentCurrency = unitPrice * usdToCurrentRate;
-        return sum + (priceInCurrentCurrency * totalUnits * maintParams.changeVisits);
-    }, 0);
-
-    const totalMaintHours = (maintParams.cleaningVisits * maintParams.cleaningHours) + (maintParams.changeVisits * maintParams.changeHours);
-    const existingAnnualLaborCost_base = totalMaintHours * maintParams.hvacRate * maintParams.numAHUs * usdToCurrentRate;
-    const existingAnnualEnergyCost_base = results.existingFilter.annualEnergyCost;
-    
-    const nafasAnnualEnergyCost_base = results.ecoflowFilter.annualEnergyCost;
-    
-    // 2. Project costs over 10 years with detailed breakdown
-    const projectionData = Array.from({ length: 10 }, (_, i) => {
-      const year = i + 1;
-      const inflationMultiplier = Math.pow(1 + (inflationRate / 100), year - 1);
-      
-      const existing = {
-          filter: existingAnnualFilterCost_base * inflationMultiplier,
-          labor: existingAnnualLaborCost_base * inflationMultiplier,
-          energy: existingAnnualEnergyCost_base * usdToCurrentRate * inflationMultiplier,
-          get total() { return this.filter + this.labor + this.energy; }
-      };
-
-      const nafas_energy = nafasAnnualEnergyCost_base * usdToCurrentRate * inflationMultiplier;
-
-      const dp = {
-          capex: (year === 1) ? (directPurchaseCosts?.finalPrice || 0) : 0,
-          airguard: (year > 1 && directPurchaseCosts) ? (directPurchaseCosts.calculatedAirGuardCostAnnual || 0) * inflationMultiplier : 0,
-          energy: nafas_energy,
-          get total() { return this.capex + this.airguard + this.energy; }
-      };
-
-      const sub = {
-          service: (subscriptionCosts?.annualRecurringRevenue || 0) * inflationMultiplier,
-          energy: nafas_energy,
-          get total() { return this.service + this.energy; }
-      };
-
-      const lease = {
-          downPayment: (year === 1) ? (leasingCosts?.downPaymentAmount || 0) : 0,
-          leasePayment: leasingPeriodMonths !== undefined && year <= (leasingPeriodMonths/12) ? (leasingCosts?.totalMonthlyClientOutlayForLease || 0) * 12 : 0,
-          energy: nafas_energy,
-          get total() { return this.downPayment + this.leasePayment + this.energy; }
-      };
-
-      return { year, existing, dp, sub, lease };
-    });
-
-    // 3. Calculate Totals and Savings
-    const totals = {
-      existing: projectionData.reduce((s, p) => s + p.existing.total, 0),
-      dp: projectionData.reduce((s, p) => s + p.dp.total, 0),
-      sub: projectionData.reduce((s, p) => s + p.sub.total, 0),
-      lease: projectionData.reduce((s, p) => s + p.lease.total, 0)
-    };
-    
-    return {
-      projection: {
-          data: projectionData,
-          totals,
-          savings: {
-              dp: totals.existing - totals.dp,
-              sub: totals.existing - totals.sub,
-              lease: totals.existing - totals.lease,
-          }
-      }
-    };
-  }, [aggregatedFilters, procurementPrices, maintParams, inflationRate, results, directPurchaseCosts, subscriptionCosts, leasingCosts, currency, usdToCurrentRate, leasingPeriodMonths]);
-
-  // FIX: Calculate total annual operational savings for the KPI card
   const annualOperationalSavings = React.useMemo(() => {
-    if (!results || !directPurchaseCosts) {
-        // Fallback to just energy savings if other data isn't ready
-        return results ? results.annualSavings.cost * usdToCurrentRate : 0;
-    }
-
-    // 1. Existing System's Annual Operational Cost
-    const existingFilterProcurementCost = aggregatedFilters.reduce((sum, { filter, totalUnits }) => {
-        const unitPriceUSD = procurementPrices[filter.id] !== undefined ? procurementPrices[filter.id] : filter.unitPrice;
-        return sum + (unitPriceUSD * totalUnits * maintParams.changeVisits);
-    }, 0) * usdToCurrentRate;
-
-    const totalMaintHours = (maintParams.cleaningVisits * maintParams.cleaningHours) + (maintParams.changeVisits * maintParams.changeHours);
-    const existingLaborCost = (totalMaintHours * maintParams.hvacRate * maintParams.numAHUs) * usdToCurrentRate;
-
-    const existingEnergyCost = results.existingFilter.annualEnergyCost * usdToCurrentRate;
-
-    const totalExistingAnnualCost = existingFilterProcurementCost + existingLaborCost + existingEnergyCost;
-
-    // 2. Nafas Solution's Annual Operational Cost
-    const nafasAirGuardCost = directPurchaseCosts.calculatedAirGuardCostAnnual || 0;
-    const nafasEnergyCost = results.ecoflowFilter.annualEnergyCost * usdToCurrentRate;
-
-    const totalNafasAnnualCost = nafasAirGuardCost + nafasEnergyCost;
-
-    // 3. Return the difference
-    return totalExistingAnnualCost - totalNafasAnnualCost;
-
-  }, [results, directPurchaseCosts, aggregatedFilters, procurementPrices, maintParams, usdToCurrentRate]);
+    if (!results || !state.directPurchaseCosts || !tcoAnalysis) return 0;
+    const year1ExistingCost = tcoAnalysis.projection.data[0]?.existing.total || 0;
+    const year2ExistingCost = tcoAnalysis.projection.data[1]?.existing.total || 0; // Use year 2 for a non-capex year
+    const year2NafasCost = tcoAnalysis.projection.data[1]?.dp.total || 0;
+    if (year2ExistingCost === 0 || year2NafasCost === 0) return 0; // Not ready
+    return year2ExistingCost - year2NafasCost;
+  }, [results, state.directPurchaseCosts, tcoAnalysis]);
 
 
   const EnergyIcon = () => <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M11 3a1 1 0 10-2 0v1.586l-3.293-3.293a1 1 0 10-1.414 1.414L6.586 5H5a1 1 0 100 2h1.586l-3.293 3.293a1 1 0 101.414 1.414L8 8.414V10a1 1 0 102 0v-1.586l3.293 3.293a1 1 0 101.414-1.414L11.414 8H13a1 1 0 100 2h-1.586l3.293-3.293a1 1 0 10-1.414-1.414L12 3.586V3z" /></svg>;
@@ -408,7 +293,7 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = R
               ))}
               <Button onClick={handleAddAhuDetail} variant="secondary" size="sm">+ Add AHU Group</Button>
               <div className="mt-4 pt-3 border-t text-sm border-[color:var(--theme-border-secondary)]">
-                <p><strong>Total AHUs Entered:</strong> {totalAHUsFromParams}</p>
+                <p><strong>Total AHUs Entered:</strong> {tcoMaintParams.numAHUs}</p>
               </div>
 
               <SectionHeader title="General Parameters" className="mt-6" />
@@ -428,37 +313,42 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = R
                 <Input id="energyCost_per_kWh" label={`Energy Cost (${currencySymbol}/kWh)`} type="number" value={params.energyCost_per_kWh * usdToCurrentRate} onChange={handleEnergyCostChange} step="0.001" disabled={autoSyncEnvFactors} helperText={autoSyncEnvFactors ? `Auto-set for ${shipToDestination}` : 'Manual input'}/>
                 <Input id="energyToCarbonFactor_kgCO2e_per_kWh" label="Carbon Factor (kgCO₂e/kWh)" type="number" value={params.energyToCarbonFactor_kgCO2e_per_kWh} onChange={(e) => handleGlobalNumericParamChange('energyToCarbonFactor_kgCO2e_per_kWh', e)} step="0.001" disabled={autoSyncEnvFactors} helperText={autoSyncEnvFactors ? `Auto-set for ${shipToDestination}` : 'Manual input'}/>
               </div>
-              <Checkbox id="auto-sync-factors" label={`Auto-update energy/carbon factors based on project location (${shipToDestination})`} checked={autoSyncEnvFactors} onChange={(e) => setAutoSyncEnvFactors(e.target.checked)} />
-              <Checkbox id="auto-sync-tco-params" label={`Auto-update maintenance & inflation based on project location (${shipToDestination})`} checked={autoSyncTcoParams} onChange={(e) => setAutoSyncTcoParams(e.target.checked)} />
+              <Checkbox id="auto-sync-factors" label={`Auto-update energy/carbon factors based on project location (${shipToDestination})`} checked={autoSyncEnvFactors} onChange={(e) => handleStateChange('autoSyncEnvFactors', e.target.checked)} />
+              <Checkbox id="auto-sync-tco-params" label={`Auto-update maintenance & inflation based on project location (${shipToDestination})`} checked={tcoAutoSync} onChange={(e) => handleStateChange('tcoAutoSync', e.target.checked)} />
 
               <SectionHeader title="Existing System: Maintenance Costs" className="mt-6" />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                 <Input label="HVAC Technician Rate (USD/hr)" type="number" value={maintParams.hvacRate} onChange={e => setMaintParams({...maintParams, hvacRate: Number(e.target.value)})} disabled={autoSyncTcoParams} helperText={autoSyncTcoParams ? `Auto-set for ${shipToDestination}` : ''} />
-                 <Input label="Cleaning Visits/Yr (per AHU)" type="number" value={maintParams.cleaningVisits} onChange={e => setMaintParams({...maintParams, cleaningVisits: Number(e.target.value)})} disabled={autoSyncTcoParams} helperText={autoSyncTcoParams ? `Auto-set for ${shipToDestination}` : ''} />
-                 <Input label="Cleaning Hours/Visit" type="number" value={maintParams.cleaningHours} onChange={e => setMaintParams({...maintParams, cleaningHours: Number(e.target.value)})} disabled={autoSyncTcoParams} helperText={autoSyncTcoParams ? `Auto-set for ${shipToDestination}` : ''} />
-                 <Input label="Filter Changes / Year" type="number" value={maintParams.changeVisits} onChange={handleFilterChangesChange} disabled={autoSyncTcoParams} helperText="Affects both maintenance costs & disposal impact." />
-                 <Input label="Change Hours/Visit" type="number" value={maintParams.changeHours} onChange={e => setMaintParams({...maintParams, changeHours: Number(e.target.value)})} disabled={autoSyncTcoParams} helperText={autoSyncTcoParams ? `Auto-set for ${shipToDestination}` : ''} />
+                 <Input label="HVAC Technician Rate (USD/hr)" type="number" value={tcoMaintParams.hvacRate} onChange={e => handleStateChange('tcoMaintParams', {...tcoMaintParams, hvacRate: Number(e.target.value)})} disabled={tcoAutoSync} helperText={tcoAutoSync ? `Auto-set for ${shipToDestination}` : ''} />
+                 <Input label="Cleaning Visits/Yr (per AHU)" type="number" value={tcoMaintParams.cleaningVisits} onChange={e => handleStateChange('tcoMaintParams', {...tcoMaintParams, cleaningVisits: Number(e.target.value)})} disabled={tcoAutoSync} helperText={tcoAutoSync ? `Auto-set for ${shipToDestination}` : ''} />
+                 <Input label="Cleaning Hours/Visit" type="number" value={tcoMaintParams.cleaningHours} onChange={e => handleStateChange('tcoMaintParams', {...tcoMaintParams, cleaningHours: Number(e.target.value)})} disabled={tcoAutoSync} helperText={tcoAutoSync ? `Auto-set for ${shipToDestination}` : ''} />
+                 <Input label="Filter Changes / Year" type="number" value={tcoMaintParams.changeVisits} onChange={handleFilterChangesChange} disabled={tcoAutoSync} helperText="Affects both maintenance costs & disposal impact." />
+                 <Input label="Change Hours/Visit" type="number" value={tcoMaintParams.changeHours} onChange={e => handleStateChange('tcoMaintParams', {...tcoMaintParams, changeHours: Number(e.target.value)})} disabled={tcoAutoSync} helperText={tcoAutoSync ? `Auto-set for ${shipToDestination}` : ''} />
               </div>
 
               <SectionHeader title="Existing System: Filter Procurement Costs" className="mt-6" />
-                {aggregatedFilters.length > 0 ? aggregatedFilters.map(({ filter, totalUnits }) => (
+                {aggregatedFilters.length > 0 ? aggregatedFilters.map(({ filter, totalUnits }) => {
+                 const unitsValue = tcoUnitOverrides[filter.id] !== undefined ? tcoUnitOverrides[filter.id] : totalUnits;
+                 const unitsForCalc = parseInt(String(unitsValue), 10) || 0;
+                 return (
                  <div key={filter.id} className="grid grid-cols-1 sm:grid-cols-3 gap-x-3 gap-y-2 items-end">
                     <div className="text-sm text-[color:var(--theme-text-secondary)] sm:col-span-3">{filter.type} {filter.dimensions}</div>
-                    <Input type="number" value={procurementPrices[filter.id] || ''} onChange={e => handleProcurementPriceChange(filter.id, e.target.value)} aria-label={`Unit price for ${filter.type}`} helperText="Unit Price (USD)" />
-                    <div>
-                         <label className="block text-xs font-medium mb-1 text-[color:var(--theme-text-secondary)]">Total Units / Change</label>
-                        <div className="p-2 border border-[color:var(--theme-border-input)] rounded-md bg-[color:var(--theme-bg-card-secondary)]">
-                            <p className="text-sm font-medium">{formatNumber(totalUnits)}</p>
-                        </div>
-                    </div>
+                    <Input type="number" value={tcoProcurementPrices[filter.id] || ''} onChange={e => handleProcurementPriceChange(filter.id, e.target.value)} aria-label={`Unit price for ${filter.type}`} helperText="Unit Price (USD)" />
+                    <Input
+                        label="Total Units / Change"
+                        type="number"
+                        value={unitsValue}
+                        onChange={e => handleProcurementUnitChange(filter.id, e.target.value)}
+                        aria-label={`Total units for ${filter.type}`}
+                    />
                     <div>
                         <label className="block text-xs font-medium mb-1 text-[color:var(--theme-text-secondary)]">Total Cost / Change</label>
                          <div className="p-2 border border-[color:var(--theme-border-input)] rounded-md bg-[color:var(--theme-bg-card-secondary)]">
-                            <p className="text-sm font-medium">{formatCurrencyVal((procurementPrices[filter.id] || filter.unitPrice) * totalUnits * usdToCurrentRate)}</p>
+                            <p className="text-sm font-medium">{formatCurrencyVal((tcoProcurementPrices[filter.id] || filter.unitPrice) * unitsForCalc * usdToCurrentRate)}</p>
                         </div>
                     </div>
                  </div>
-              )) : (
+                 );
+              }) : (
                 <p className="text-sm text-center text-[color:var(--theme-text-tertiary)] bg-gray-50 py-4 rounded-md">Select an "Existing Filter Type" for an AHU to see predicted procurement costs.</p>
               )}
 
@@ -471,7 +361,7 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = R
 
 
               <SectionHeader title="Projections" className="mt-6" />
-              <Input label="Annual Inflation Rate (%)" type="number" value={inflationRate} onChange={e => setInflationRate(Number(e.target.value))} disabled={autoSyncTcoParams} helperText={autoSyncTcoParams ? `Auto-set for ${shipToDestination}` : ''} />
+              <Input label="Annual Inflation Rate (%)" type="number" value={tcoInflationRate} onChange={e => handleStateChange('tcoInflationRate', Number(e.target.value))} disabled={tcoAutoSync} helperText={tcoAutoSync ? `Auto-set for ${shipToDestination}` : ''} />
             </div>
           </Card>
         </div>
@@ -569,10 +459,10 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = R
             )}
 
             {[
-                { model: 'dp', title: 'Existing System vs. Nafas - Direct Purchase', data: tcoAnalysis.projection, savings: tcoAnalysis.projection.savings.dp },
-                { model: 'lease', title: 'Existing System vs. Nafas - Financing Lease', data: tcoAnalysis.projection, savings: tcoAnalysis.projection.savings.lease },
-                { model: 'sub', title: 'Existing System vs. Nafas - Subscription', data: tcoAnalysis.projection, savings: tcoAnalysis.projection.savings.sub },
-            ].map(comparison => (
+                { model: 'dp', title: 'Existing System vs. Nafas - Direct Purchase', data: tcoAnalysis.projection, savings: tcoAnalysis.projection.savings.dp, enabled: !!state.directPurchaseCosts },
+                { model: 'lease', title: 'Existing System vs. Nafas - Financing Lease', data: tcoAnalysis.projection, savings: tcoAnalysis.projection.savings.lease, enabled: !!state.leasingCosts },
+                { model: 'sub', title: 'Existing System vs. Nafas - Subscription', data: tcoAnalysis.projection, savings: tcoAnalysis.projection.savings.sub, enabled: !!state.subscriptionCosts },
+            ].filter(c => c.enabled).map(comparison => (
             <Card key={comparison.model} title={comparison.title}>
                  <div className="overflow-x-auto">
                     <table className="min-w-full text-sm">
@@ -610,7 +500,7 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = R
                                     <td className="py-3 px-6 text-right text-gray-700">{formatCurrencyVal(nafasCost.energy)}</td>
                                 </tr>
 
-                                {comparison.model === 'lease' && leasingCosts ? (
+                                {comparison.model === 'lease' && state.leasingCosts ? (
                                     <>
                                         <tr className="border-b border-gray-200">
                                             <td className="py-3 px-6 text-gray-700 font-medium">{yearData.year === 1 ? 'Upfront Outlay' : 'Annual Service Fee'}</td>

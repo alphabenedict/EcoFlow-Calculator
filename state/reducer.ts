@@ -57,6 +57,20 @@ export const appReducer = (state: AppState, action: AppAction): AppState => {
       return { ...state, ...action.payload };
     case 'SET_SHIPPING_COSTS':
       return { ...state, ...action.payload };
+    case 'SET_TCO_PARAMS': {
+      const { maintParams, inflationRate, replacementsPerYear } = action.payload;
+      return {
+        ...state,
+        tcoMaintParams: maintParams,
+        tcoInflationRate: inflationRate,
+        envImpactParams: {
+          ...state.envImpactParams,
+          replacementsPerYear: replacementsPerYear,
+        },
+      };
+    }
+    case 'SET_TCO_ANALYSIS_RESULTS':
+      return { ...state, tcoAnalysisResults: action.payload };
     default:
       return state;
   }

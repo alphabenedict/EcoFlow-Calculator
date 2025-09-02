@@ -49,20 +49,6 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
     let sectionCounter = 1;
     const reportTitleForHeader = data.projectName || "Nafas Strategic Report";
 
-    // This hook is passed to autoTable to add headers/footers on pages it creates automatically.
-    const drawPageHook = (hookData: any) => {
-        if (!isDryRun) {
-            // Add the standard footer to every page.
-            pdfHelpers.addPageFooter(doc, totalPages);
-            
-            // If autoTable has added a new page, update our page counter and add the header.
-            if (hookData.pageNumber > pdfHelpers.getCurrentPage()) {
-                pdfHelpers.setCurrentPage(hookData.pageNumber);
-                pdfHelpers.addPageHeader(doc, reportTitleForHeader);
-            }
-        }
-    };
-
     // Add the header to the first page of the main content.
     if (!isDryRun) {
         pdfHelpers.addPageHeader(doc, reportTitleForHeader);
@@ -74,15 +60,15 @@ const renderReportContent = (doc: jsPDF, data: ReportData, initialYPos: number, 
         yPos = pdfHelpers.renderAiRecommendationSection(doc, data, yPos, sectionCounter++, reportTitleForHeader, isDryRun, totalPages);
     }
     
-    yPos = pdfHelpers.renderInputsSection(doc, data, yPos, sectionCounter++, reportTitleForHeader, drawPageHook, isDryRun, totalPages);
+    yPos = pdfHelpers.renderInputsSection(doc, data, yPos, sectionCounter++, reportTitleForHeader, isDryRun, totalPages);
     
-    yPos = pdfHelpers.renderFinancialResultsSection(doc, data, yPos, sectionCounter++, reportTitleForHeader, drawPageHook, isDryRun, totalPages);
+    yPos = pdfHelpers.renderFinancialResultsSection(doc, data, yPos, sectionCounter++, reportTitleForHeader, isDryRun, totalPages);
 
     if (data.environmentalImpactParams && data.environmentalImpactResults) {
-        yPos = pdfHelpers.renderEnvironmentalSection(doc, data, yPos, sectionCounter++, reportTitleForHeader, drawPageHook, isDryRun, totalPages);
+        yPos = pdfHelpers.renderEnvironmentalSection(doc, data, yPos, sectionCounter++, reportTitleForHeader, isDryRun, totalPages);
     }
 
-    // Add the footer to the very last page.
+    // Add the footer to the very last page. This ensures it appears even if the last section doesn't trigger a new page.
     if (!isDryRun) {
       pdfHelpers.addPageFooter(doc, totalPages);
     }

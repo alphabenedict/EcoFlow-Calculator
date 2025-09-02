@@ -661,7 +661,7 @@ export const DEFAULT_COMMON_PARAMS_BASE: CommonPricingParamsBase = {
   currency: Currency.USD,
   cogsPercentage: 40,
   materialDiscountPercentage: 0,
-  referralFeePercentage: 5,
+  referralFeePercentage: 0,
   shippingCost: 0,
   shipToDestination: ShipToDestination.Indonesia,
   incoterm: Incoterm.CIF,
@@ -679,9 +679,9 @@ export const DEFAULT_COMMON_PARAMS_BASE: CommonPricingParamsBase = {
 export const DEFAULT_DIRECT_PURCHASE_PARAMS: Omit<DirectPurchasePricingParams, 'targetGM'> = {
   ...DEFAULT_COMMON_PARAMS_BASE,
   sellingPriceDiscountPercentage: 0,
-  includeShippingInCOGS: false, 
+  includeShippingInCOGS: true, 
   includeInstallationInCOGS: true,
-  includeFirstYearAirGuardInCOGS: false,
+  includeFirstYearAirGuardInCOGS: true,
   includeUninstallationInCOGS: true,
 };
 
@@ -725,7 +725,7 @@ export const DEFAULT_LEASING_PARAMS: Omit<LeasingPricingParams, 'targetGM'> = {
   sellingPriceDiscountPercentage: 0,
   leasingPeriodMonths: 24, 
   residualValuePercentage: LEASING_RESIDUAL_VALUE_SCHEDULES[BuildingType.BalancedUse][2], 
-  interestRateAnnual: 5, // This is Nafas's rate to client
+  interestRateAnnual: 6.5, // This is Nafas's rate to client
   downPaymentPercentage: DEFAULT_LEASING_DOWN_PAYMENT_PERCENTAGE,
   bundleAirGuardInLease: true, 
   useNafasBankFinancing: DEFAULT_USE_NAFAS_BANK_FINANCING,

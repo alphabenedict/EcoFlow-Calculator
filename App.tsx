@@ -2,6 +2,8 @@
 
 
 
+
+
 import * as React from 'react';
 import { useReducer, useEffect, useMemo, useCallback } from 'react';
 import { appReducer } from './state/reducer';
@@ -50,7 +52,8 @@ import {
   PER_UNIT_INSTALLATION_COST_USD,
   PER_UNIT_AIRGUARD_SERVICE_COST_ANNUAL_USD,
   PER_UNIT_UNINSTALLATION_COST_USD,
-  TAX_PROFILE
+  TAX_PROFILE,
+  TCO_PRESETS
 } from './constants';
 import {
   calculateDirectPurchaseCosts,
@@ -62,7 +65,7 @@ import {
   calculateAdvancedShippingCost
 } from './services/pricingService';
 import { generatePdfReport } from './services/pdfReportService';
-import { calculateEnvironmentalImpact } from './services/environmentalImpactService';
+import { calculateEnvironmentalImpact, calculateTcoAnalysis } from './services/environmentalImpactService';
 
 const App: React.FC = () => {
   const [state, dispatch] = useReducer(appReducer, initialState);
@@ -87,6 +90,7 @@ const App: React.FC = () => {
     finalShippingCost, selectedShippingRateUSD, calculatedInstallationCost,
     calculatedAirGuardCostAnnual, calculatedUninstallationCost,
     globalMaterialDiscountPercentage,
+    tcoMaintParams, tcoInflationRate, tcoProcurementPrices, tcoUnitOverrides, tcoAutoSync, tcoAnalysisResults
   } = state;
 
   const pricingModelTabs: Tab[] = [
@@ -244,6 +248,45 @@ const App: React.FC = () => {
     }
   }, [shipToDestination, autoSyncEnvFactors]);
 
+  // TCO Calculations Orchestration
+  useEffect(() => {
+    if (tcoAutoSync) {
+      const preset = TCO_PRESETS[shipToDestination];
+      const totalAHUs = envImpactParams.ahuDetails.reduce((sum, detail) => sum + detail.quantity, 0);
+      dispatch({
+        type: 'SET_TCO_PARAMS',
+        payload: {
+          maintParams: { ...preset.maintParams, numAHUs: totalAHUs },
+          inflationRate: preset.inflationRate,
+          replacementsPerYear: preset.disposalReplacementsPerYear,
+        }
+      });
+    }
+  }, [shipToDestination, tcoAutoSync, envImpactParams.ahuDetails]);
+
+  useEffect(() => {
+    const totalAHUs = envImpactParams.ahuDetails.reduce((sum, detail) => sum + detail.quantity, 0);
+    if (tcoMaintParams.numAHUs !== totalAHUs) {
+        handleStateChange('tcoMaintParams', {...tcoMaintParams, numAHUs: totalAHUs});
+    }
+  }, [envImpactParams.ahuDetails, tcoMaintParams]);
+  
+  useEffect(() => {
+    if(envImpactResults) {
+        const tcoResults = calculateTcoAnalysis({
+            envImpactResults, directPurchaseCosts, subscriptionCosts, leasingCosts,
+            envImpactParams, tcoMaintParams, tcoInflationRate, tcoProcurementPrices,
+            tcoUnitOverrides, currency, leasingPeriodMonths
+        });
+        dispatch({ type: 'SET_TCO_ANALYSIS_RESULTS', payload: tcoResults });
+    }
+  }, [
+    envImpactResults, directPurchaseCosts, subscriptionCosts, leasingCosts,
+    envImpactParams, tcoMaintParams, tcoInflationRate, tcoProcurementPrices,
+    tcoUnitOverrides, currency, leasingPeriodMonths
+  ]);
+
+
   const handleEnvImpactParamsChange = useCallback(<K extends keyof EnvironmentalImpactParams>(
     paramName: K,
     value: EnvironmentalImpactParams[K]
@@ -265,7 +308,10 @@ const App: React.FC = () => {
       subscriptionResults: subscriptionCosts, 
       leasingResults: leasingCosts,
       airguardOnlyResults: airguardOnlyCosts,
-      aiRecommendationContent: null, aiRecommendationGroundingSources: [], environmentalImpactParams: envImpactParams, environmentalImpactResults: envImpactResults,
+      aiRecommendationContent: null, aiRecommendationGroundingSources: [], 
+      environmentalImpactParams: envImpactParams, 
+      environmentalImpactResults: envImpactResults,
+      tcoAnalysisResults: tcoAnalysisResults,
     };
     try {
       generatePdfReport(reportData);
@@ -379,17 +425,9 @@ const App: React.FC = () => {
                   {activeResultsTab === 'airguardOnly' && <AirGuardOnlyView costs={airguardOnlyCosts} currency={currency} />}
                   {activeResultsTab === 'environmentalImpact' && (
                     <EnvironmentalImpactView
-                      params={envImpactParams}
-                      results={envImpactResults}
+                      state={state}
+                      dispatch={dispatch}
                       onParamsChange={handleEnvImpactParamsChange}
-                      currency={currency}
-                      directPurchaseCosts={directPurchaseCosts}
-                      subscriptionCosts={subscriptionCosts}
-                      leasingCosts={leasingCosts}
-                      shipToDestination={shipToDestination}
-                      autoSyncEnvFactors={autoSyncEnvFactors}
-                      setAutoSyncEnvFactors={(value) => handleStateChange('autoSyncEnvFactors', value)}
-                      leasingPeriodMonths={leasingPeriodMonths}
                     />
                   )}
                 </div>
