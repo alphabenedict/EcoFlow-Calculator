@@ -4,6 +4,8 @@
 
 
 
+
+
 import { Product, Currency, DirectPurchasePricingParams, SubscriptionPricingParams, LeasingPricingParams, AirGuardOnlyPricingParams, ShipToDestination, Incoterm, ShippingRate, ExistingFilterType, EnvironmentalImpactParams, SDGEquivalencyFactors, SubscriptionPricePoint, ProductCategory, CommonPricingParamsBase, AHUDetail, BuildingType, TcoParamsSet, ExistingFilter, ShippingRules, SurchargeItem, TaxProfileItem } from './types';
 
 // Standard Ecoflow markup percentage used to derive base cost from a retail price
@@ -756,7 +758,8 @@ export const EXCHANGE_RATES_FROM_USD: { [key in Currency]: number } = {
   [Currency.SGD]: 1.35,
 };
 
-export const GEMINI_MODEL_TEXT = 'gemini-2.5-flash-preview-04-17';
+// FIX: Updated model name to 'gemini-2.5-flash' per guidelines.
+export const GEMINI_MODEL_TEXT = 'gemini-2.5-flash';
 export const DIRECT_PURCHASE_SELLING_PRICE_MARKUP_PERCENTAGE = ECOFLOW_STANDARD_MARKUP_PERCENTAGE;
 
 export const SHIPPING_RATES: ShippingRate[] = [

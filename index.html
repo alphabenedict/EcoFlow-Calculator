@@ -120,6 +120,68 @@
     input:checked + .toggle-slider:before {
         transform: translateX(16px);
     }
+    
+    /* Tooltip styles */
+    .tooltip-container {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      cursor: help;
+    }
+
+    .tooltip-text {
+      visibility: hidden;
+      width: 280px;
+      background-color: #374151; /* --theme-text-primary */
+      color: #fff;
+      text-align: left;
+      border-radius: 6px;
+      padding: 8px 12px;
+      position: absolute;
+      z-index: 10;
+      bottom: 125%; /* Position above the icon */
+      left: 50%;
+      margin-left: -140px; /* Use half of the width to center the tooltip */
+      opacity: 0;
+      transition: opacity 0.2s;
+      font-size: 12px;
+      font-weight: normal;
+      line-height: 1.5;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      pointer-events: none;
+    }
+
+    .tooltip-text::after {
+      content: "";
+      position: absolute;
+      top: 100%; /* At the bottom of the tooltip */
+      left: 50%;
+      margin-left: -5px;
+      border-width: 5px;
+      border-style: solid;
+      border-color: #374151 transparent transparent transparent;
+    }
+
+    .tooltip-container:hover .tooltip-text {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    .info-icon {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background-color: #d1d5db; /* gray-300 */
+      color: white;
+      text-align: center;
+      font-size: 11px;
+      line-height: 16px;
+      font-weight: bold;
+      margin-left: 6px;
+      font-family: 'Inter', sans-serif;
+    }
+
   </style>
 <script type="importmap">
 {

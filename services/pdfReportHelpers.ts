@@ -1,6 +1,5 @@
 
 
-
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { ReportData, Currency, CalculatedCosts, EnvironmentalImpactParams, EnvironmentalImpactResults, AHUDetail, GroundingChunk, LeasingPricingParams, BuildingType, SDGEquivalencies, YearlySubscriptionBreakdownItem, YearlyLeasingClientPaymentItem, NafasBankLoanAmortizationItem, Product, ProductQuantity, TcoAnalysisResults } from '../types';
@@ -121,6 +120,29 @@ const autoTableHook = (isDryRun: boolean, reportTitle: string, totalPageCount: n
     };
 };
 
+const calculatePdfAnnualOperationalSavings = (data: ReportData): { value: number, perspective: string } => {
+    const tco = data.tcoAnalysisResults;
+    if (!tco || !tco.projection.data || tco.projection.data.length < 2) return { value: 0, perspective: 'N/A' };
+
+    const year2ExistingCost = tco.projection.data[1].existing.total;
+    
+    // Prioritize DP, then Lease, then Sub
+    if (data.directPurchaseResults) {
+        const year2NafasCost = tco.projection.data[1].dp.total;
+        return { value: year2ExistingCost - year2NafasCost, perspective: 'vs Direct Purchase' };
+    }
+    if (data.leasingResults) {
+        const year2NafasCost = tco.projection.data[1].lease.total;
+        return { value: year2ExistingCost - year2NafasCost, perspective: 'vs Financing Lease' };
+    }
+    if (data.subscriptionResults) {
+        const year2NafasCost = tco.projection.data[1].sub.total;
+        return { value: year2ExistingCost - year2NafasCost, perspective: 'vs Subscription' };
+    }
+
+    return { value: 0, perspective: 'N/A' };
+};
+
 
 // SECTION RENDERERS
 export const addTitlePage = (doc: jsPDF, data: ReportData) => {
@@ -187,7 +209,8 @@ export const renderInputsSection = (doc: jsPDF, data: ReportData, yPos: number, 
     const headerRowStyle = {
         fillColor: BRAND_BLUE,
         textColor: '#ffffff',
-        fontStyle: 'bold' as const,
+// FIX: Removed `as const` from fontStyle to fix TypeScript error.
+        fontStyle: 'bold',
         halign: 'center' as const,
     };
 
@@ -254,7 +277,7 @@ export const renderInputsSection = (doc: jsPDF, data: ReportData, yPos: number, 
         startY: yPos,
         body: allInputsBody,
         theme: 'grid',
-        columnStyles: { 0: { fontStyle: 'bold' as const, textColor: TEXT_COLOR_DARK } },
+        columnStyles: { 0: { fontStyle: 'bold', textColor: TEXT_COLOR_DARK } },
         didDrawPage: hook
     });
     yPos = (doc as any).lastAutoTable.finalY + 5;
@@ -282,7 +305,8 @@ const renderDetailedMaterialCostTable = (doc: jsPDF, yPos: number, title: string
         foot: [['Total Material Cost (Nafas)', '', '', formatCurrencyForPdf(totalMaterialCost, currency)]],
         theme: 'grid',
         headStyles: { fillColor: BRAND_BLUE },
-        footStyles: { fillColor: BACKGROUND_LIGHT_GREY, textColor: TEXT_COLOR_DARK, fontStyle: 'bold' as const },
+// FIX: Removed `as const` from fontStyle to fix TypeScript error.
+        footStyles: { fillColor: BACKGROUND_LIGHT_GREY, textColor: TEXT_COLOR_DARK, fontStyle: 'bold' },
         didDrawPage: hook,
     });
     
@@ -313,6 +337,7 @@ export const renderFinancialResultsSection = (doc: jsPDF, data: ReportData, yPos
     if(data.directPurchaseResults) {
         yPos = addSubTitle(doc, "Direct Purchase - Detailed Breakdown", yPos, reportTitle, isDryRun, totalPages);
         const dp = data.directPurchaseResults;
+// FIX: Removed `as const` from fontStyle to fix TypeScript error.
         const dpData = [
             ['Net Material Cost', formatCurrencyForPdf(dp.breakdown.material, currency)],
             ['Supplier Material Discount', formatCurrencyForPdf(dp.discountAmount, currency)],
@@ -320,13 +345,13 @@ export const renderFinancialResultsSection = (doc: jsPDF, data: ReportData, yPos
             ['Installation', formatCurrencyForPdf(dp.calculatedInstallationCost, currency)],
             ['1st Year AirGuard', formatCurrencyForPdf(dp.firstYearAirGuardCostForDP, currency)],
             ['Uninstallation', formatCurrencyForPdf(dp.calculatedUninstallationCost, currency)],
-            [{ content: 'Total Direct Costs (COGS)', styles: { fontStyle: 'bold' as const } }, { content: formatCurrencyForPdf(dp.costOfGoodsSold, currency), styles: { fontStyle: 'bold' as const } }],
+            [{ content: 'Total Direct Costs (COGS)', styles: { fontStyle: 'bold' } }, { content: formatCurrencyForPdf(dp.costOfGoodsSold, currency), styles: { fontStyle: 'bold' } }],
             ['Original Selling Price', formatCurrencyForPdf(dp.originalSellingPrice, currency)],
             ['Selling Price Discount', formatCurrencyForPdf(dp.sellingPriceDiscountAmount, currency)],
-            [{ content: 'Final Selling Price', styles: { fontStyle: 'bold' as const } }, { content: formatCurrencyForPdf(dp.finalSellingPrice, currency), styles: { fontStyle: 'bold' as const } }],
+            [{ content: 'Final Selling Price', styles: { fontStyle: 'bold' } }, { content: formatCurrencyForPdf(dp.finalSellingPrice, currency), styles: { fontStyle: 'bold' } }],
             ['Referral Fee', formatCurrencyForPdf(dp.referralFeeAmount, currency)],
-            [{ content: 'Net Profit', styles: { fontStyle: 'bold' as const } }, { content: formatCurrencyForPdf(dp.grossProfitAmount, currency), styles: { fontStyle: 'bold' as const } }],
-            [{ content: 'Gross Margin', styles: { fontStyle: 'bold' as const } }, { content: formatPercentageForPdf(dp.grossMarginPercentage), styles: { fontStyle: 'bold' as const } }]
+            [{ content: 'Net Profit', styles: { fontStyle: 'bold' } }, { content: formatCurrencyForPdf(dp.grossProfitAmount, currency), styles: { fontStyle: 'bold' } }],
+            [{ content: 'Gross Margin', styles: { fontStyle: 'bold' } }, { content: formatPercentageForPdf(dp.grossMarginPercentage), styles: { fontStyle: 'bold' } }]
         ];
         autoTable(doc, { startY: yPos, body: dpData, theme: 'grid', didDrawPage: hook });
         yPos = (doc as any).lastAutoTable.finalY + 7;
@@ -337,8 +362,9 @@ export const renderFinancialResultsSection = (doc: jsPDF, data: ReportData, yPos
     if(data.leasingResults) {
         yPos = addSubTitle(doc, "Financing Lease - Detailed Breakdown", yPos, reportTitle, isDryRun, totalPages);
         const ls = data.leasingResults;
+// FIX: Removed `as const` from fontStyle to fix TypeScript error.
         const lsData = [
-            [{ content: 'Lease Financial Structure', colSpan: 2, styles: { fontStyle: 'bold' as const, fillColor: BACKGROUND_LIGHT_GREY } }],
+            [{ content: 'Lease Financial Structure', colSpan: 2, styles: { fontStyle: 'bold', fillColor: BACKGROUND_LIGHT_GREY } }],
             ['Total Selling Price to Client', formatCurrencyForPdf(ls.finalSellingPrice, currency)],
             ['Cost (Hardware + Install + Ship)', formatCurrencyForPdf(ls.costOfGoodsSold, currency)],
             ['Bundled AirGuard Cost', formatCurrencyForPdf(ls.totalAirGuardCostForLease, currency)],
@@ -346,14 +372,14 @@ export const renderFinancialResultsSection = (doc: jsPDF, data: ReportData, yPos
             ['NEW Cost with Bank Interest', formatCurrencyForPdf(ls.nafasCostWithBankInterest, currency)],
             ['Gross Margin (on Selling Price)', formatPercentageForPdf(ls.grossMarginForLeasePricing)],
             ['Tenor (Client Lease Period)', formatNumberForPdf(data.leasingInputs.periodMonths, 0, ' mos')],
-            [{ content: 'Client Payment Breakdown', colSpan: 2, styles: { fontStyle: 'bold' as const, fillColor: BACKGROUND_LIGHT_GREY } }],
+            [{ content: 'Client Payment Breakdown', colSpan: 2, styles: { fontStyle: 'bold', fillColor: BACKGROUND_LIGHT_GREY } }],
             ['Client Down Payment', `${formatCurrencyForPdf(ls.downPaymentAmount, currency)} (${formatPercentageForPdf(data.leasingInputs.downPaymentPercentage)})`],
             ['Amount Financed by Client', formatCurrencyForPdf(ls.clientAmountToPayNoInterest, currency)],
             ['Client Interest Rate (Annual)', formatPercentageForPdf(data.leasingInputs.interestRateAnnual)],
             ['Total Interest Paid by Client', formatCurrencyForPdf(ls.totalClientInterest, currency)],
-            [{ content: 'Final Monthly Installment', styles: { fontStyle: 'bold' as const } }, { content: formatCurrencyForPdf(ls.monthlyPaymentWithInterest, currency), styles: { fontStyle: 'bold' as const } }],
-            [{ content: 'Total Payments (DP + Installments + RV)', styles: { fontStyle: 'bold' as const } }, { content: formatCurrencyForPdf(ls.totalRevenueWithInterest, currency), styles: { fontStyle: 'bold' as const } }],
-            [{ content: 'Profitability', colSpan: 2, styles: { fontStyle: 'bold' as const, fillColor: BACKGROUND_LIGHT_GREY } }],
+            [{ content: 'Final Monthly Installment', styles: { fontStyle: 'bold' } }, { content: formatCurrencyForPdf(ls.monthlyPaymentWithInterest, currency), styles: { fontStyle: 'bold' } }],
+            [{ content: 'Total Payments (DP + Installments + RV)', styles: { fontStyle: 'bold' } }, { content: formatCurrencyForPdf(ls.totalRevenueWithInterest, currency), styles: { fontStyle: 'bold' } }],
+            [{ content: 'Profitability', colSpan: 2, styles: { fontStyle: 'bold', fillColor: BACKGROUND_LIGHT_GREY } }],
             ['Total Profit', formatCurrencyForPdf(ls.leaseProfit, currency)],
             ['Resulting GM (%)', formatPercentageForPdf(ls.calculatedLeaseGM)],
             ['GM Change from Interest', formatPercentageForPdf(ls.gmDifference)],
@@ -380,18 +406,19 @@ export const renderFinancialResultsSection = (doc: jsPDF, data: ReportData, yPos
     if(data.subscriptionResults) {
         yPos = addSubTitle(doc, "Subscription - Detailed Breakdown", yPos, reportTitle, isDryRun, totalPages);
         const sub = data.subscriptionResults;
+// FIX: Removed `as const` from fontStyle to fix TypeScript error.
         const subData = [
             ['Original Monthly Price', formatCurrencyForPdf(sub.originalSellingPrice, currency)],
             ['Monthly Discount', formatCurrencyForPdf(sub.sellingPriceDiscountAmount, currency)],
-            [{ content: 'Final Monthly Price', styles: { fontStyle: 'bold' as const } }, { content: formatCurrencyForPdf(sub.finalSellingPrice, currency), styles: { fontStyle: 'bold' as const } }],
+            [{ content: 'Final Monthly Price', styles: { fontStyle: 'bold' } }, { content: formatCurrencyForPdf(sub.finalSellingPrice, currency), styles: { fontStyle: 'bold' } }],
             ['Annual Recurring Revenue (ARR)', formatCurrencyForPdf(sub.annualRecurringRevenue, currency)],
             ['Total Revenue (Full Term)', formatCurrencyForPdf(sub.totalSubscriptionRevenue, currency)],
             ['Upfront Investment (COGS)', formatCurrencyForPdf(sub.costOfGoodsSold, currency)],
             ['Total AirGuard Cost (Full Term)', formatCurrencyForPdf((sub.calculatedAirGuardCostAnnual || 0) * (data.subscriptionInputs.periodMonths / 12), currency)],
             ['Total Uninstallation Cost', formatCurrencyForPdf(sub.calculatedUninstallationCost, currency)],
             ['Total Referral Fee (Full Term)', formatCurrencyForPdf(sub.referralFeeAmount, currency)],
-            [{ content: 'Total Costs (Full Term)', styles: { fontStyle: 'bold' as const } }, { content: formatCurrencyForPdf(sub.totalSubscriptionCost, currency), styles: { fontStyle: 'bold' as const } }],
-            [{ content: 'Total Profit (Full Term)', styles: { fontStyle: 'bold' as const } }, { content: formatCurrencyForPdf(sub.subscriptionProfit, currency), styles: { fontStyle: 'bold' as const } }],
+            [{ content: 'Total Costs (Full Term)', styles: { fontStyle: 'bold' } }, { content: formatCurrencyForPdf(sub.totalSubscriptionCost, currency), styles: { fontStyle: 'bold' } }],
+            [{ content: 'Total Profit (Full Term)', styles: { fontStyle: 'bold' } }, { content: formatCurrencyForPdf(sub.subscriptionProfit, currency), styles: { fontStyle: 'bold' } }],
             ['Resulting GM', formatPercentageForPdf(sub.calculatedSubscriptionGM)],
             ['Payback Period', formatNumberForPdf(sub.paybackPeriodMonths, 1, ' mos')]
         ];
@@ -410,14 +437,15 @@ export const renderFinancialResultsSection = (doc: jsPDF, data: ReportData, yPos
     if(data.airguardOnlyResults) {
         yPos = addSubTitle(doc, "AirGuard Service Only - Detailed Breakdown", yPos, reportTitle, isDryRun, totalPages);
         const ag = data.airguardOnlyResults;
+// FIX: Removed `as const` from fontStyle to fix TypeScript error.
         const agData = [
             ['Monthly Service Price', formatCurrencyForPdf(ag.monthlyServicePrice, currency)],
             ['Original Annual Price', formatCurrencyForPdf(ag.originalSellingPrice, currency)],
             ['Discount Amount (Annual)', formatCurrencyForPdf(ag.sellingPriceDiscountAmount, currency)],
-            [{ content: 'Final Annual Price', styles: { fontStyle: 'bold' as const } }, { content: formatCurrencyForPdf(ag.finalSellingPrice, currency), styles: { fontStyle: 'bold' as const } }],
-            [{ content: 'Total Contract Value', styles: { fontStyle: 'bold' as const } }, { content: formatCurrencyForPdf(ag.totalTermPrice, currency), styles: { fontStyle: 'bold' as const } }],
+            [{ content: 'Final Annual Price', styles: { fontStyle: 'bold' } }, { content: formatCurrencyForPdf(ag.finalSellingPrice, currency), styles: { fontStyle: 'bold' } }],
+            [{ content: 'Total Contract Value', styles: { fontStyle: 'bold' } }, { content: formatCurrencyForPdf(ag.totalTermPrice, currency), styles: { fontStyle: 'bold' } }],
             ['Total Referral Fee (over term)', formatCurrencyForPdf(ag.referralFeeAmount, currency)],
-            [{ content: 'Total Profit (over term)', styles: { fontStyle: 'bold' as const } }, { content: formatCurrencyForPdf(ag.grossProfitAmount, currency), styles: { fontStyle: 'bold' as const } }]
+            [{ content: 'Total Profit (over term)', styles: { fontStyle: 'bold' } }, { content: formatCurrencyForPdf(ag.grossProfitAmount, currency), styles: { fontStyle: 'bold' } }]
         ];
         autoTable(doc, { startY: yPos, body: agData, theme: 'grid', didDrawPage: hook });
         yPos = (doc as any).lastAutoTable.finalY + 7;
@@ -457,7 +485,8 @@ const renderTcoComparisonTables = (doc: jsPDF, yPos: number, data: ReportData, r
         const body: any[] = [];
         tcoAnalysisResults.projection.data.forEach(yearData => {
             const nafasCost = yearData[comp.model as 'dp' | 'sub' | 'lease'];
-            body.push([{ content: `Year ${yearData.year}`, colSpan: 3, styles: { fontStyle: 'bold' as const, fillColor: BACKGROUND_LIGHT_GREY } }]);
+// FIX: Removed `as const` from fontStyle to fix TypeScript error.
+            body.push([{ content: `Year ${yearData.year}`, colSpan: 3, styles: { fontStyle: 'bold', fillColor: BACKGROUND_LIGHT_GREY } }]);
             body.push(['Filter Procurement', formatCurrencyForPdf(yearData.existing.filter, currency), (yearData.year === 1 && comp.model === 'dp') ? formatCurrencyForPdf(0, currency) : 'N/A']);
             body.push(['Maintenance Labor', formatCurrencyForPdf(yearData.existing.labor, currency), (yearData.year === 1 && comp.model === 'dp') ? formatCurrencyForPdf(0, currency) : 'N/A']);
             body.push(['Energy', formatCurrencyForPdf(yearData.existing.energy, currency), formatCurrencyForPdf(nafasCost.energy, currency)]);
@@ -466,27 +495,26 @@ const renderTcoComparisonTables = (doc: jsPDF, yPos: number, data: ReportData, r
             let nafasValue = 0;
             if (comp.model === 'dp') {
                 nafasLabel = yearData.year === 1 ? 'Upfront Cost (Capex)' : 'AirGuard Service Fee';
-                // FIX: Use type assertion to access properties on the union type `nafasCost`.
                 nafasValue = (nafasCost as typeof yearData.dp).capex + (nafasCost as typeof yearData.dp).airguard;
             } else if (comp.model === 'sub') {
                 nafasLabel = 'Subscription Fee';
-                // FIX: Use type assertion to access properties on the union type `nafasCost`.
                 nafasValue = (nafasCost as typeof yearData.sub).service;
             } else if (comp.model === 'lease') {
                 nafasLabel = yearData.year === 1 ? 'Upfront Outlay' : 'Annual Service Fee';
-                // FIX: Use type assertion to access properties on the union type `nafasCost`.
                 nafasValue = (nafasCost as typeof yearData.lease).downPayment + (nafasCost as typeof yearData.lease).leasePayment;
             }
             body.push([nafasLabel, yearData.year === 1 ? 'N/A' : formatCurrencyForPdf(0, currency), formatCurrencyForPdf(nafasValue, currency)]);
-            body.push([{ content: 'Year Total', styles: { fontStyle: 'bold' as const } }, { content: formatCurrencyForPdf(yearData.existing.total, currency), styles: { fontStyle: 'bold' as const } }, { content: formatCurrencyForPdf(nafasCost.total, currency), styles: { fontStyle: 'bold' as const } }]);
+// FIX: Removed `as const` from fontStyle to fix TypeScript error.
+            body.push([{ content: 'Year Total', styles: { fontStyle: 'bold' } }, { content: formatCurrencyForPdf(yearData.existing.total, currency), styles: { fontStyle: 'bold' } }, { content: formatCurrencyForPdf(nafasCost.total, currency), styles: { fontStyle: 'bold' } }]);
         });
 
         const totals = tcoAnalysisResults.projection.totals;
         const savings = tcoAnalysisResults.projection.savings;
 
+// FIX: Removed `as const` from fontStyle and halign to fix TypeScript error.
         const foot = [
-            [{ content: 'Total 10-Year Cost', styles: { fontStyle: 'bold' as const } }, { content: formatCurrencyForPdf(totals.existing, currency), styles: { fontStyle: 'bold' as const } }, { content: formatCurrencyForPdf(totals[comp.model as 'dp' | 'sub' | 'lease'], currency), styles: { fontStyle: 'bold' as const } }],
-            [{ content: 'Total 10-Year Savings vs Existing', colSpan: 2, styles: { fontStyle: 'bold' as const, halign: 'right' as const } }, { content: formatCurrencyForPdf(savings[comp.model as 'dp' | 'sub' | 'lease'], currency), styles: { fontStyle: 'bold' as const } }]
+            [{ content: 'Total 10-Year Cost', styles: { fontStyle: 'bold' } }, { content: formatCurrencyForPdf(totals.existing, currency), styles: { fontStyle: 'bold' } }, { content: formatCurrencyForPdf(totals[comp.model as 'dp' | 'sub' | 'lease'], currency), styles: { fontStyle: 'bold' } }],
+            [{ content: 'Total 10-Year Savings vs Existing', colSpan: 2, styles: { fontStyle: 'bold', halign: 'right' } }, { content: formatCurrencyForPdf(savings[comp.model as 'dp' | 'sub' | 'lease'], currency), styles: { fontStyle: 'bold' } }]
         ];
 
         autoTable(doc, {
@@ -513,34 +541,76 @@ export const renderEnvironmentalSection = (doc: jsPDF, data: ReportData, yPos: n
     const params = data.environmentalImpactParams;
 
     yPos = addSectionTitle(doc, "Environmental & TCO Analysis", yPos, sectionCounter, reportTitle, isDryRun, totalPages);
+
+    // --- 1. KPI Summary ---
+    yPos = addSubTitle(doc, "Nafas Solution: Annual Savings Summary", yPos, reportTitle, isDryRun, totalPages);
+    const savings = calculatePdfAnnualOperationalSavings(data);
+
+    autoTable(doc, {
+        startY: yPos,
+        body: [
+            [{ content: '', styles: { minCellHeight: 25 } }, { content: '', styles: { minCellHeight: 25 } }],
+            [{ content: '', styles: { minCellHeight: 25 } }, { content: '', styles: { minCellHeight: 25 } }]
+        ],
+        theme: 'plain',
+        didDrawCell: (hookData) => {
+            if (hookData.section === 'body' && !isDryRun) {
+                doc.setFillColor(BACKGROUND_LIGHT_GREY);
+                doc.setDrawColor(BORDER_COLOR_LIGHT);
+                doc.roundedRect(hookData.cell.x, hookData.cell.y, hookData.cell.width, hookData.cell.height, 2, 2, 'FD');
+                
+                let title = '', value = '', unit = '', subtitle = '';
+                
+                if (hookData.row.index === 0 && hookData.column.index === 0) {
+                    title = 'Energy Saved';
+                    value = formatNumberForPdf(results.annualSavings.energy_kWh, 0);
+                    unit = 'kWh/year';
+                } else if (hookData.row.index === 0 && hookData.column.index === 1) {
+                    title = 'Operating Budget Saved';
+                    value = formatCurrencyForPdf(savings.value, currency, 0);
+                    unit = '/year';
+                    subtitle = savings.perspective;
+                } else if (hookData.row.index === 1 && hookData.column.index === 0) {
+                    title = 'Energy CO₂e Reduced';
+                    value = formatNumberForPdf(results.annualSavings.co2_kgCO2e, 0);
+                    unit = 'kg CO₂e/year';
+                } else if (hookData.row.index === 1 && hookData.column.index === 1) {
+                    title = 'Hidden Emissions Avoided';
+                    value = formatNumberForPdf(results.disposalImpact?.totalAnnualCo2e_kg, 0);
+                    unit = 'kg CO₂e/year';
+                    subtitle = 'From filter manufacturing & disposal';
+                }
+                
+                doc.setFontSize(9);
+                doc.setFont('helvetica', 'normal');
+                doc.setTextColor(TEXT_COLOR_MEDIUM);
+                doc.text(title, hookData.cell.x + 3, hookData.cell.y + 6);
+
+                doc.setFontSize(16);
+                doc.setFont('helvetica', 'bold');
+                doc.setTextColor(BRAND_BLUE);
+                const valueWidth = doc.getTextWidth(value);
+                doc.text(value, hookData.cell.x + 3, hookData.cell.y + 14);
+
+                if (unit) {
+                    doc.setFontSize(10);
+                    doc.setFont('helvetica', 'normal');
+                    doc.setTextColor(TEXT_COLOR_LIGHT);
+                    doc.text(unit, hookData.cell.x + 4 + valueWidth, hookData.cell.y + 14);
+                }
+
+                if (subtitle) {
+                    doc.setFontSize(7);
+                    doc.setTextColor(TEXT_COLOR_LIGHT);
+                    doc.text(subtitle, hookData.cell.x + 3, hookData.cell.y + 19, { maxWidth: hookData.cell.width - 6 });
+                }
+            }
+        },
+        didDrawPage: hook,
+    });
+    yPos = (doc as any).lastAutoTable.finalY + 7;
     
-    yPos = addSubTitle(doc, "Input Parameters", yPos, reportTitle, isDryRun, totalPages);
-    const ahuData = params.ahuDetails.map(d => [d.name, d.quantity, formatNumberForPdf(d.airVolume_m3hr, 0, ' m³/hr'), EXISTING_FILTER_OPTIONS.find(f => f.value === d.existingFilterType)?.label || 'N/A', formatNumberForPdf(d.existingFilterPressureDrop_Pa, 0, ' Pa')]);
-    autoTable(doc, { startY: yPos, head: [['AHU Group', 'Qty', 'Air Volume', 'Existing Filter', 'Pressure Drop']], body: ahuData, theme: 'grid', headStyles: { fillColor: BRAND_BLUE }, didDrawPage: hook });
-    yPos = (doc as any).lastAutoTable.finalY + 7;
-    const operationalData = [['Avg. Fan Efficiency', formatPercentageForPdf(params.fanEfficiencyPercentage)], ['Operation', `${params.operationHoursPerDay} hrs/day, ${params.operationDaysPerYear} days/yr`], ['Energy Cost', formatCurrencyForPdf(params.energyCost_per_kWh, currency, 3) + '/kWh'], ['Carbon Factor', formatNumberForPdf(params.energyToCarbonFactor_kgCO2e_per_kWh, 3, ' kgCO₂e/kWh')]];
-    autoTable(doc, { startY: yPos, body: operationalData, theme: 'grid', didDrawPage: hook });
-    yPos = (doc as any).lastAutoTable.finalY + 7;
-
-    yPos = addSubTitle(doc, "Annual Savings & Reductions", yPos, reportTitle, isDryRun, totalPages);
-    const savingsData = [
-        ['', 'Existing System', 'Nafas Solution', 'Annual Savings'],
-        ['Energy Consumption (kWh)', formatNumberForPdf(results.existingFilter.annualEnergyConsumption_kWh), formatNumberForPdf(results.ecoflowFilter.annualEnergyConsumption_kWh), formatNumberForPdf(results.annualSavings.energy_kWh)],
-        ['Energy Cost', formatCurrencyForPdf(results.existingFilter.annualEnergyCost, currency, 0), formatCurrencyForPdf(results.ecoflowFilter.annualEnergyCost, currency, 0), formatCurrencyForPdf(results.annualSavings.cost, currency, 0)],
-        ['Energy CO₂e (kg)', formatNumberForPdf(results.existingFilter.annualCO2Emissions_kgCO2e), formatNumberForPdf(results.ecoflowFilter.annualCO2Emissions_kgCO2e), formatNumberForPdf(results.annualSavings.co2_kgCO2e)],
-    ];
-    autoTable(doc, { startY: yPos, head: [savingsData[0]], body: savingsData.slice(1), theme: 'grid', headStyles: { fillColor: BRAND_BLUE }, didDrawPage: hook });
-    yPos = (doc as any).lastAutoTable.finalY + 7;
-    
-    if (results.disposalImpact) {
-        yPos = addSubTitle(doc, "Hidden Emissions from Traditional Filters (Annual)", yPos, reportTitle, isDryRun, totalPages);
-        const disposalData = [['Annual Filter Waste', formatNumberForPdf(results.disposalImpact.annualDisposedWeight_kg, 2, ' kg')], ['CO₂e from Manufacturing', formatNumberForPdf(results.disposalImpact.annualManufacturingCo2e_kg, 2, ' kg')], ['CO₂e from Disposal', formatNumberForPdf(results.disposalImpact.annualDisposalCo2e_kg, 2, ' kg')], ['Total Hidden CO₂e', formatNumberForPdf(results.disposalImpact.totalAnnualCo2e_kg, 2, ' kg')]];
-        autoTable(doc, { startY: yPos, body: disposalData, theme: 'grid', didDrawPage: hook });
-        yPos = (doc as any).lastAutoTable.finalY + 7;
-    }
-
-    yPos = renderTcoComparisonTables(doc, yPos, data, reportTitle, isDryRun, totalPages);
-
+    // --- 2. CO2 Equivalencies ---
     yPos = addSubTitle(doc, "CO₂ Savings Equivalencies (10 Year Projection)", yPos, reportTitle, isDryRun, totalPages);
     const totalCO2e = (results.annualSavings.co2_kgCO2e + (results.disposalImpact?.totalAnnualCo2e_kg || 0)) * 10;
     const equivalencies = calculateSDGEquivalencies(totalCO2e);
@@ -551,6 +621,31 @@ export const renderEnvironmentalSection = (doc: jsPDF, data: ReportData, yPos: n
         ['Kg of Beef Production Avoided', formatNumberForPdf(equivalencies.kgBeefProductionAvoided, 0)],
     ];
     autoTable(doc, { startY: yPos, body: equivData, theme: 'grid', didDrawPage: hook });
+    yPos = (doc as any).lastAutoTable.finalY + 7;
+
+    // --- 3. Detailed Breakdowns ---
+    yPos = addSubTitle(doc, "Detailed Breakdowns", yPos, reportTitle, isDryRun, totalPages);
+    if (results.disposalImpact) {
+        const disposalData = [
+            ['Annual Filter Waste', formatNumberForPdf(results.disposalImpact.annualDisposedWeight_kg, 2, ' kg')],
+            ['CO₂e from Manufacturing', formatNumberForPdf(results.disposalImpact.annualManufacturingCo2e_kg, 2, ' kg')],
+            ['CO₂e from Disposal', formatNumberForPdf(results.disposalImpact.annualDisposalCo2e_kg, 2, ' kg')],
+            [{ content: 'Total Hidden CO₂e from Filters', styles: { fontStyle: 'bold' } }, { content: formatNumberForPdf(results.disposalImpact.totalAnnualCo2e_kg, 2, ' kg'), styles: { fontStyle: 'bold' } }]
+        ];
+        autoTable(doc, { startY: yPos, head: [['Hidden Emissions from Traditional Filters (Annual)']], headStyles: { fillColor: BACKGROUND_LIGHT_GREY, textColor: TEXT_COLOR_DARK }, body: disposalData, theme: 'grid', didDrawPage: hook });
+        yPos = (doc as any).lastAutoTable.finalY + 7;
+    }
+
+    // --- 4. TCO Tables ---
+    yPos = renderTcoComparisonTables(doc, yPos, data, reportTitle, isDryRun, totalPages);
+
+    // --- 5. Input Parameters ---
+    yPos = addSubTitle(doc, "Input Parameters for Analysis", yPos, reportTitle, isDryRun, totalPages);
+    const ahuData = params.ahuDetails.map(d => [d.name, d.quantity, formatNumberForPdf(d.airVolume_m3hr, 0, ' m³/hr'), EXISTING_FILTER_OPTIONS.find(f => f.value === d.existingFilterType)?.label || 'N/A', formatNumberForPdf(d.existingFilterPressureDrop_Pa, 0, ' Pa')]);
+    autoTable(doc, { startY: yPos, head: [['AHU Group', 'Qty', 'Air Volume', 'Existing Filter', 'Pressure Drop']], body: ahuData, theme: 'grid', headStyles: { fillColor: BRAND_BLUE }, didDrawPage: hook });
+    yPos = (doc as any).lastAutoTable.finalY + 7;
+    const operationalData = [['Avg. Fan Efficiency', formatPercentageForPdf(params.fanEfficiencyPercentage)], ['Operation', `${params.operationHoursPerDay} hrs/day, ${params.operationDaysPerYear} days/yr`], ['Energy Cost', formatCurrencyForPdf(params.energyCost_per_kWh, currency, 3) + '/kWh'], ['Carbon Factor', formatNumberForPdf(params.energyToCarbonFactor_kgCO2e_per_kWh, 3, ' kgCO₂e/kWh')]];
+    autoTable(doc, { startY: yPos, body: operationalData, theme: 'grid', didDrawPage: hook });
     yPos = (doc as any).lastAutoTable.finalY + 7;
 
     return yPos + SECTION_SPACING;

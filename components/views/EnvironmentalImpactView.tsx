@@ -1,6 +1,7 @@
 
 
 
+
 import * as React from 'react';
 import { EnvironmentalImpactParams, EnvironmentalImpactResults, ExistingFilterType, Currency, CalculatedCosts, ShipToDestination, AHUDetail, ExistingFilter, SDGEquivalencies } from '../../types';
 import { Input } from '../common/Input';
@@ -31,14 +32,37 @@ interface EnvironmentalImpactViewProps {
   ) => void;
 }
 
-const KPICard: React.FC<{ title: string; value: string; unit?: string; subValue?: string; className?: string; icon?: React.ReactNode }> = ({ title, value, unit, subValue, className, icon }) => (
+const InfoIcon: React.FC = () => (
+    <span className="info-icon">i</span>
+);
+
+const Tooltip: React.FC<{ text: string; children: React.ReactNode }> = ({ text, children }) => {
+  return (
+    <div className="tooltip-container">
+      {children}
+      <span className="tooltip-text">{text}</span>
+    </div>
+  );
+};
+
+const KPICard: React.FC<{ title: string; value: string; unit?: string; subValue?: string; className?: string; icon?: React.ReactNode; tooltipText?: string; headerExtra?: React.ReactNode; }> = ({ title, value, unit, subValue, className, icon, tooltipText, headerExtra }) => (
   <div 
     style={{ backgroundColor: 'var(--theme-bg-card)', borderColor: 'var(--theme-border-primary)'}} 
     className={`p-4 rounded-lg border shadow-sm flex flex-col ${className}`}
   >
-    <div className="flex items-center mb-1 text-[color:var(--theme-text-secondary)]">
-      {icon && <span className="mr-2 text-[color:var(--theme-primary-accent)]">{icon}</span>}
-      <h4 className="text-sm font-medium">{title}</h4>
+    <div className="flex items-center justify-between mb-1 text-[color:var(--theme-text-secondary)]">
+      <div className="flex items-center">
+        {icon && <span className="mr-2 text-[color:var(--theme-primary-accent)]">{icon}</span>}
+        <h4 className="text-sm font-medium flex items-center">
+          {title}
+          {tooltipText && (
+            <Tooltip text={tooltipText}>
+              <InfoIcon />
+            </Tooltip>
+          )}
+        </h4>
+      </div>
+       {headerExtra}
     </div>
     <p className="text-2xl font-bold text-[color:var(--theme-primary-accent)] mt-auto">
       {value} <span className="text-lg font-normal text-[color:var(--theme-text-tertiary)]">{unit}</span>
@@ -112,11 +136,12 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = R
     tcoProcurementPrices,
     tcoUnitOverrides,
     tcoAnalysisResults: tcoAnalysis,
+    operatingSavingsPerspective
   } = state;
 
   const [isConfigExpanded, setIsConfigExpanded] = React.useState(true);
   const [isResultsExpanded, setIsResultsExpanded] = React.useState(true);
-  const [equivalencyYears, setEquivalencyYears] = React.useState(5);
+  const [equivalencyYears, setEquivalencyYears] = React.useState(10);
   
   const handleStateChange = (key: keyof AppState, value: any) => {
     dispatch({ type: 'SET_STATE_VALUE', payload: { key, value } });
@@ -241,13 +266,28 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = R
   };
   
   const annualOperationalSavings = React.useMemo(() => {
-    if (!results || !state.directPurchaseCosts || !tcoAnalysis) return 0;
-    const year1ExistingCost = tcoAnalysis.projection.data[0]?.existing.total || 0;
-    const year2ExistingCost = tcoAnalysis.projection.data[1]?.existing.total || 0; // Use year 2 for a non-capex year
-    const year2NafasCost = tcoAnalysis.projection.data[1]?.dp.total || 0;
-    if (year2ExistingCost === 0 || year2NafasCost === 0) return 0; // Not ready
+    if (!tcoAnalysis || !tcoAnalysis.projection.data[1]) return 0; // Need at least 2 years of data
+
+    const year2ExistingCost = tcoAnalysis.projection.data[1].existing.total;
+    let year2NafasCost = 0;
+
+    switch (operatingSavingsPerspective) {
+        case 'directPurchase':
+            year2NafasCost = tcoAnalysis.projection.data[1].dp.total;
+            break;
+        case 'leasing':
+            year2NafasCost = tcoAnalysis.projection.data[1].lease.total;
+            break;
+        case 'subscription':
+            year2NafasCost = tcoAnalysis.projection.data[1].sub.total;
+            break;
+        default:
+            year2NafasCost = tcoAnalysis.projection.data[1].dp.total;
+    }
+    
+    if (year2ExistingCost === 0 || year2NafasCost === 0) return 0;
     return year2ExistingCost - year2NafasCost;
-  }, [results, state.directPurchaseCosts, tcoAnalysis]);
+  }, [tcoAnalysis, operatingSavingsPerspective]);
 
 
   const EnergyIcon = () => <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M11 3a1 1 0 10-2 0v1.586l-3.293-3.293a1 1 0 10-1.414 1.414L6.586 5H5a1 1 0 100 2h1.586l-3.293 3.293a1 1 0 101.414 1.414L8 8.414V10a1 1 0 102 0v-1.586l3.293 3.293a1 1 0 101.414-1.414L11.414 8H13a1 1 0 100 2h-1.586l3.293-3.293a1 1 0 10-1.414-1.414L12 3.586V3z" /></svg>;
@@ -377,13 +417,37 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = R
             <Card title="Nafas Solution: Environmental & Cost Savings">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <KPICard title="Energy Saved" value={formatNumber(results.annualSavings.energy_kWh)} unit="kWh/year" icon={<EnergyIcon />} />
-                <KPICard title="Cost Saved" value={formatCurrencyVal(annualOperationalSavings, 0)} unit="/year" icon={<CostIcon />} />
+                <KPICard 
+                    title="Operating Budget Saved" 
+                    value={formatCurrencyVal(annualOperationalSavings, 0)} 
+                    unit="/year" 
+                    icon={<CostIcon />}
+                    tooltipText="Compares the annual operational costs of the existing system vs. a selected Nafas model. Calculated using Year 2 projections to exclude upfront CAPEX and highlight recurring savings."
+                    headerExtra={(
+                        <div className="flex items-center p-0.5 bg-gray-100 rounded-md text-xs">
+                            {(['directPurchase', 'leasing', 'subscription'] as const).map(p => (
+                                <button
+                                    key={p}
+                                    onClick={() => handleStateChange('operatingSavingsPerspective', p)}
+                                    disabled={!state[`${p}Costs`]}
+                                    className={`px-2 py-0.5 rounded transition-colors duration-150 focus:outline-none ${
+                                        operatingSavingsPerspective === p
+                                        ? 'bg-white text-[color:var(--theme-primary-accent)] shadow-sm font-semibold'
+                                        : 'text-[color:var(--theme-text-secondary)] hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed'
+                                    }`}
+                                >
+                                    vs {p === 'directPurchase' ? 'DP' : p === 'leasing' ? 'Lease' : 'Sub'}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                />
                 <KPICard title="Energy CO₂e Reduced" value={formatNumber(results.annualSavings.co2_kgCO2e)} unit="kg CO₂e/year" icon={<CO2Icon />} />
                 <KPICard title="Hidden Emissions Avoided" value={formatNumber(results.disposalImpact?.totalAnnualCo2e_kg)} unit="kg CO₂e/year" subValue="From filter manufacturing & disposal" icon={<DisposalIcon />} />
               </div>
             </Card>
 
-            <Card title={`CO2 Savings Equivalencies (Over ${equivalencyYears} Year${equivalencyYears > 1 ? 's' : ''})`}>
+            <Card title={`CO2 Savings Equivalencies (Over 10 Years)`}>
                 <div className="sm:col-span-2 mb-4">
                     <Select 
                         label="Select Projection Period"
@@ -535,7 +599,14 @@ export const EnvironmentalImpactView: React.FC<EnvironmentalImpactViewProps> = R
                                 <td className="py-4 px-6 text-right">{formatCurrencyVal(comparison.data.totals[comparison.model as 'dp' | 'sub' | 'lease'])}</td>
                             </tr>
                             <tr className="text-[color:var(--theme-success)]">
-                                <td colSpan={2} className="py-4 px-6 text-right">Total 10-Year Savings vs Existing</td>
+                                <td colSpan={2} className="py-4 px-6 text-right">
+                                    <div className="flex justify-end items-center">
+                                        <span>Total 10-Year Savings vs Existing</span>
+                                        <Tooltip text="This shows the Total Cost of Ownership (TCO) savings over 10 years. This figure can be negative because it includes the large, upfront hardware purchase (CAPEX) in Year 1. A negative value means the annual operational savings over 10 years were not enough to offset the initial investment.">
+                                            <InfoIcon />
+                                        </Tooltip>
+                                    </div>
+                                </td>
                                 <td className="py-4 px-6 text-right">{formatCurrencyVal(comparison.savings)}</td>
                             </tr>
                         </tfoot>

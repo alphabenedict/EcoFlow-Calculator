@@ -109,4 +109,5 @@ export const initialState: AppState = {
   tcoUnitOverrides: {},
   tcoAutoSync: true,
   tcoAnalysisResults: null,
+  operatingSavingsPerspective: 'directPurchase',
 };

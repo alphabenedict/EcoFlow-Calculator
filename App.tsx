@@ -1,9 +1,4 @@
 
-
-
-
-
-
 import * as React from 'react';
 import { useReducer, useEffect, useMemo, useCallback } from 'react';
 import { appReducer } from './state/reducer';
@@ -111,6 +106,17 @@ const App: React.FC = () => {
 
   const handleStateChange = useCallback((key: keyof typeof initialState, value: any) => {
     dispatch({ type: 'SET_STATE_VALUE', payload: { key, value } });
+  }, []);
+
+  const handleOverrideToggle = useCallback((
+    overrideKey: 'useCustomInstallationCost' | 'useCustomAirGuardCost' | 'useCustomUninstallationCost',
+    optOutKey: 'optOutInstallationCost' | 'optOutAirGuardCost' | 'optOutUninstallationCost',
+    isChecked: boolean
+  ) => {
+    dispatch({ type: 'SET_STATE_VALUE', payload: { key: overrideKey, value: isChecked } });
+    if (isChecked) {
+      dispatch({ type: 'SET_STATE_VALUE', payload: { key: optOutKey, value: false } });
+    }
   }, []);
   
   const getCurrencySymbol = (c: Currency) => {
@@ -401,11 +407,49 @@ const App: React.FC = () => {
                         </div>
                     )}
                 </div>
+                
+                <div className="pt-4 mt-4 border-t border-[color:var(--theme-border-primary)]">
+                    <h4 className="text-md font-semibold text-[color:var(--theme-text-headline)] mb-4">Service Costs</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        {/* Installation Cost */}
+                        <div className="space-y-2">
+                            <Checkbox id="use-custom-installation-cost" label="Override Installation Cost" checked={useCustomInstallationCost} onChange={e => handleOverrideToggle('useCustomInstallationCost', 'optOutInstallationCost', e.target.checked)} />
+                            {useCustomInstallationCost ? (
+                                <Input id="custom-installation-cost" label="Custom Installation Cost" type="number" value={customInstallationCost} onChange={e => handleStateChange('customInstallationCost', parseFloat(e.target.value) || 0)} />
+                            ) : (
+                                <p className="text-sm text-[color:var(--theme-text-secondary)] pl-1">Calculated: <span className="font-medium text-[color:var(--theme-text-primary)]">{currencySymbol}{calculatedInstallationCost.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span></p>
+                            )}
+                            <div className="pt-2">
+                                <Checkbox id="opt-out-install" label="Opt-Out Installation" checked={optOutInstallationCost} onChange={e => handleStateChange('optOutInstallationCost', e.target.checked)} disabled={useCustomInstallationCost} />
+                            </div>
+                        </div>
+                        
+                        {/* AirGuard Cost */}
+                        <div className="space-y-2">
+                            <Checkbox id="use-custom-airguard-cost" label="Override AirGuard Cost" checked={useCustomAirGuardCost} onChange={e => handleOverrideToggle('useCustomAirGuardCost', 'optOutAirGuardCost', e.target.checked)} />
+                            {useCustomAirGuardCost ? (
+                                <Input id="custom-airguard-cost" label="Custom AirGuard Cost (Annual)" type="number" value={customAirGuardCostAnnual} onChange={e => handleStateChange('customAirGuardCostAnnual', parseFloat(e.target.value) || 0)} />
+                            ) : (
+                                 <p className="text-sm text-[color:var(--theme-text-secondary)] pl-1">Calculated: <span className="font-medium text-[color:var(--theme-text-primary)]">{currencySymbol}{calculatedAirGuardCostAnnual.toLocaleString(undefined, { maximumFractionDigits: 0 })} / year</span></p>
+                            )}
+                            <div className="pt-2">
+                                <Checkbox id="opt-out-airguard" label="Opt-Out AirGuard" checked={optOutAirGuardCost} onChange={e => handleStateChange('optOutAirGuardCost', e.target.checked)} disabled={useCustomAirGuardCost} />
+                            </div>
+                        </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 mt-4">
-                    <Checkbox id="opt-out-install" label="Opt-Out Installation" checked={optOutInstallationCost} onChange={e => handleStateChange('optOutInstallationCost', e.target.checked)} helperText={!optOutInstallationCost ? `Cost: ${currencySymbol}${calculatedInstallationCost.toLocaleString(undefined, { maximumFractionDigits: 0 })}` : ''}/>
-                    <Checkbox id="opt-out-airguard" label="Opt-Out AirGuard" checked={optOutAirGuardCost} onChange={e => handleStateChange('optOutAirGuardCost', e.target.checked)} helperText={!optOutAirGuardCost ? `Cost: ${currencySymbol}${calculatedAirGuardCostAnnual.toLocaleString(undefined, { maximumFractionDigits: 0 })}` : ''}/>
-                    <Checkbox id="opt-out-uninstall" label="Opt-Out Uninstallation" checked={optOutUninstallationCost} onChange={e => handleStateChange('optOutUninstallationCost', e.target.checked)} helperText={!optOutUninstallationCost ? `Cost: ${currencySymbol}${calculatedUninstallationCost.toLocaleString(undefined, { maximumFractionDigits: 0 })}` : ''}/>
+                        {/* Uninstallation Cost */}
+                        <div className="space-y-2">
+                            <Checkbox id="use-custom-uninstallation-cost" label="Override Uninstallation Cost" checked={useCustomUninstallationCost} onChange={e => handleOverrideToggle('useCustomUninstallationCost', 'optOutUninstallationCost', e.target.checked)} />
+                            {useCustomUninstallationCost ? (
+                                <Input id="custom-uninstallation-cost" label="Custom Uninstallation Cost" type="number" value={customUninstallationCost} onChange={e => handleStateChange('customUninstallationCost', parseFloat(e.target.value) || 0)} />
+                            ) : (
+                                <p className="text-sm text-[color:var(--theme-text-secondary)] pl-1">Calculated: <span className="font-medium text-[color:var(--theme-text-primary)]">{currencySymbol}{calculatedUninstallationCost.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span></p>
+                            )}
+                            <div className="pt-2">
+                                <Checkbox id="opt-out-uninstall" label="Opt-Out Uninstallation" checked={optOutUninstallationCost} onChange={e => handleStateChange('optOutUninstallationCost', e.target.checked)} disabled={useCustomUninstallationCost} />
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </Card>
 

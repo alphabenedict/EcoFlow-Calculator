@@ -92,6 +92,8 @@ export interface AppState {
   tcoUnitOverrides: Record<number, string>;
   tcoAutoSync: boolean;
   tcoAnalysisResults: TcoAnalysisResults | null;
+
+  operatingSavingsPerspective: 'directPurchase' | 'leasing' | 'subscription';
 }
 
 export type AppAction =
