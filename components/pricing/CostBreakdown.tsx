@@ -1,5 +1,6 @@
 
 
+
 import * as React from 'react';
 import { CalculatedCosts, Currency, LeasingPricingParams } from '../../types';
 import { CURRENCY_OPTIONS } from '../../constants';
@@ -124,7 +125,8 @@ export const CostBreakdown: React.FC<CostBreakdownProps> = React.memo(({
 
     const cogsLabel = `Total Direct Costs (COGS: ${cogsComponents.join('+')})`;
 
-    const optionalServiceCostsItems: JSX.Element[] = [];
+    // Fix: Using React.ReactNode[] to avoid "Cannot find namespace 'JSX'" error
+    const optionalServiceCostsItems: React.ReactNode[] = [];
     
     if (!costs.shippingCostIncludedInCOGS) {
         optionalServiceCostsItems.push(
@@ -314,7 +316,7 @@ export const CostBreakdown: React.FC<CostBreakdownProps> = React.memo(({
           <BreakdownItem label="Final Monthly Installment" value={costs.monthlyPaymentWithInterest} currencySymbol={currencySymbol} isEmphasized />
           <BreakdownItem label="Total Payments (DP + Installments + Residual)" value={costs.totalRevenueWithInterest} currencySymbol={currencySymbol} isEmphasized/>
           <BreakdownItem label="Resulting GM (%)" value={costs.calculatedLeaseGM} currencySymbol={currencySymbol} isPercentage isEmphasized />
-          <BreakdownItem label="GM Change from Interest" value={costs.gmDifference} currencySymbol={currencySymbol} isPercentage isEmphasized />
+          <BreakdownItem label="GM Change from Interest" value={costs.calculatedLeaseGM && costs.grossMarginForLeasePricing ? costs.calculatedLeaseGM - costs.grossMarginForLeasePricing : 0} currencySymbol={currencySymbol} isPercentage isEmphasized />
         </div>
      </>
    );

@@ -9,6 +9,8 @@ import { SubscriptionResultsView } from './components/views/SubscriptionView';
 import { LeasingResultsView } from './components/views/LeasingView';
 import { EnvironmentalImpactView } from './components/views/EnvironmentalImpactView';
 import { AirGuardOnlyView } from './components/views/AirGuardOnlyView';
+import { AHUConfiguratorView } from './components/views/AHUConfiguratorView';
+import { FCUConfiguratorView } from './components/views/FCUConfiguratorView';
 import { ShippingCostBreakdownView } from './components/views/ShippingCostBreakdownView';
 import { Button } from './components/common/Button';
 import { Input } from './components/common/Input';
@@ -97,7 +99,9 @@ const App: React.FC = () => {
 
   const resultsTabs: Tab[] = [
     ...pricingModelTabs,
-    { id: 'environmentalImpact', label: 'Environmental Impact' }
+    { id: 'environmentalImpact', label: 'Environmental Impact' },
+    { id: 'ahuConfigurator', label: 'AHU Configurator' },
+    { id: 'fcuConfigurator', label: 'FCU Configurator' }
   ];
 
   const taxProfileOptions = useMemo(() => {
@@ -473,6 +477,12 @@ const App: React.FC = () => {
                       dispatch={dispatch}
                       onParamsChange={handleEnvImpactParamsChange}
                     />
+                  )}
+                  {activeResultsTab === 'ahuConfigurator' && (
+                    <AHUConfiguratorView />
+                  )}
+                  {activeResultsTab === 'fcuConfigurator' && (
+                    <FCUConfiguratorView />
                   )}
                 </div>
             </div>

@@ -1,11 +1,3 @@
-
-
-
-
-
-
-
-
 import { Product, Currency, DirectPurchasePricingParams, SubscriptionPricingParams, LeasingPricingParams, AirGuardOnlyPricingParams, ShipToDestination, Incoterm, ShippingRate, ExistingFilterType, EnvironmentalImpactParams, SDGEquivalencyFactors, SubscriptionPricePoint, ProductCategory, CommonPricingParamsBase, AHUDetail, BuildingType, TcoParamsSet, ExistingFilter, ShippingRules, SurchargeItem, TaxProfileItem } from './types';
 
 // Standard Ecoflow markup percentage used to derive base cost from a retail price
@@ -13,381 +5,207 @@ const ECOFLOW_STANDARD_MARKUP_PERCENTAGE = 45;
 const IDR_TO_USD_EXCHANGE_RATE = 15500; // Define this for clarity
 
 const calculateCBMFromName = (name: string): number | null => {
-  const regex = /(\d+)\s*x\s*(\d+)\s*x\s*(\d+)\s*mm/i; // Matches WxDxHmm
+  const regex = /(\d+(?:\.\d+)?)\s*[x\*]\s*(\d+(?:\.\d+)?)\s*[x\*]\s*(\d+(?:\.\d+)?)\s*mm/i; // Matches WxDxHmm or W*D*Hmm
   const match = name.match(regex);
 
   if (match && match.length === 4) {
-    const w = parseInt(match[1], 10); // width in mm
-    const d = parseInt(match[2], 10); // depth in mm
-    const h = parseInt(match[3], 10); // height in mm
+    const w = parseFloat(match[1]); // width in mm
+    const d = parseFloat(match[2]); // depth in mm
+    const h = parseFloat(match[3]); // height in mm
 
     if (w > 0 && d > 0 && h > 0) {
         // Convert mm to meters and calculate CBM
         const cbm = (w / 1000) * (d / 1000) * (h / 1000);
-        return parseFloat(cbm.toFixed(5)); // Round to 5 decimal places for precision
+        return parseFloat(cbm.toFixed(6)); // Round to 6 decimal places
     }
   }
-  return null; // Return null if no dimensions found or dimensions are zero
+  return null;
 };
 
 
 export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
   {
-    name: "Ecoflow AHU Type",
+    name: "EcoFlow AHU Type with G4 Filter",
     products: [
       {
-        id: '416-621',
-        name: 'Ecoflow AFFP14G AHU 680x290x160mm',
+        id: 'ahu-box',
+        name: 'AHU Box 200x200x120mm',
         unit: 'unit(s)',
-        tiers: [
-          { minQty: 0, maxQty: 4, price: 449.00 },
-          { minQty: 5, maxQty: 24, price: 381.65 },
-          { minQty: 25, maxQty: 70, price: 359.20 },
-          { minQty: 71, maxQty: 99999, price: 336.75 },
-        ],
-        packingCBM: 0.01, // Placeholder, will be recalculated
-        weightKg: 8.5,
-        productGroup: 'FILTERS_AHU',
-        marketSpecificDirectPurchasePrice: { amount: 9990000, currency: Currency.IDR },
-        subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 21.0, monthlyPriceIDR: 336000 },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 23.0, monthlyPriceIDR: 368000 },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 27.6, monthlyPriceIDR: 441000 },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 34.4, monthlyPriceIDR: 552000 },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 45.9, monthlyPriceIDR: 735000 },
-        ]
+        remarks: 'Run (green), Stop (red), timer, air switch and dry contact point',
+        tiers: [{ minQty: 0, maxQty: 99999, price: 150.00 }],
+        packingCBM: 0.0048,
+        weightKg: 1.5,
+        productGroup: 'CONTROLS',
       },
       {
-        id: '416-631',
-        name: 'Ecoflow AFFP17G AHU 680x360x160mm',
+        id: 'au1600g',
+        name: 'EcoFlow AU1600G AHU 680x290x210mm',
         unit: 'unit(s)',
-        tiers: [
-          { minQty: 0, maxQty: 4, price: 491.00 },
-          { minQty: 5, maxQty: 24, price: 417.35 },
-          { minQty: 25, maxQty: 70, price: 392.80 },
-          { minQty: 71, maxQty: 99999, price: 368.25 },
-        ],
-        packingCBM: 0.01, // Placeholder
-        weightKg: 9.5,
-        productGroup: 'FILTERS_AHU',
-        marketSpecificDirectPurchasePrice: { amount: 10990000, currency: Currency.IDR },
-        subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 23.0, monthlyPriceIDR: 368000 },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 25.2, monthlyPriceIDR: 403000 },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 31.5, monthlyPriceIDR: 504000 },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 39.0, monthlyPriceIDR: 624000 },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 51.7, monthlyPriceIDR: 827000 },
-        ]
-      },
-      {
-        id: '416-651',
-        name: 'Ecoflow AFFP26G AHU 680x540x160mm',
-        unit: 'unit(s)',
-        tiers: [
-          { minQty: 0, maxQty: 4, price: 658.00 },
-          { minQty: 5, maxQty: 24, price: 559.30 },
-          { minQty: 25, maxQty: 70, price: 526.40 },
-          { minQty: 71, maxQty: 99999, price: 493.50 },
-        ],
-        packingCBM: 0.01, // Placeholder
-        weightKg: 12,
-        productGroup: 'FILTERS_AHU',
-        marketSpecificDirectPurchasePrice: { amount: 13990000, currency: Currency.IDR },
-        subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 30.7, monthlyPriceIDR: 492000 },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 32.5, monthlyPriceIDR: 520000 },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 38.9, monthlyPriceIDR: 624000 },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 48.7, monthlyPriceIDR: 780000 },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 65.0, monthlyPriceIDR: 1040000 },
-        ]
-      },
-      {
-        id: '416-660',
-        name: 'Ecoflow AFFP31G AHU 680x610x160mm',
-        unit: 'unit(s)',
-        tiers: [
-          { minQty: 0, maxQty: 4, price: 695.00 },
-          { minQty: 5, maxQty: 24, price: 590.75 },
-          { minQty: 25, maxQty: 70, price: 556.00 },
-          { minQty: 71, maxQty: 99999, price: 521.25 },
-        ],
-        packingCBM: 0.01, // Placeholder
-        weightKg: 13.5,
-        productGroup: 'FILTERS_AHU',
-        marketSpecificDirectPurchasePrice: { amount: 15990000, currency: Currency.IDR },
-        subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 35.0, monthlyPriceIDR: 560000 },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 42.0, monthlyPriceIDR: 672000 },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 52.5, monthlyPriceIDR: 840000 },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 69.9, monthlyPriceIDR: 1120000 },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 78.7, monthlyPriceIDR: 1259000 },
-        ]
-      },
-      {
-        id: '416-670',
-        name: 'Ecoflow AFFP34G AHU 680x680x160mm',
-        unit: 'unit(s)',
-        tiers: [
-          { minQty: 0, maxQty: 4, price: 749.00 },
-          { minQty: 5, maxQty: 24, price: 637.00 },
-          { minQty: 25, maxQty: 70, price: 600.00 },
-          { minQty: 71, maxQty: 99999, price: 525.00 },
-        ],
-        packingCBM: 0.01, // Placeholder
-        weightKg: 15,
-        productGroup: 'FILTERS_AHU',
-      },
-    ]
-  },
-  {
-    name: "Ecoflow AHU Type with G4 Filter",
-    products: [
-      {
-        id: '416-689',
-        name: 'Ecoflow AFFP14G AHU 680x290x210mm + G4 Pre Filter',
-        unit: 'unit(s)',
-        tiers: [
-          { minQty: 0, maxQty: 4, price: 479.00 },
-          { minQty: 5, maxQty: 24, price: 407.15 },
-          { minQty: 25, maxQty: 70, price: 383.20 },
-          { minQty: 71, maxQty: 99999, price: 359.25 },
-        ],
-        packingCBM: 0.01, // Placeholder
+        remarks: 'G4 Aluminum Frame 45mm, Collection Board 80mm',
+        tiers: [{ minQty: 0, maxQty: 99999, price: 440.00 }],
+        packingCBM: 0.041,
         weightKg: 9.5,
         productGroup: 'FILTERS_AHU_G4',
       },
       {
-        id: '416-690',
-        name: 'Ecoflow AFFP17G AHU 680x360x210mm + G4 Pre Filter',
+        id: 'au2000g',
+        name: 'EcoFlow AU2000G AHU 680x360x210mm',
         unit: 'unit(s)',
-        tiers: [
-          { minQty: 0, maxQty: 4, price: 521.00 },
-          { minQty: 5, maxQty: 24, price: 442.85 },
-          { minQty: 25, maxQty: 70, price: 416.80 },
-          { minQty: 71, maxQty: 99999, price: 390.75 },
-        ],
-        packingCBM: 0.01, // Placeholder
+        remarks: 'G4 Aluminum Frame 45mm, Collection Board 80mm',
+        tiers: [{ minQty: 0, maxQty: 99999, price: 480.00 }],
+        packingCBM: 0.051,
         weightKg: 10.5,
         productGroup: 'FILTERS_AHU_G4',
       },
       {
-        id: '416-691',
-        name: 'Ecoflow AFFP26G AHU 680x540x210mm + G4 Pre Filter',
+        id: 'au3000g',
+        name: 'EcoFlow AU3000G AHU 680x540x210mm',
         unit: 'unit(s)',
-        tiers: [
-          { minQty: 0, maxQty: 4, price: 688.00 },
-          { minQty: 5, maxQty: 24, price: 584.80 },
-          { minQty: 25, maxQty: 70, price: 550.40 },
-          { minQty: 71, maxQty: 99999, price: 516.00 },
-        ],
-        packingCBM: 0.01, // Placeholder
-        weightKg: 14,
+        remarks: 'G4 Aluminum Frame 45mm, Collection Board 80mm',
+        tiers: [{ minQty: 0, maxQty: 99999, price: 620.00 }],
+        packingCBM: 0.077,
+        weightKg: 14.0,
         productGroup: 'FILTERS_AHU_G4',
       },
       {
-        id: '416-692',
-        name: 'Ecoflow AFFP31G AHU 680x610x210mm + G4 Pre Filter',
+        id: 'au3400g',
+        name: 'EcoFlow AU3400G AHU 680x610x210mm',
         unit: 'unit(s)',
-        tiers: [
-          { minQty: 0, maxQty: 4, price: 725.00 },
-          { minQty: 5, maxQty: 24, price: 616.25 },
-          { minQty: 25, maxQty: 70, price: 580.00 },
-          { minQty: 71, maxQty: 99999, price: 543.75 },
-        ],
-        packingCBM: 0.01, // Placeholder
+        remarks: 'G4 Aluminum Frame 45mm, Collection Board 80mm',
+        tiers: [{ minQty: 0, maxQty: 99999, price: 660.00 }],
+        packingCBM: 0.087,
         weightKg: 15.5,
         productGroup: 'FILTERS_AHU_G4',
       },
       {
-        id: '416-693',
-        name: 'Ecoflow AFFP34G AHU 680x680x210mm + G4 Pre Filter', // Corrected name to include 'mm'
+        id: 'au3800g',
+        name: 'EcoFlow AU3800G AHU 680x680x210mm',
         unit: 'unit(s)',
-        tiers: [
-          { minQty: 0, maxQty: 4, price: 779.00 },
-          { minQty: 5, maxQty: 24, price: 662.15 },
-          { minQty: 25, maxQty: 70, price: 623.20 },
-          { minQty: 71, maxQty: 99999, price: 584.25 },
-        ],
-        packingCBM: 0.01, // Placeholder
-        weightKg: 17,
+        remarks: 'G4 Aluminum Frame 45mm, Collection Board 80mm',
+        tiers: [{ minQty: 0, maxQty: 99999, price: 700.00 }],
+        packingCBM: 0.097,
+        weightKg: 17.0,
         productGroup: 'FILTERS_AHU_G4',
-        marketSpecificDirectPurchasePrice: { amount: 14990000, currency: Currency.IDR },
-        subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 32.5, monthlyPriceIDR: 520000 },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 36.9, monthlyPriceIDR: 591000 },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 46.1, monthlyPriceIDR: 738000 },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 61.5, monthlyPriceIDR: 984000 },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 69.2, monthlyPriceIDR: 1107000 },
-        ]
+      },
+      {
+        id: 'au2800g',
+        name: 'EcoFlow AU2800G AHU 610x595x220mm',
+        unit: 'unit(s)',
+        remarks: 'Customized - G4 Aluminum Frame 45mm, Collection Board 80mm',
+        tiers: [{ minQty: 0, maxQty: 99999, price: 650.00 }],
+        packingCBM: 0.079,
+        weightKg: 14.5,
+        productGroup: 'FILTERS_AHU_G4',
       },
     ]
   },
   {
-    name: "Replacement G4-Filter",
+    name: "EcoFlow FCU Type",
     products: [
       {
-        id: '411-310-643-252-45',
-        name: 'G4 Pre Filter 643x252x45mm (for Ecoflow AFFP14G)',
+        id: 'fc02a',
+        name: 'EcoFlow FC02A FCU 573x242x72mm',
         unit: 'unit(s)',
-        tiers: [
-          { minQty: 0, maxQty: 4, price: 55.00 },
-          { minQty: 5, maxQty: 24, price: 44.00 },
-          { minQty: 25, maxQty: 70, price: 41.25 },
-          { minQty: 71, maxQty: 99999, price: 38.50 },
-        ],
-        packingCBM: 0.01, // Placeholder
-        weightKg: 1,
-        productGroup: 'REPLACEMENT_G4',
-      },
-      {
-        id: '411-310-643-322-45',
-        name: 'G4 Pre Filter 643x322x45mm (for Ecoflow AFFP17G)',
-        unit: 'unit(s)',
-        tiers: [
-          { minQty: 0, maxQty: 4, price: 60.00 },
-          { minQty: 5, maxQty: 24, price: 48.00 },
-          { minQty: 25, maxQty: 70, price: 45.00 },
-          { minQty: 71, maxQty: 99999, price: 42.00 },
-        ],
-        packingCBM: 0.01, // Placeholder
-        weightKg: 1.2,
-        productGroup: 'REPLACEMENT_G4',
-      },
-      {
-        id: '411-310-643-501-45',
-        name: 'G4 Pre Filter 643x501x45mm (for Ecoflow AFFP26G)',
-        unit: 'unit(s)',
-        tiers: [
-          { minQty: 0, maxQty: 4, price: 65.00 },
-          { minQty: 5, maxQty: 24, price: 52.00 },
-          { minQty: 25, maxQty: 70, price: 48.75 },
-          { minQty: 71, maxQty: 99999, price: 45.50 },
-        ],
-        packingCBM: 0.01, // Placeholder
-        weightKg: 1.5,
-        productGroup: 'REPLACEMENT_G4',
-      },
-      {
-        id: '411-310-643-571-45',
-        name: 'G4 Pre Filter 643x571x45mm (for Ecoflow AFFP31G)',
-        unit: 'unit(s)',
-        tiers: [
-          { minQty: 0, maxQty: 4, price: 75.00 },
-          { minQty: 5, maxQty: 24, price: 60.00 },
-          { minQty: 25, maxQty: 70, price: 56.25 },
-          { minQty: 71, maxQty: 99999, price: 52.50 },
-        ],
-        packingCBM: 0.01, // Placeholder
-        weightKg: 1.7,
-        productGroup: 'REPLACEMENT_G4',
-      },
-      {
-        id: '411-310-643-641-45',
-        name: 'G4 Pre Filter 643x641x45mm (for Ecoflow AFFP34G)',
-        unit: 'unit(s)',
-        tiers: [
-          { minQty: 0, maxQty: 4, price: 85.00 },
-          { minQty: 5, maxQty: 24, price: 68.00 },
-          { minQty: 25, maxQty: 70, price: 63.75 },
-          { minQty: 71, maxQty: 99999, price: 59.50 },
-        ],
-        packingCBM: 0.01, // Placeholder
-        weightKg: 2,
-        productGroup: 'REPLACEMENT_G4',
-      },
-    ]
-  },
-  {
-    name: "Ecoflow FCU Type",
-    products: [
-      {
-        id: '414-527',
-        name: 'Ecoflow AFFC02A FCU 573x242x72mm',
-        unit: 'unit(s)',
-        tiers: [
-          { minQty: 0, maxQty: 4, price: 304.00 },
-          { minQty: 5, maxQty: 24, price: 243.20 },
-          { minQty: 25, maxQty: 70, price: 228.00 },
-          { minQty: 71, maxQty: 99999, price: 212.80 },
-        ],
-        packingCBM: 0.01, // Placeholder
+        remarks: 'with Charge Module of 450x200mm',
+        tiers: [{ minQty: 0, maxQty: 99999, price: 225.00 }],
+        packingCBM: 0.01,
         weightKg: 4,
         productGroup: 'FILTERS_FCU',
-        marketSpecificDirectPurchasePrice: { amount: 7290000, currency: Currency.IDR },
-        subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 14.2, monthlyPriceIDR: 227000 },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 17.0, monthlyPriceIDR: 273000 },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 21.3, monthlyPriceIDR: 341000 },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 28.4, monthlyPriceIDR: 454000 },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 31.9, monthlyPriceIDR: 511000 },
-        ]
       },
       {
-        id: '414-727',
-        name: 'Ecoflow AFFC03A FCU 773x242x72mm',
+        id: 'fc03a',
+        name: 'EcoFlow FC03A FCU 773x242x72mm',
         unit: 'unit(s)',
-        tiers: [
-          { minQty: 0, maxQty: 4, price: 366.00 },
-          { minQty: 5, maxQty: 24, price: 292.80 },
-          { minQty: 25, maxQty: 70, price: 274.50 },
-          { minQty: 71, maxQty: 99999, price: 256.20 },
-        ],
-        packingCBM: 0.01, // Placeholder
+        remarks: 'with Charge Module of 650x200mm',
+        tiers: [{ minQty: 0, maxQty: 99999, price: 265.00 }],
+        packingCBM: 0.013,
         weightKg: 5,
         productGroup: 'FILTERS_FCU',
-        marketSpecificDirectPurchasePrice: { amount: 8990000, currency: Currency.IDR },
-        subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 17.1, monthlyPriceIDR: 274000 },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 20.5, monthlyPriceIDR: 329000 },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 25.7, monthlyPriceIDR: 411000 },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 34.2, monthlyPriceIDR: 548000 },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 38.5, monthlyPriceIDR: 616000 },
-        ]
       },
       {
-        id: '414-528',
-        name: 'Ecoflow AFFC02B FCU 548x242x72mm',
+        id: 'fc04a',
+        name: 'EcoFlow FC04A FCU 573x448x72mm',
         unit: 'unit(s)',
-        tiers: [
-          { minQty: 0, maxQty: 4, price: 266.00 },
-          { minQty: 5, maxQty: 24, price: 212.80 },
-          { minQty: 25, maxQty: 70, price: 199.50 },
-          { minQty: 71, maxQty: 99999, price: 186.20 },
-        ],
-        packingCBM: 0.01, // Placeholder
-        weightKg: 3.8,
+        remarks: 'with Charge Module of 450x200mm and Collection Board 450x200mm (2 sets)',
+        tiers: [{ minQty: 0, maxQty: 99999, price: 405.00 }],
+        packingCBM: 0.018,
+        weightKg: 7.5,
         productGroup: 'FILTERS_FCU',
-        marketSpecificDirectPurchasePrice: { amount: 6790000, currency: Currency.IDR },
-        subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 12.4, monthlyPriceIDR: 200000 },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 14.9, monthlyPriceIDR: 239000 },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 18.7, monthlyPriceIDR: 299000 },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 24.9, monthlyPriceIDR: 399000 },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 28.0, monthlyPriceIDR: 448000 },
-        ]
       },
       {
-        id: '414-728',
-        name: 'Ecoflow AFFC03B FCU 748x242x72mm',
+        id: 'fc04al',
+        name: 'EcoFlow FC04AL FCU 1058x242x72mm',
         unit: 'unit(s)',
-        tiers: [
-          { minQty: 0, maxQty: 4, price: 309.00 },
-          { minQty: 5, maxQty: 24, price: 247.20 },
-          { minQty: 25, maxQty: 70, price: 231.75 },
-          { minQty: 71, maxQty: 99999, price: 216.30 },
-        ],
-        packingCBM: 0.01, // Placeholder
-        weightKg: 4.8,
+        remarks: 'with Charge Module of 450x200mm and Collection Board 450x200mm (2 sets)',
+        tiers: [{ minQty: 0, maxQty: 99999, price: 410.00 }],
+        packingCBM: 0.018,
+        weightKg: 8.0,
         productGroup: 'FILTERS_FCU',
-        marketSpecificDirectPurchasePrice: { amount: 8290000, currency: Currency.IDR },
-        subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceUSD: 14.4, monthlyPriceIDR: 231000 },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceUSD: 17.3, monthlyPriceIDR: 278000 },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceUSD: 21.7, monthlyPriceIDR: 347000 },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceUSD: 28.9, monthlyPriceIDR: 462000 },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceUSD: 32.5, monthlyPriceIDR: 520000 },
-        ]
       },
+      {
+        id: 'fc05al',
+        name: 'EcoFlow FC05AL FCU 1258x242x72mm',
+        unit: 'unit(s)',
+        remarks: 'Charge Module 450x200mm (1 set) & 650x200mm (1 set)',
+        tiers: [{ minQty: 0, maxQty: 99999, price: 445.00 }],
+        packingCBM: 0.022,
+        weightKg: 9.0,
+        productGroup: 'FILTERS_FCU',
+      },
+      {
+        id: 'fc06al',
+        name: 'EcoFlow FC06AL FCU 1485x242x72mm',
+        unit: 'unit(s)',
+        remarks: 'with Charge Module of 650x200mm and Collection Board 650x200mm (2 sets)',
+        tiers: [{ minQty: 0, maxQty: 99999, price: 485.00 }],
+        packingCBM: 0.026,
+        weightKg: 10.0,
+        productGroup: 'FILTERS_FCU',
+      },
+    ]
+  },
+  {
+    name: "Spare Parts: Collection Board (FCU)",
+    products: [
+      { id: 'cb-fc02a', name: 'CB-FC02A 450x200x30mm', unit: 'unit(s)', tiers: [{ minQty: 0, maxQty: 99999, price: 95.00 }], packingCBM: 0.0027, weightKg: 1, productGroup: 'REPLACEMENT_G4' },
+      { id: 'cb-fc03a', name: 'CB-FC03A 650x200x30mm', unit: 'unit(s)', tiers: [{ minQty: 0, maxQty: 99999, price: 125.00 }], packingCBM: 0.0039, weightKg: 1.5, productGroup: 'REPLACEMENT_G4' },
+      { id: 'cb-fc04a', name: 'CB-FC04A 450x200x30mm (2 sets)', unit: 'unit(s)', tiers: [{ minQty: 0, maxQty: 99999, price: 190.00 }], packingCBM: 0.0054, weightKg: 2, productGroup: 'REPLACEMENT_G4' },
+      { id: 'cb-fc04al', name: 'CB-FC04AL 450x200x30mm (2 sets)', unit: 'unit(s)', tiers: [{ minQty: 0, maxQty: 99999, price: 190.00 }], packingCBM: 0.0054, weightKg: 2, productGroup: 'REPLACEMENT_G4' },
+      { id: 'cb-fc05al', name: 'CB-FC05AL 450x200x30mm & 650x200x30mm', unit: 'unit(s)', remarks: '1+1 sets', tiers: [{ minQty: 0, maxQty: 99999, price: 220.00 }], packingCBM: 0.0066, weightKg: 2.5, productGroup: 'REPLACEMENT_G4' },
+      { id: 'cb-fc06al', name: 'CB-FC06AL 650x200x30mm (2 sets)', unit: 'unit(s)', tiers: [{ minQty: 0, maxQty: 99999, price: 250.00 }], packingCBM: 0.0078, weightKg: 3, productGroup: 'REPLACEMENT_G4' },
+    ]
+  },
+  {
+    name: "Spare Parts: Pre-filters (FCU)",
+    products: [
+      { id: 'pf-fc02a', name: 'PF-FC02A 468x201x23.4mm', unit: 'unit(s)', tiers: [{ minQty: 0, maxQty: 99999, price: 15.00 }], packingCBM: 0.0022, weightKg: 0.5, productGroup: 'REPLACEMENT_G4' },
+      { id: 'pf-fc03a', name: 'PF-FC03A 668x201x23.4mm', unit: 'unit(s)', tiers: [{ minQty: 0, maxQty: 99999, price: 18.00 }], packingCBM: 0.0031, weightKg: 0.6, productGroup: 'REPLACEMENT_G4' },
+      { id: 'pf-fc04a', name: 'PF-FC04A 468x201x23.4mm (2 sets)', unit: 'unit(s)', tiers: [{ minQty: 0, maxQty: 99999, price: 30.00 }], packingCBM: 0.0044, weightKg: 1, productGroup: 'REPLACEMENT_G4' },
+      { id: 'pf-fc04al', name: 'PF-FC04AL 468x201x23.4mm (2 sets)', unit: 'unit(s)', tiers: [{ minQty: 0, maxQty: 99999, price: 30.00 }], packingCBM: 0.0044, weightKg: 1, productGroup: 'REPLACEMENT_G4' },
+      { id: 'pf-fc05al', name: 'PF-FC05AL 468x201x23.4mm & 668x201x23.4mm', unit: 'unit(s)', remarks: '1+1 sets', tiers: [{ minQty: 0, maxQty: 99999, price: 33.00 }], packingCBM: 0.0053, weightKg: 1.1, productGroup: 'REPLACEMENT_G4' },
+      { id: 'pf-fc06al', name: 'PF-FC06AL 668x201x23.4mm (2 sets)', unit: 'unit(s)', tiers: [{ minQty: 0, maxQty: 99999, price: 36.00 }], packingCBM: 0.0062, weightKg: 1.2, productGroup: 'REPLACEMENT_G4' },
+    ]
+  },
+  {
+    name: "Spare Parts: Collection Board (AHU)",
+    products: [
+      { id: 'cb-au1600g', name: 'CB-AU1600G 610x250x80mm', unit: 'unit(s)', tiers: [{ minQty: 0, maxQty: 99999, price: 180.00 }], packingCBM: 0.0122, weightKg: 4, productGroup: 'REPLACEMENT_G4' },
+      { id: 'cb-au2000g', name: 'CB-AU2000G 610x320x80mm', unit: 'unit(s)', tiers: [{ minQty: 0, maxQty: 99999, price: 220.00 }], packingCBM: 0.0156, weightKg: 5, productGroup: 'REPLACEMENT_G4' },
+      { id: 'cb-au3000g', name: 'CB-AU3000G 610x250x80mm (2 sets)', unit: 'unit(s)', tiers: [{ minQty: 0, maxQty: 99999, price: 360.00 }], packingCBM: 0.0244, weightKg: 8, productGroup: 'REPLACEMENT_G4' },
+      { id: 'cb-au3400g', name: 'CB-AU3400G 610x250x80mm & 610x320x80mm', unit: 'unit(s)', remarks: '1+1 sets', tiers: [{ minQty: 0, maxQty: 99999, price: 400.00 }], packingCBM: 0.0278, weightKg: 9, productGroup: 'REPLACEMENT_G4' },
+      { id: 'cb-au3800g', name: 'CB-AU3800G 610x320x80mm (2 sets)', unit: 'unit(s)', tiers: [{ minQty: 0, maxQty: 99999, price: 440.00 }], packingCBM: 0.0312, weightKg: 10, productGroup: 'REPLACEMENT_G4' },
+      { id: 'cb-au2800g', name: 'CB-AU2800G 570x525x80mm', unit: 'unit(s)', remarks: 'Customized', tiers: [{ minQty: 0, maxQty: 99999, price: 300.00 }], packingCBM: 0.0239, weightKg: 8, productGroup: 'REPLACEMENT_G4' },
+    ]
+  },
+  {
+    name: "Spare Parts: Pre-filters (AHU)",
+    products: [
+      { id: 'pf-au1600g', name: 'PF-AU1600G G4 643x251x45mm', unit: 'unit(s)', tiers: [{ minQty: 0, maxQty: 99999, price: 30.00 }], packingCBM: 0.0073, weightKg: 1, productGroup: 'REPLACEMENT_G4' },
+      { id: 'pf-au2000g', name: 'PF-AU2000G G4 643x321x45mm', unit: 'unit(s)', tiers: [{ minQty: 0, maxQty: 99999, price: 35.00 }], packingCBM: 0.0093, weightKg: 1.2, productGroup: 'REPLACEMENT_G4' },
+      { id: 'pf-au3000g', name: 'PF-AU3000G G4 643x541x45mm', unit: 'unit(s)', tiers: [{ minQty: 0, maxQty: 99999, price: 40.00 }], packingCBM: 0.0156, weightKg: 1.5, productGroup: 'REPLACEMENT_G4' },
+      { id: 'pf-au3400g', name: 'PF-AU3400G G4 643x571x45mm', unit: 'unit(s)', tiers: [{ minQty: 0, maxQty: 99999, price: 45.00 }], packingCBM: 0.0165, weightKg: 1.7, productGroup: 'REPLACEMENT_G4' },
+      { id: 'pf-au3800g', name: 'PF-AU3800G G4 643x641x45mm', unit: 'unit(s)', tiers: [{ minQty: 0, maxQty: 99999, price: 50.00 }], packingCBM: 0.0185, weightKg: 2, productGroup: 'REPLACEMENT_G4' },
+      { id: 'pf-au2800g', name: 'PF-AU2800G G4 571x557x45mm', unit: 'unit(s)', remarks: 'Customized', tiers: [{ minQty: 0, maxQty: 99999, price: 50.00 }], packingCBM: 0.0143, weightKg: 1.6, productGroup: 'REPLACEMENT_G4' },
     ]
   },
   {
@@ -397,174 +215,21 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
         id: 'b2-airtest-pm25-wireless-w', name: 'AirTest PM2.5 Wireless (W)', unit: 'unit(s)', packingCBM: 0.01, weightKg: 0.5, productGroup: 'MONITORS',
         tiers: [{ minQty: 0, maxQty: 99999, price: 1296490 / IDR_TO_USD_EXCHANGE_RATE }],
         marketSpecificDirectPurchasePrice: { amount: 1296490 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
-        subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceIDR: 52950, monthlyPriceUSD: 52950 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceIDR: 58350, monthlyPriceUSD: 58350 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceIDR: 67350, monthlyPriceUSD: 67350 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceIDR: 85400, monthlyPriceUSD: 85400 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceIDR: 139400, monthlyPriceUSD: 139400 / IDR_TO_USD_EXCHANGE_RATE },
-        ]
       },
       {
         id: 'b2-airtest-pm25-co2-wireless-w', name: 'AirTest PM2.5 Wireless + CO₂ (W)', unit: 'unit(s)', packingCBM: 0.01, weightKg: 0.5, productGroup: 'MONITORS',
         tiers: [{ minQty: 0, maxQty: 99999, price: 1616490 / IDR_TO_USD_EXCHANGE_RATE }],
         marketSpecificDirectPurchasePrice: { amount: 1616490 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
-        subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceIDR: 66010, monthlyPriceUSD: 66010 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceIDR: 72740, monthlyPriceUSD: 72740 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceIDR: 83970, monthlyPriceUSD: 83970 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceIDR: 106400, monthlyPriceUSD: 106400 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceIDR: 173800, monthlyPriceUSD: 173800 / IDR_TO_USD_EXCHANGE_RATE },
-        ]
       },
       {
         id: 'b2-airtest-pm25-directplug-w', name: 'AirTest PM2.5 Direct Plug (W)', unit: 'unit(s)', packingCBM: 0.01, weightKg: 0.4, productGroup: 'MONITORS',
         tiers: [{ minQty: 0, maxQty: 99999, price: 1112066 / IDR_TO_USD_EXCHANGE_RATE }],
         marketSpecificDirectPurchasePrice: { amount: 1112066 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
-        subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceIDR: 45410, monthlyPriceUSD: 45410 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceIDR: 50040, monthlyPriceUSD: 50040 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceIDR: 57770, monthlyPriceUSD: 57770 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceIDR: 73210, monthlyPriceUSD: 73210 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceIDR: 119550, monthlyPriceUSD: 119550 / IDR_TO_USD_EXCHANGE_RATE },
-        ]
       },
       {
         id: 'b2-airtest-pm25-co2-directplug-w', name: 'AirTest PM2.5 + CO₂ Direct Plug (W)', unit: 'unit(s)', packingCBM: 0.01, weightKg: 0.4, productGroup: 'MONITORS',
         tiers: [{ minQty: 0, maxQty: 99999, price: 1432066 / IDR_TO_USD_EXCHANGE_RATE }],
         marketSpecificDirectPurchasePrice: { amount: 1432066 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
-        subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceIDR: 58480, monthlyPriceUSD: 58480 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceIDR: 64450, monthlyPriceUSD: 64450 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceIDR: 74340, monthlyPriceUSD: 74340 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceIDR: 94280, monthlyPriceUSD: 94280 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceIDR: 153950, monthlyPriceUSD: 153950 / IDR_TO_USD_EXCHANGE_RATE },
-        ]
-      },
-      {
-        id: 'b2-airtest-pm25-co2-wallmount-w', name: 'AirTest PM2.5 + CO₂ + Wall Mount Direct Plug (W)', unit: 'unit(s)', packingCBM: 0.01, weightKg: 0.4, productGroup: 'MONITORS',
-        tiers: [{ minQty: 0, maxQty: 99999, price: 1452066 / IDR_TO_USD_EXCHANGE_RATE }],
-        marketSpecificDirectPurchasePrice: { amount: 1452066 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
-        subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceIDR: 59300, monthlyPriceUSD: 59300 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceIDR: 65340, monthlyPriceUSD: 65340 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceIDR: 75430, monthlyPriceUSD: 75430 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceIDR: 95600, monthlyPriceUSD: 95600 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceIDR: 156100, monthlyPriceUSD: 156100 / IDR_TO_USD_EXCHANGE_RATE },
-        ]
-      },
-      {
-        id: 'b2-airtest-pm25-wireless-mb', name: 'AirTest PM2.5 Wireless (MB)', unit: 'unit(s)', packingCBM: 0.01, weightKg: 0.5, productGroup: 'MONITORS',
-        tiers: [{ minQty: 0, maxQty: 99999, price: 1452782 / IDR_TO_USD_EXCHANGE_RATE }],
-        marketSpecificDirectPurchasePrice: { amount: 1452782 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
-        subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceIDR: 59320, monthlyPriceUSD: 59320 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceIDR: 65380, monthlyPriceUSD: 65380 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceIDR: 75460, monthlyPriceUSD: 75460 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceIDR: 95640, monthlyPriceUSD: 95640 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceIDR: 156200, monthlyPriceUSD: 156200 / IDR_TO_USD_EXCHANGE_RATE },
-        ]
-      },
-      {
-        id: 'b2-airtest-pm25-co2-wireless-mb', name: 'AirTest PM2.5 Wireless + CO₂ (MB)', unit: 'unit(s)', packingCBM: 0.01, weightKg: 0.5, productGroup: 'MONITORS',
-        tiers: [{ minQty: 0, maxQty: 99999, price: 1772782 / IDR_TO_USD_EXCHANGE_RATE }],
-        marketSpecificDirectPurchasePrice: { amount: 1772782 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
-        subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceIDR: 72390, monthlyPriceUSD: 72390 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceIDR: 79780, monthlyPriceUSD: 79780 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceIDR: 92090, monthlyPriceUSD: 92090 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceIDR: 116700, monthlyPriceUSD: 116700 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceIDR: 190600, monthlyPriceUSD: 190600 / IDR_TO_USD_EXCHANGE_RATE },
-        ]
-      },
-      {
-        id: 'b2-airtest-pm25-directplug-mb', name: 'AirTest PM2.5 Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01, weightKg: 0.4, productGroup: 'MONITORS',
-        tiers: [{ minQty: 0, maxQty: 99999, price: 1182140 / IDR_TO_USD_EXCHANGE_RATE }],
-        marketSpecificDirectPurchasePrice: { amount: 1182140 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
-        subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceIDR: 48270, monthlyPriceUSD: 48270 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceIDR: 53200, monthlyPriceUSD: 53200 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceIDR: 61410, monthlyPriceUSD: 61410 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceIDR: 77820, monthlyPriceUSD: 77820 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceIDR: 127080, monthlyPriceUSD: 127080 / IDR_TO_USD_EXCHANGE_RATE },
-        ]
-      },
-      {
-        id: 'b2-airtest-pm25-co2-directplug-mb', name: 'AirTest PM2.5 + CO₂ Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01, weightKg: 0.4, productGroup: 'MONITORS',
-        tiers: [{ minQty: 0, maxQty: 99999, price: 1502140 / IDR_TO_USD_EXCHANGE_RATE }],
-        marketSpecificDirectPurchasePrice: { amount: 1502140 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
-        subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceIDR: 61340, monthlyPriceUSD: 61340 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceIDR: 67600, monthlyPriceUSD: 67600 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceIDR: 78030, monthlyPriceUSD: 78030 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceIDR: 98890, monthlyPriceUSD: 98890 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceIDR: 161480, monthlyPriceUSD: 161480 / IDR_TO_USD_EXCHANGE_RATE },
-        ]
-      },
-      {
-        id: 'b2-airtest-pm25-co2-wallmount-mb', name: 'AirTest PM2.5 + CO₂ + Wall Mount Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01, weightKg: 0.4, productGroup: 'MONITORS',
-        tiers: [{ minQty: 0, maxQty: 99999, price: 1522140 / IDR_TO_USD_EXCHANGE_RATE }],
-        marketSpecificDirectPurchasePrice: { amount: 1522140 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
-        subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceIDR: 62150, monthlyPriceUSD: 62150 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceIDR: 68500, monthlyPriceUSD: 68500 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceIDR: 79070, monthlyPriceUSD: 79070 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceIDR: 100210, monthlyPriceUSD: 100210 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceIDR: 163630, monthlyPriceUSD: 163630 / IDR_TO_USD_EXCHANGE_RATE },
-        ]
-      },
-      {
-        id: 'b2-airtest-pm25-co2-stand-directplug-mb', name: 'AirTest PM2.5 + CO₂ + Stand Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01, weightKg: 2.5, productGroup: 'MONITORS',
-        tiers: [{ minQty: 0, maxQty: 99999, price: 1877590 / IDR_TO_USD_EXCHANGE_RATE }],
-        marketSpecificDirectPurchasePrice: { amount: 1877590 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
-        subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceIDR: 76670, monthlyPriceUSD: 76670 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceIDR: 84490, monthlyPriceUSD: 84490 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceIDR: 97530, monthlyPriceUSD: 97530 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceIDR: 123610, monthlyPriceUSD: 123610 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceIDR: 201840, monthlyPriceUSD: 201840 / IDR_TO_USD_EXCHANGE_RATE },
-        ]
-      },
-      {
-        id: 'b2-airtest-pm25-co2-standtablet-mb', name: 'AirTest PM2.5 + CO₂ + Stand Tablet Direct Plug (MB)', unit: 'unit(s)', packingCBM: 0.01, weightKg: 4, productGroup: 'MONITORS',
-        tiers: [{ minQty: 0, maxQty: 99999, price: 4188348 / IDR_TO_USD_EXCHANGE_RATE }],
-        marketSpecificDirectPurchasePrice: { amount: 4188348 * (1 + ECOFLOW_STANDARD_MARKUP_PERCENTAGE / 100), currency: Currency.IDR },
-        subscriptionOptions: [
-          { contractLengthYears: 5, paybackPeriodMonths: 22, monthlyPriceIDR: 171070, monthlyPriceUSD: 171070 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 4, paybackPeriodMonths: 20, monthlyPriceIDR: 188560, monthlyPriceUSD: 188560 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 3, paybackPeriodMonths: 17, monthlyPriceIDR: 217600, monthlyPriceUSD: 217600 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 2, paybackPeriodMonths: 13, monthlyPriceIDR: 275770, monthlyPriceUSD: 275770 / IDR_TO_USD_EXCHANGE_RATE },
-          { contractLengthYears: 1, paybackPeriodMonths: 11, monthlyPriceIDR: 450290, monthlyPriceUSD: 450290 / IDR_TO_USD_EXCHANGE_RATE },
-        ]
-      },
-    ]
-  },
-  {
-    name: "Control Box for Ecoflow AHU and FCU type",
-    products: [
-      {
-        id: '416-002',
-        name: 'Ecoflow AHU Control Box 1',
-        unit: 'unit(s)',
-        tiers: [
-          { minQty: 0, maxQty: 30, price: 132.00 },
-          { minQty: 31, maxQty: 99999, price: 115.50 },
-        ],
-        packingCBM: 0.01, // No dimensions in name, kept as 0.01
-        weightKg: 1,
-        productGroup: 'CONTROLS',
-      },
-      {
-        id: '416-003',
-        name: 'Ecoflow AHU Control Box 2',
-        unit: 'unit(s)',
-        tiers: [
-          { minQty: 0, maxQty: 30, price: 148.00 },
-          { minQty: 31, maxQty: 99999, price: 129.50 },
-        ],
-        packingCBM: 0.01, // No dimensions in name, kept as 0.01
-        weightKg: 1.2,
-        productGroup: 'CONTROLS',
       },
     ]
   },
@@ -576,7 +241,7 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
         name: 'AirGradient wifi PST Pm2.5',
         unit: 'unit(s)',
         tiers: [{ minQty: 0, maxQty: 99999, price: 190.00 }],
-        packingCBM: 0.008, // 20cm x 20cm x 20cm = 0.2m * 0.2m * 0.2m = 0.008 CBM
+        packingCBM: 0.008, 
         weightKg: 0.8,
         productGroup: 'OUTDOOR_MONITOR',
       }
@@ -589,12 +254,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
         id: '417-112',
         name: 'SkyVent Large',
         unit: 'unit(s)',
-        tiers: [
-          { minQty: 0, maxQty: 50, price: 1121.00 },
-          { minQty: 51, maxQty: 100, price: 1027.00 },
-          { minQty: 101, maxQty: 99999, price: 934.00 },
-        ],
-        packingCBM: 0.1, // Placeholder CBM based on 'Large' name
+        tiers: [{ minQty: 0, maxQty: 99999, price: 1121.00 }],
+        packingCBM: 0.1, 
         weightKg: 25,
         productGroup: 'VENTILATION',
       },
@@ -602,12 +263,8 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
         id: '417-212',
         name: 'SkyVent Large with PCCN (Nano Carbon)',
         unit: 'unit(s)',
-        tiers: [
-          { minQty: 0, maxQty: 50, price: 1240.00 },
-          { minQty: 51, maxQty: 100, price: 1137.00 },
-          { minQty: 101, maxQty: 99999, price: 1033.00 },
-        ],
-        packingCBM: 0.1, // Placeholder CBM based on 'Large' name
+        tiers: [{ minQty: 0, maxQty: 99999, price: 1240.00 }],
+        packingCBM: 0.1, 
         weightKg: 28,
         productGroup: 'VENTILATION',
       },
@@ -617,14 +274,14 @@ export const PRODUCT_CATEGORIES_DATA_RAW: ProductCategory[] = [
 
 // Process PRODUCT_CATEGORIES_DATA_RAW to calculate CBM and remove specific categories
 export const PRODUCT_CATEGORIES_DATA: ProductCategory[] = PRODUCT_CATEGORIES_DATA_RAW
-  .filter(category => category.name !== "Nafas Devices") // Remove "Nafas Devices" category
+  .filter(category => category.name !== "Nafas Devices") 
   .map(category => ({
     ...category,
     products: category.products.map(product => {
       const calculatedCbm = calculateCBMFromName(product.name);
       return {
         ...product,
-        packingCBM: calculatedCbm !== null ? calculatedCbm : product.packingCBM, // Use calculated or original
+        packingCBM: calculatedCbm !== null ? calculatedCbm : product.packingCBM, 
       };
     }),
   }));
@@ -758,8 +415,8 @@ export const EXCHANGE_RATES_FROM_USD: { [key in Currency]: number } = {
   [Currency.SGD]: 1.35,
 };
 
-// FIX: Updated model name to 'gemini-2.5-flash' per guidelines.
-export const GEMINI_MODEL_TEXT = 'gemini-2.5-flash';
+// FIX: Updated model name to 'gemini-3-pro-preview' for complex text reasoning tasks.
+export const GEMINI_MODEL_TEXT = 'gemini-3-pro-preview';
 export const DIRECT_PURCHASE_SELLING_PRICE_MARKUP_PERCENTAGE = ECOFLOW_STANDARD_MARKUP_PERCENTAGE;
 
 export const SHIPPING_RATES: ShippingRate[] = [

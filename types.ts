@@ -1,5 +1,3 @@
-
-
 export interface PricingTier {
   minQty: number;
   maxQty: number;
@@ -23,6 +21,7 @@ export interface Product {
   productGroup: string; // For HS code / tax category lookup
   marketSpecificDirectPurchasePrice?: { amount: number; currency: Currency }; // New: For market-specific DP (e.g., IDR retail)
   subscriptionOptions?: SubscriptionPricePoint[]; // New: For specific subscription prices from sheets
+  remarks?: string; // New: For specific product details or configuration info
 }
 
 export interface ProductCategory {

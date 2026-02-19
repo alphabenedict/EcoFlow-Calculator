@@ -1,4 +1,3 @@
-
 import * as React from 'react';
 import { Product, ProductQuantity, Currency } from '../../types';
 import { Button } from '../common/Button';
@@ -27,7 +26,16 @@ const ProductRow: React.FC<ProductRowProps> = React.memo(({
 
   return (
     <tr key={product.id} className="border-b border-gray-200 last:border-b-0 even:bg-gray-50 hover:bg-blue-50 transition-colors duration-150">
-      <td className="py-4 px-6 text-sm text-gray-800 font-medium whitespace-nowrap">{product.name}</td>
+      <td className="py-4 px-6 text-sm text-gray-800 font-medium whitespace-nowrap">
+        <div>
+          {product.name}
+          {product.remarks && (
+            <p className="text-xs text-[color:var(--theme-text-secondary)] mt-0.5 font-normal italic">
+              {product.remarks}
+            </p>
+          )}
+        </div>
+      </td>
       <td className="py-4 px-6">
         <QuantityInput
           value={quantity}

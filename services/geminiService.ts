@@ -1,19 +1,20 @@
 
+
 import { GoogleGenAI, GenerateContentResponse } from "@google/genai";
 import { GEMINI_MODEL_TEXT } from '../constants';
 import { GenerateContentResponseData } from '../types';
 
-const API_KEY = process.env.API_KEY;
-let ai: GoogleGenAI | null = null;
-
+/**
+ * Creates a fresh Gemini AI client instance.
+ * Following guidelines to obtain the API key exclusively from process.env.API_KEY
+ * and to initialize a new instance right before the call.
+ */
 const getAiClient = () => {
-  if (!API_KEY) {
+  const apiKey = process.env.API_KEY;
+  if (!apiKey) {
     throw new Error("Gemini API Key (process.env.API_KEY) is not configured.");
   }
-  if (!ai) {
-    ai = new GoogleGenAI({ apiKey: API_KEY });
-  }
-  return ai;
+  return new GoogleGenAI({ apiKey });
 };
 
 interface FinancialDataForAI {
@@ -27,20 +28,17 @@ interface FinancialDataForAI {
   };
 }
 
+/**
+ * Generates an executive recommendation for pricing strategy based on financial data.
+ * @param financialData Comprehensive financial results for all pricing models.
+ * @returns An AI-generated strategic analysis.
+ */
 export const generateRiskProfile = async (
   financialData: FinancialDataForAI
 ): Promise<GenerateContentResponseData> => {
-  const geminiApiClient = getAiClient(); // Renamed from 'client'
-  
-  if (!geminiApiClient) {
-    // This case should ideally not be reached if getAiClient throws an error for missing API_KEY
-    // or if the constructor always returns a valid instance.
-    console.error("AI client initialization failed: getAiClient() returned null or undefined.");
-    throw new Error("Failed to initialize AI client.");
-  }
-
-  const model = GEMINI_MODEL_TEXT;
-
+  // Always create a new client instance per request as per the SDK guidelines
+  const ai = getAiClient();
+  const modelName = GEMINI_MODEL_TEXT;
   const financialDataJsonString = JSON.stringify(financialData, null, 2);
 
   const prompt = `
@@ -99,16 +97,18 @@ Provide your executive recommendation for Nafas now.
   `;
 
   try {
-    const response: GenerateContentResponse = await geminiApiClient.models.generateContent({ // Use renamed variable
-      model: model,
+    // Correct method: ai.models.generateContent with model and contents as direct parameters
+    const response: GenerateContentResponse = await ai.models.generateContent({
+      model: modelName,
       contents: prompt,
       config: {
         temperature: 0.6, 
       }
     });
 
+    // Extracting text output directly from the .text property of GenerateContentResponse
     return {
-      text: response.text,
+      text: response.text || "",
       candidates: response.candidates
     };
 
