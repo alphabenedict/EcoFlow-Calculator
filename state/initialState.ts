@@ -56,6 +56,7 @@ export const initialState: AppState = {
   subscriptionReferralFeePercentage: DEFAULT_SUBSCRIPTION_PARAMS.referralFeePercentage,
   subscriptionPricingDriver: 'payback',
   subscriptionTargetPaybackMonths: SUBSCRIPTION_PAYBACK_TARGETS[DEFAULT_SUBSCRIPTION_PARAMS.subscriptionPeriodMonths],
+  subscriptionCostOfFundsRate: 0,
   leasingSellingPriceDiscount: DEFAULT_LEASING_PARAMS.sellingPriceDiscountPercentage,
   leasingPeriodMonths: DEFAULT_LEASING_PARAMS.leasingPeriodMonths,
   leasingResidualValuePercentage: DEFAULT_LEASING_PARAMS.residualValuePercentage,

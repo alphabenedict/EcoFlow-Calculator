@@ -19,6 +19,7 @@ export const SubscriptionInputs: React.FC<SubscriptionInputsProps> = React.memo(
     subscriptionPeriodMonths,
     subscriptionSellingPriceDiscount,
     subscriptionReferralFeePercentage,
+    subscriptionCostOfFundsRate,
   } = state;
 
   const handleNumericChange = (key: keyof AppState, event: React.ChangeEvent<HTMLInputElement>) => {
@@ -48,6 +49,7 @@ export const SubscriptionInputs: React.FC<SubscriptionInputsProps> = React.memo(
       <Select label="Period" options={SUBSCRIPTION_PERIOD_SELECT_OPTIONS} value={subscriptionPeriodMonths} onChange={e => handleSelectChange('subscriptionPeriodMonths', e)} helperText="Length of the subscription contract." />
       <Input label="Selling Price Discount (%)" type="number" value={subscriptionSellingPriceDiscount} onChange={e => handleNumericChange('subscriptionSellingPriceDiscount', e)} helperText="Discount on the monthly subscription price." />
       <Input label="Referral Fee (%)" type="number" value={subscriptionReferralFeePercentage} onChange={e => handleNumericChange('subscriptionReferralFeePercentage', e)} helperText="Commission on the subscription price, paid over the term." />
+      <Input label="Annual Cost of Funds (%)" type="number" value={subscriptionCostOfFundsRate} onChange={e => handleNumericChange('subscriptionCostOfFundsRate', e)} helperText="Internal cost of capital for upfront hardware investment." />
     </div>
   );
 });

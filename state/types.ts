@@ -42,6 +42,7 @@ export interface AppState {
   subscriptionReferralFeePercentage: number;
   subscriptionPricingDriver: 'gm' | 'payback';
   subscriptionTargetPaybackMonths: number;
+  subscriptionCostOfFundsRate: number; // NEW
   leasingSellingPriceDiscount: number;
   leasingPeriodMonths: number;
   leasingResidualValuePercentage: number;

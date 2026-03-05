@@ -218,8 +218,13 @@ export const calculateSubscriptionCosts = (
     const totalAirGuardCost = serviceCosts.airguardAnnual * periodInYears;
     const totalReferralFee = totalSubscriptionRevenue * (params.referralFeePercentage / 100);
     const totalUninstallationCost = serviceCosts.uninstallation;
+    
+    // Calculate Cost of Funds (Capital Carry Cost)
+    const costOfFundsAnnualRate = params.costOfFundsAnnualRate || 0;
+    const subscriptionCostOfFundsAmount = actualUpfrontCogs * (costOfFundsAnnualRate / 100 / 12) * params.subscriptionPeriodMonths;
+
     // Total cost for profit calculation uses the actual (post-discount) COGS.
-    const totalSubscriptionCost = actualUpfrontCogs + totalAirGuardCost + totalUninstallationCost + totalReferralFee;
+    const totalSubscriptionCost = actualUpfrontCogs + totalAirGuardCost + totalUninstallationCost + totalReferralFee + subscriptionCostOfFundsAmount;
     
     const subscriptionProfit = totalSubscriptionRevenue - totalSubscriptionCost;
     const monthlySubscriptionPrice = monthlyPrice;
@@ -249,6 +254,7 @@ export const calculateSubscriptionCosts = (
         totalSubscriptionRevenue,
         totalSubscriptionCost,
         subscriptionProfit,
+        subscriptionCostOfFundsAmount,
         paybackPeriodMonths,
         calculatedSubscriptionGM,
         calculatedInstallationCost: serviceCosts.installation,

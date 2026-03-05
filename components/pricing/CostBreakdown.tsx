@@ -232,6 +232,7 @@ export const CostBreakdown: React.FC<CostBreakdownProps> = React.memo(({
       <BreakdownItem label="Total AirGuard Service Cost (Period)" value={costs.calculatedAirGuardCostAnnual ? costs.calculatedAirGuardCostAnnual * (periodMonthsForTax / 12) : 0} currencySymbol={currencySymbol} isOptedOut={costs.airGuardCostOptedOut} />
       <BreakdownItem label="Total Uninstallation Cost (End of Period)" value={costs.calculatedUninstallationCost} currencySymbol={currencySymbol} isOptedOut={costs.uninstallationCostOptedOut} />
       <BreakdownItem label="Total Referral Fee Paid (Period)" value={costs.referralFeeAmount} currencySymbol={currencySymbol} />
+      <BreakdownItem label="Cost of Funds (Capital Carry)" value={costs.subscriptionCostOfFundsAmount} currencySymbol={currencySymbol} />
       <BreakdownItem label="Total Subscription Costs (Period)" value={costs.totalSubscriptionCost} currencySymbol={currencySymbol} />
       <BreakdownItem label="Total Subscription Profit (Period)" value={costs.subscriptionProfit} currencySymbol={currencySymbol} isEmphasized isNegativeRed />
     </>

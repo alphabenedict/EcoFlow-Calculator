@@ -123,6 +123,7 @@ export interface SubscriptionPricingParams extends CommonPricingParamsBase {
   targetGM?: number;
   pricingDriver?: 'gm' | 'payback';
   targetPaybackPeriodMonths?: number;
+  costOfFundsAnnualRate?: number; // NEW: Annual rate for internal cost of capital
 }
 
 export interface LeasingPricingParams extends CommonPricingParamsBase {
@@ -226,6 +227,7 @@ export interface CalculatedCosts {
   totalSubscriptionRevenue?: number;
   totalSubscriptionCost?: number;
   subscriptionProfit?: number;
+  subscriptionCostOfFundsAmount?: number; // NEW: Capital carry cost
   paybackPeriodMonths?: number;
 
   calculatedInstallationCost?: number;
@@ -381,6 +383,7 @@ export interface ReportData {
     referralFeePercentage: number;
     targetGM?: number;
     pricingDriver?: 'gm' | 'payback';
+    costOfFundsAnnualRate?: number;
   };
   leasingInputs: { // This now includes Nafas bank financing details if used
     sellingPriceDiscountPercentage: number;
