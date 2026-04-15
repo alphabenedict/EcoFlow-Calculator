@@ -1,0 +1,27 @@
+:root {
+  --theme-bg-main: #f4f4ef;
+  --theme-bg-sidebar: #ebe9e0;
+  --theme-bg-card: #fffdf8;
+  --theme-bg-card-secondary: #f1efe6;
+  --theme-sidebar-active: #dce7dc;
+  --theme-primary-accent: #1f6f5f;
+  --theme-primary-accent-hover: #195a4d;
+  --theme-text-headline: #1d2a22;
+  --theme-text-primary: #33423a;
+  --theme-text-secondary: #66756d;
+  --theme-text-on-primary: #fdfcf9;
+  --theme-border-primary: #ddd9cc;
+  --theme-border-input-focus: #1f6f5f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+}
